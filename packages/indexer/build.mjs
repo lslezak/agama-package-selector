@@ -15,7 +15,9 @@ await build({
   legalComments: "eof",
   metafile: false,
   // CommonJS dependencies (yaml) call require() for Node built-ins.
-  banner: { js: "#!/usr/bin/env node\nimport { createRequire as __createRequire } from \"node:module\";\nconst require = __createRequire(import.meta.url);" },
+  banner: {
+    js: '#!/usr/bin/env node\nimport { createRequire as __createRequire } from "node:module";\nconst require = __createRequire(import.meta.url);',
+  },
   define: { __VERSION__: JSON.stringify(version) },
   logLevel: "warning",
 });

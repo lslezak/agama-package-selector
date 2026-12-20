@@ -1,0 +1,153 @@
+/* Layout: the table fills the window below the toolbar and scrolls on its own (§8.5). */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+.aps-app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.aps-header {
+  padding: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--lg);
+  background: var(--pf-t--global--background--color--secondary--default);
+  border-bottom: var(--pf-t--global--border--width--regular) solid var(--pf-t--global--border--color--default);
+}
+
+.aps-top {
+  padding: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--lg) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-t--global--spacer--sm);
+}
+
+.aps-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-t--global--spacer--lg);
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.aps-toolbar .aps-search {
+  flex: 1 1 18rem;
+  max-width: 32rem;
+}
+
+.aps-count {
+  white-space: nowrap;
+}
+
+.aps-main {
+  flex: 1;
+  min-height: 0;
+  border-top: var(--pf-t--global--border--width--regular) solid var(--pf-t--global--border--color--default);
+}
+
+.aps-main .pf-v6-c-drawer,
+.aps-main .pf-v6-c-drawer__main,
+.aps-main .pf-v6-c-drawer__content {
+  height: 100%;
+  min-height: 0;
+}
+
+.aps-drawer-body {
+  height: 100%;
+  padding: 0;
+  position: relative;
+}
+
+.aps-drawer-panel {
+  overflow-y: auto;
+}
+
+.aps-table-scroll {
+  height: 100%;
+  overflow: auto;
+  outline-offset: -2px;
+}
+
+/* Fixed row height: the virtualizer assumes 36 px rows. */
+.aps-table tbody tr.aps-row {
+  height: 36px;
+  max-height: 36px;
+}
+
+.aps-table tbody tr.aps-row > td {
+  padding-block: 0;
+  vertical-align: middle;
+  height: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aps-table-scroll:focus .aps-table tbody tr.aps-row--focused > td {
+  box-shadow:
+    inset 0 1px 0 var(--pf-t--global--border--color--clicked),
+    inset 0 -1px 0 var(--pf-t--global--border--color--clicked);
+}
+
+.aps-table .aps-col-name {
+  width: 22%;
+  font-weight: var(--pf-t--global--font--weight--body--bold);
+}
+
+.aps-table .aps-col-summary {
+  width: 42%;
+}
+
+.aps-table .aps-col-version {
+  width: 14%;
+}
+
+.aps-table .aps-col-size {
+  width: 8%;
+}
+
+.aps-table .aps-col-labels {
+  width: 14%;
+}
+
+.aps-muted {
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.aps-empty {
+  position: absolute;
+  top: 4rem;
+  width: 100%;
+  text-align: center;
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.aps-description p + p {
+  margin-top: var(--pf-t--global--spacer--sm);
+}
+
+.aps-break {
+  overflow-wrap: anywhere;
+}
+
+.aps-dep-list {
+  list-style: disc;
+  padding-inline-start: var(--pf-t--global--spacer--lg);
+  overflow-wrap: anywhere;
+}
+
+.aps-details h3 {
+  margin-block: var(--pf-t--global--spacer--md) var(--pf-t--global--spacer--xs);
+}
+
+/* Versions table in the narrow details panel: tight cells, the repository column wraps. */
+.aps-versions {
+  --pf-v6-c-table--cell--PaddingInlineStart: var(--pf-t--global--spacer--xs);
+  --pf-v6-c-table--cell--PaddingInlineEnd: var(--pf-t--global--spacer--xs);
+}
+
+.aps-versions td.aps-break {
+  overflow-wrap: anywhere;
+  min-width: 8rem;
+}

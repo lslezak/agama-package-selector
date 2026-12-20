@@ -33,7 +33,10 @@ describe("sanitizeUrl", () => {
       "https://updates.suse.com/SUSE/Products/SLE-Product-SLES/16.1/x86_64/product?abcdefTOKEN",
       "https://updates.suse.com/SUSE/Products/SLE-Product-SLES/16.1/x86_64/product",
     ],
-    ["https://scc.suse.com/access/services/1234?credentials=SLES_16.1_x86_64", "https://scc.suse.com/access/services/1234"],
+    [
+      "https://scc.suse.com/access/services/1234?credentials=SLES_16.1_x86_64",
+      "https://scc.suse.com/access/services/1234",
+    ],
     ["https://user:secret@rmt.example.com/repo/SUSE/x#frag", "https://rmt.example.com/repo/SUSE/x"],
     ["https://user@example.com:8443/repo", "https://example.com:8443/repo"],
     ["https://example.com/repo/$basearch/${releasever}/", "https://example.com/repo/$basearch/${releasever}/"],

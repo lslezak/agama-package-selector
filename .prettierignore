@@ -1,0 +1,10 @@
+agama/
+libzypp/
+libsolv/
+zypper/
+repodata/
+**/dist/
+**/e2e-dist/
+package-lock.json
+SPECIFICATION.md
+spikes/

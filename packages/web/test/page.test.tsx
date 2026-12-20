@@ -1,0 +1,291 @@
+// @vitest-environment jsdom
+// Component tests of the whole page with a mocked Agama API, WebSocket and data files (§14).
+
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fnv1a32, shardName, type DaemonStatus, type PackageDetail } from "@aps/shared";
+import { App, createQueryClient } from "../src/App.tsx";
+import { makeGeneration, type Pkg } from "./fixtures.ts";
+
+const N = 5000;
+const PKGS: Pkg[] = [
+  ...Array.from({ length: N - 3 }, (_v, i) => ({
+    name: `pkg-${String(i).padStart(5, "0")}`,
+    summary: `Package number ${i}`,
+  })),
+  { name: "htop", summary: "An interactive process viewer", installSize: 633_856 },
+  { name: "htop-debuginfo", summary: "Debug information for package htop" },
+  { name: "vim", summary: "Vi IMproved" },
+];
+const gen1 = makeGeneration(PKGS);
+const gen2 = makeGeneration([...PKGS, { name: "htop-ng", summary: "Next generation htop" }], undefined, "g2");
+let { manifest, index } = gen1;
+
+interface Server {
+  authenticated: boolean;
+  apiVersion: string | null;
+  stage: string;
+  packages: string[];
+  daemon: DaemonStatus | null;
+  requests: string[];
+}
+
+let server: Server;
+
+function json(body: unknown, status = 200, apiVersion: string | null = null): Response {
+  const headers: Record<string, string> = {
+    "Content-Type": status >= 400 ? "application/problem+json" : "application/json",
+  };
+  if (apiVersion) headers["x-api-version"] = apiVersion;
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function detailShard(shard: string): Record<string, PackageDetail[]> {
+  const out: Record<string, PackageDetail[]> = {};
+  for (let v = 0; v < index.count; v++) {
+    const name = index.name[v]!;
+    if (shardName(fnv1a32(name) % 256) !== shard) continue;
+    (out[name] ??= []).push({
+      edition: index.edition[v]!,
+      arch: "x86_64",
+      repo: 0,
+      description: `${name} is a fine package.\nIt has a\nwrapped description.`,
+      url: "https://example.com/",
+    });
+  }
+  return out;
+}
+
+async function handle(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const url = new URL(
+    typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+    "http://localhost:3000/",
+  );
+  const path = url.pathname;
+  server.requests.push(`${init?.method ?? "GET"} ${path}`);
+  if (path.startsWith("/api/")) {
+    const v = server.apiVersion;
+    const what = path.slice(5);
+    if (what === "auth" && init?.method === "POST") {
+      const ok = (JSON.parse(String(init.body)) as { password: string }).password === "agama";
+      server.authenticated ||= ok;
+      return ok ? json({ token: "t" }, 200, v) : json({ title: "Unauthorized" }, 401, v);
+    }
+    if (!server.authenticated) return json({ title: "Unauthorized" }, 401, v);
+    switch (what) {
+      case "auth":
+        return json(null, 200, v);
+      case "status":
+        return json({ stage: server.stage, tasks: [], progresses: [] }, 200, v);
+      case "config":
+        return json({ product: { id: "Tumbleweed" }, software: { packages: server.packages } }, 200, v);
+      case "proposal":
+        return json({ software: { usedSpace: 2_726_297, patterns: {} } }, 200, v);
+      case "system":
+        return json(
+          { products: [{ id: "Tumbleweed", name: "openSUSE Tumbleweed" }], software: { patterns: [] } },
+          200,
+          v,
+        );
+    }
+    return json({ title: "Not found" }, 404, v);
+  }
+  const data = path.replace(/^\/data\//, "");
+  if (data === "status.json") return server.daemon ? json(server.daemon) : new Response("", { status: 404 });
+  if (!server.daemon) return new Response("", { status: 404 });
+  if (data === "manifest.json") return json(manifest);
+  if (data === manifest.files.index) return json(index);
+  if (data === manifest.files.patterns) return json({});
+  const m = /details\/([0-9a-f]{2})\.json$/.exec(data);
+  if (m) return json(detailShard(m[1]!));
+  return new Response("", { status: 404 });
+}
+
+class FakeWebSocket {
+  static instances: FakeWebSocket[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((m: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  constructor() {
+    FakeWebSocket.instances.push(this);
+    queueMicrotask(() => this.onopen?.());
+  }
+  send() {}
+  close() {
+    this.onclose?.();
+  }
+  emit(event: unknown) {
+    this.onmessage?.({ data: JSON.stringify(event) });
+  }
+}
+
+beforeEach(() => {
+  server = {
+    authenticated: true,
+    apiVersion: "2",
+    stage: "configuring",
+    packages: ["vim", "not-there"],
+    daemon: {
+      formatVersion: 1,
+      daemonVersion: __APP_VERSION__,
+      state: "ready",
+      generation: manifest.generation,
+      updatedAt: "now",
+    },
+    requests: [],
+  };
+  FakeWebSocket.instances = [];
+  ({ manifest, index } = gen1);
+  vi.stubGlobal("fetch", vi.fn(handle));
+  vi.stubGlobal("WebSocket", FakeWebSocket);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  // jsdom has no layout: give the scroll container a size, so that the virtualizer renders rows.
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return {
+      width: 1000,
+      height: this.classList.contains("aps-table-scroll") ? 720 : 36,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 720,
+      x: 0,
+      y: 0,
+      toJSON() {},
+    } as DOMRect;
+  });
+  for (const prop of ["offsetHeight", "clientHeight"])
+    Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 720 });
+  for (const prop of ["offsetWidth", "clientWidth"])
+    Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 1000 });
+  history.replaceState(null, "", "/");
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const renderApp = () => render(<App client={createQueryClient()} />);
+const dataRows = () => document.querySelectorAll("tr.aps-row");
+const rowNames = () => [...dataRows()].map((r) => r.getAttribute("data-name"));
+const waitForTable = () => waitFor(() => expect(dataRows().length).toBeGreaterThan(0), { timeout: 5000 });
+
+describe("package page", () => {
+  it("shows the login form, then the list after a successful login", async () => {
+    server.authenticated = false;
+    renderApp();
+    const password = await screen.findByLabelText("Password");
+    fireEvent.change(password, { target: { value: "wrong" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await screen.findByText(/make sure that the password is correct/);
+    fireEvent.change(password, { target: { value: "agama" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await waitForTable();
+  });
+
+  it("renders only a window of the rows (virtualization)", async () => {
+    renderApp();
+    await waitForTable();
+    const table = screen.getByRole("grid", { name: "Packages" });
+    // htop-debuginfo is hidden by default.
+    expect(table.getAttribute("aria-rowcount")).toBe(String(N - 1 + 1));
+    expect(dataRows().length).toBeGreaterThan(10);
+    expect(dataRows().length).toBeLessThan(60);
+    expect(screen.getByText(/4,999 of 5,000 packages/)).toBeTruthy();
+    expect(dataRows()[0]!.getAttribute("aria-rowindex")).toBe("2");
+  });
+
+  it("searches, keeps the query in the hash and opens the details", async () => {
+    renderApp();
+    await waitForTable();
+    fireEvent.change(screen.getByLabelText("Search packages"), { target: { value: "htop" } });
+    await waitFor(() => expect(rowNames()).toEqual(["htop"]));
+    expect(location.hash).toBe("#q=htop");
+    fireEvent.click(dataRows()[0]!.querySelector("td")!);
+    await screen.findByText("htop is a fine package. It has a wrapped description.");
+    expect(location.hash).toBe("#q=htop&pkg=htop");
+    expect(server.requests.some((r) => /details\/[0-9a-f]{2}\.json$/.test(r))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Close details" }));
+    expect(location.hash).toBe("#q=htop");
+  });
+
+  it("shows the selected label, the status filter and unknown selected names", async () => {
+    renderApp();
+    await waitForTable();
+    await screen.findByText(/1 selected package is not available: not-there/);
+    expect(screen.getByText("2 packages selected by you")).toBeTruthy();
+    act(() => {
+      history.replaceState(null, "", "/#status=selected");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await waitFor(() => expect(rowNames()).toEqual(["vim"]));
+    expect(within(dataRows()[0] as HTMLElement).getByText("Selected")).toBeTruthy();
+  });
+
+  it("restores the view from the hash", async () => {
+    history.replaceState(null, "", "/#q=debuginfo&hide=");
+    renderApp();
+    await waitFor(() => expect(rowNames()).toEqual(["htop-debuginfo"]));
+    expect((screen.getByLabelText("Search packages") as HTMLInputElement).value).toBe("debuginfo");
+  });
+
+  it("explains a missing data service", async () => {
+    server.daemon = null;
+    renderApp();
+    await screen.findByText("The package data service is not running");
+  });
+
+  it("shows the daemon's progress until the data is ready", async () => {
+    server.daemon = { formatVersion: 1, daemonVersion: __APP_VERSION__, state: "indexing", updatedAt: "now" };
+    renderApp();
+    await screen.findByText("Reading the package lists of the repositories…");
+  });
+
+  it("shows the installation notice instead of the list outside configuring", async () => {
+    server.stage = "installing";
+    renderApp();
+    await screen.findByText("Package selection is not available during installation");
+    expect(server.requests.some((r) => r.includes("/data/"))).toBe(false);
+  });
+
+  it("drops the list when the stage changes", async () => {
+    renderApp();
+    await waitForTable();
+    server.stage = "installing";
+    act(() => FakeWebSocket.instances[0]!.emit({ type: "StageChanged", stage: "installing" }));
+    await screen.findByText("Package selection is not available during installation");
+    expect(dataRows().length).toBe(0);
+  });
+
+  it("swaps in a new generation, keeps the search and says so (§8.7)", async () => {
+    history.replaceState(null, "", "/#q=htop");
+    renderApp();
+    await waitFor(() => expect(rowNames()).toEqual(["htop"]));
+    ({ manifest, index } = gen2);
+    server.daemon = { ...server.daemon!, generation: "g2", updatedAt: "later" };
+    act(() => FakeWebSocket.instances[0]!.emit({ type: "ProposalChanged", scope: "software" }));
+    await waitFor(() => expect(rowNames()).toEqual(["htop", "htop-ng"]));
+    await screen.findByText("Package list updated");
+    expect((screen.getByLabelText("Search packages") as HTMLInputElement).value).toBe("htop");
+  });
+
+  it("refuses an Agama without API version 2", async () => {
+    server.apiVersion = null;
+    renderApp();
+    await screen.findByText("Unsupported Agama version");
+  });
+
+  it("asks for a reload when the data format is unknown", async () => {
+    server.daemon = { ...server.daemon!, formatVersion: 2 as 1 };
+    renderApp();
+    await screen.findByText("The package data service is newer than this page");
+  });
+});

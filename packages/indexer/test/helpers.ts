@@ -23,8 +23,7 @@ export interface FakePackage {
   type?: string;
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function packageXml(p: FakePackage): string {
   const entries = (tag: string, list: (string | [string, string])[] | undefined) =>

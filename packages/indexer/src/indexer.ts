@@ -62,7 +62,10 @@ export async function reindex(discovery: Discovery, options: ReindexOptions): Pr
     );
     const big = result.generation;
     result = await buildAndWrite(discovery, options, false);
-    await pruneGenerations(options.out, [result.generation, ...(await previousGeneration(options.out, result.generation))]);
+    await pruneGenerations(options.out, [
+      result.generation,
+      ...(await previousGeneration(options.out, result.generation)),
+    ]);
     log.debug(`removed oversized generation ${big}`);
   }
 
@@ -170,7 +173,15 @@ async function buildAndWrite(discovery: Discovery, options: ReindexOptions, with
     },
     options.signal,
   );
-  return { generation, repositories, packageCount: built.packageCount, nameCount: built.nameCount, bytes, written, withDeps };
+  return {
+    generation,
+    repositories,
+    packageCount: built.packageCount,
+    nameCount: built.nameCount,
+    bytes,
+    written,
+    withDeps,
+  };
 }
 
 /**
@@ -187,6 +198,10 @@ export async function publishProduct(out: string, product: ProductInfo | undefin
   const next: Manifest = { ...manifest, files: manifestFiles(manifest.generation, file) };
   await writeManifest(out, next);
   // Keep the previous product file for pages that still load the old manifest.
-  await pruneProducts(out, manifest.generation, [file, current].filter((f): f is string => Boolean(f)));
+  await pruneProducts(
+    out,
+    manifest.generation,
+    [file, current].filter((f): f is string => Boolean(f)),
+  );
   return true;
 }

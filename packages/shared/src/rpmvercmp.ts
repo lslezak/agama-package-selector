@@ -51,14 +51,14 @@ export function vercmp(a: string, b: string): number {
     if (isDigit(a.charCodeAt(i)) || isDigit(b.charCodeAt(j))) {
       while (a.charCodeAt(i) === ZERO && isDigit(a.charCodeAt(i + 1))) i++;
       while (b.charCodeAt(j) === ZERO && isDigit(b.charCodeAt(j + 1))) j++;
-      for (ei = i; isDigit(a.charCodeAt(ei)); ) ei++;
-      for (ej = j; isDigit(b.charCodeAt(ej)); ) ej++;
+      for (ei = i; isDigit(a.charCodeAt(ei));) ei++;
+      for (ej = j; isDigit(b.charCodeAt(ej));) ej++;
       let r = ei - i - (ej - j);
       if (!r) r = strncmp(a, i, b, j, ei - i);
       if (r) return r > 0 ? 1 : -1;
     } else {
-      for (ei = i; isAlpha(a.charCodeAt(ei)); ) ei++;
-      for (ej = j; isAlpha(b.charCodeAt(ej)); ) ej++;
+      for (ei = i; isAlpha(a.charCodeAt(ei));) ei++;
+      for (ej = j; isAlpha(b.charCodeAt(ej));) ej++;
       let r = ei - i - (ej - j);
       if (r > 0) return strncmp(a, i, b, j, ej - j) >= 0 ? 1 : -1;
       if (r < 0) return strncmp(a, i, b, j, ei - i) <= 0 ? -1 : 1;

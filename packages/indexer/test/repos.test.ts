@@ -7,7 +7,9 @@ import { FakeRoot, tempDir } from "./helpers.ts";
 
 describe("parseRepoFile", () => {
   it("reads Agama's minimal .repo file with defaults", () => {
-    const [r] = parseRepoFile("[agama-0]\nenabled=1\nautorefresh=1\nbaseurl=https://download.opensuse.org/tumbleweed/repo/oss/\n");
+    const [r] = parseRepoFile(
+      "[agama-0]\nenabled=1\nautorefresh=1\nbaseurl=https://download.opensuse.org/tumbleweed/repo/oss/\n",
+    );
     expect(r).toEqual({
       alias: "agama-0",
       file: "",
@@ -49,7 +51,13 @@ baseurl=dir:///srv/repo
       service: "SLES",
       baseurl: "https://updates.suse.com/SUSE/Products/x?token",
     });
-    expect(b).toMatchObject({ alias: "extra", name: "Extra repo", enabled: true, priority: 99, baseurl: "dir:///srv/repo" });
+    expect(b).toMatchObject({
+      alias: "extra",
+      name: "Extra repo",
+      enabled: true,
+      priority: 99,
+      baseurl: "dir:///srv/repo",
+    });
   });
 });
 
@@ -62,7 +70,11 @@ describe("parseRepomd", () => {
     <open-checksum type="sha512">def</open-checksum>
     <location href="repodata/abc-primary.xml.zst"/>
   </data></repomd>`;
-    expect(parseRepomd(xml)).toEqual({ revision: "1797699982", primaryHref: "repodata/abc-primary.xml.zst", primaryChecksum: "abc" });
+    expect(parseRepomd(xml)).toEqual({
+      revision: "1797699982",
+      primaryHref: "repodata/abc-primary.xml.zst",
+      primaryChecksum: "abc",
+    });
   });
 });
 

@@ -74,15 +74,25 @@ describe("GenerationBuilder", () => {
     const b = new GenerationBuilder();
     b.add(0, 99, raw({ name: "vim" }));
     b.add(0, 99, raw({ name: "htop" }));
-    b.add(0, 99, raw({
-      name: "patterns-base-console",
-      provides: [["pattern()", "console"]],
-      requires: ["vim", "pattern() = base", "libc.so.6()(64bit)"],
-      recommends: ["htop", "missing-package"],
-    }));
-    b.add(1, 120, raw({ name: "patterns-base-console", ver: "9", provides: [["pattern()", "console"]], requires: ["htop"] }));
+    b.add(
+      0,
+      99,
+      raw({
+        name: "patterns-base-console",
+        provides: [["pattern()", "console"]],
+        requires: ["vim", "pattern() = base", "libc.so.6()(64bit)"],
+        recommends: ["htop", "missing-package"],
+      }),
+    );
+    b.add(
+      1,
+      120,
+      raw({ name: "patterns-base-console", ver: "9", provides: [["pattern()", "console"]], requires: ["htop"] }),
+    );
     const { patterns, index } = b.build();
-    expect(patterns).toEqual({ console: { package: "patterns-base-console", requires: ["vim"], recommends: ["htop"] } });
+    expect(patterns).toEqual({
+      console: { package: "patterns-base-console", requires: ["vim"], recommends: ["htop"] },
+    });
     expect(index.flags[index.name.indexOf("patterns-base-console")]! & PackageFlag.Pattern).toBeTruthy();
   });
 });

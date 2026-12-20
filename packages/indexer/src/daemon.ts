@@ -316,7 +316,9 @@ export class Daemon {
 
   /** True if `generation` was built from exactly these repositories by this version. */
   private async isCurrent(generation: string, discovery: Discovery): Promise<boolean> {
-    const candidates = [true, false].map((deps) => generationId(this.version, this.opts.arch, deps, discovery.fingerprint));
+    const candidates = [true, false].map((deps) =>
+      generationId(this.version, this.opts.arch, deps, discovery.fingerprint),
+    );
     if (!candidates.includes(generation)) return false;
     try {
       return (await stat(path.join(this.opts.out, generation, "index.json.gz"))).isFile();

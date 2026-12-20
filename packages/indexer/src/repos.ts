@@ -164,7 +164,14 @@ export async function discoverRepos(root: string): Promise<Discovery> {
         const repomd = parseRepomd(await readFile(repomdFile, "utf8"));
         const fp = JSON.stringify([...base, st.mtimeMs, st.size, repomd.primaryChecksum ?? ""]);
         if (!repomd.primaryHref) {
-          repos.push({ section, type: "rpm-md", repomd, status: "error", message: "repomd.xml lists no primary", fingerprint: fp });
+          repos.push({
+            section,
+            type: "rpm-md",
+            repomd,
+            status: "error",
+            message: "repomd.xml lists no primary",
+            fingerprint: fp,
+          });
         } else {
           const primaryFile = path.join(dir, repomd.primaryHref);
           const supported = /\.(xml|xml\.gz|xml\.zst|xml\.xz)$/.test(primaryFile);
@@ -179,7 +186,13 @@ export async function discoverRepos(root: string): Promise<Discovery> {
           });
         }
       } catch (e) {
-        repos.push({ section, type: "rpm-md", status: "error", message: String(e), fingerprint: JSON.stringify([...base, "error"]) });
+        repos.push({
+          section,
+          type: "rpm-md",
+          status: "error",
+          message: String(e),
+          fingerprint: JSON.stringify([...base, "error"]),
+        });
       }
       continue;
     }

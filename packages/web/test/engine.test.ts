@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { buildRowModel, buildRowState } from "../src/model/rows.ts";
+import { buildSearchData } from "../src/search/data.ts";
+import { parseQuery, SearchEngine, type SearchQuery } from "../src/search/engine.ts";
+import { makeGeneration, repo, type Pkg } from "./fixtures.ts";
+
+const PKGS: Pkg[] = [
+  { name: "htop", summary: "An interactive process viewer", installSize: 600_000 },
+  { name: "htop-debuginfo", summary: "Debug information for package htop" },
+  { name: "btop", summary: "Usage and stats for processor, memory, disks, network and processes" },
+  { name: "atop", summary: "Monitor for system resources and process activity", installSize: 900_000, repo: 1 },
+  { name: "htop-lang", summary: "Translations for htop" },
+  { name: "libfoo1", summary: "Foo library" },
+  { name: "libfoo-devel", summary: "Development files for foo" },
+  { name: "libfoo1-32bit", summary: "Foo library", arch: "i586" },
+  { name: "python3-numpy", summary: "NumPy array processing for numbers" },
+  { name: "vim", summary: "Vi IMproved", repo: 1 },
+  { name: "vim", summary: "Vi IMproved", repo: 0, edition: "0.9-1" },
+];
+
+function setup(pkgs = PKGS) {
+  const { manifest, index } = makeGeneration(pkgs, [repo(0, "oss"), repo(1, "update", 90)]);
+  const model = buildRowModel(manifest, index, {
+    console: { package: "patterns-console", requires: ["htop"], recommends: ["vim"] },
+  });
+  const engine = new SearchEngine(buildSearchData(model));
+  const q = (query: Partial<SearchQuery>) => {
+    const r = engine.query({ text: "", status: [], repos: [], archs: [], hide: [], sort: "relevance", ...query });
+    return [...r.rows].map((row) => model.index.name[model.rowFirst[row]!]!);
+  };
+  return { model, engine, q, index };
+}
+
+describe("parseQuery", () => {
+  it("parses plain, name:, exact and glob tokens", () => {
+    expect(parseQuery(`HTop name:lib "vim" lib*-devel`)).toMatchObject([
+      { kind: "plain", text: "htop" },
+      { kind: "name", text: "lib" },
+      { kind: "exact", text: "vim" },
+      { kind: "glob", text: "lib*-devel" },
+    ]);
+    expect(parseQuery("  ")).toEqual([]);
+    expect(parseQuery(`"unterminated`)).toMatchObject([{ kind: "exact", text: "unterminated" }]);
+  });
+});
+
+describe("SearchEngine", () => {
+  it("ranks exact name, prefix, substring, then summary matches", () => {
+    const { q } = setup();
+    expect(q({ text: "htop" })).toEqual(["htop", "htop-debuginfo", "htop-lang"]);
+    // "top": prefix none; substring atop, btop, htop…; summary none.
+    expect(q({ text: "top" })).toEqual(["atop", "btop", "htop", "htop-debuginfo", "htop-lang"]);
+    // "process": summary only, sorted by name.
+    expect(q({ text: "process" })).toEqual(["atop", "btop", "htop", "python3-numpy"]);
+  });
+
+  it("ANDs tokens and keeps the best rank of any token", () => {
+    const { q } = setup();
+    expect(q({ text: "numpy processing" })).toEqual(["python3-numpy"]);
+    expect(q({ text: "htop debug" })).toEqual(["htop-debuginfo"]);
+    expect(q({ text: "vim process" })).toEqual([]);
+  });
+
+  it("restricts name: tokens to the name and supports exact and glob tokens", () => {
+    const { q } = setup();
+    expect(q({ text: "name:process" })).toEqual([]);
+    expect(q({ text: `"htop"` })).toEqual(["htop"]);
+    expect(q({ text: "lib*-devel" })).toEqual(["libfoo-devel"]);
+    expect(q({ text: "?top" })).toEqual(["atop", "btop", "htop"]);
+  });
+
+  it("hides package kinds, except for exact name matches", () => {
+    const { q } = setup();
+    const hide = ["debug", "devel", "langdoc", "multilib"] as const;
+    expect(q({ text: "htop", hide: [...hide] })).toEqual(["htop"]);
+    expect(q({ text: "htop-debuginfo", hide: [...hide] })).toEqual(["htop-debuginfo"]);
+    expect(q({ text: "libfoo", hide: [...hide] })).toEqual(["libfoo1"]);
+    expect(q({ text: "libfoo", hide: ["debug"] })).toEqual(["libfoo-devel", "libfoo1", "libfoo1-32bit"]);
+  });
+
+  it("filters by repository (any variant), architecture and pattern", () => {
+    const { q } = setup();
+    expect(q({ repos: [1] })).toEqual(["atop", "vim"]);
+    expect(q({ archs: [1] })).toEqual(["libfoo1-32bit"]);
+    expect(q({ pattern: "console" })).toEqual(["htop", "vim"]);
+    expect(q({ pattern: "nope" })).toEqual([]);
+  });
+
+  it("filters by status bits", () => {
+    const { model, engine, q } = setup();
+    const { state } = buildRowState(model, {
+      selected: ["vim"],
+      product: {
+        id: "TW",
+        mandatoryPackages: ["btop"],
+        optionalPackages: [],
+        mandatoryPatterns: [],
+        optionalPatterns: [],
+      },
+      selectedPatterns: ["console"],
+    });
+    engine.setState(state);
+    expect(q({ status: ["selected"] })).toEqual(["vim"]);
+    expect(q({ status: ["product"] })).toEqual(["btop"]);
+    expect(q({ status: ["pattern"] })).toEqual(["htop", "vim"]);
+    expect(q({ status: ["selected", "product"] })).toEqual(["btop", "vim"]);
+    expect(q({ status: ["not-selected"], text: "top" })).toEqual([
+      "atop",
+      "btop",
+      "htop",
+      "htop-debuginfo",
+      "htop-lang",
+    ]);
+  });
+
+  it("sorts by name, size and repository", () => {
+    const { q } = setup();
+    expect(q({ text: "top", sort: "name" })).toEqual(["atop", "btop", "htop", "htop-debuginfo", "htop-lang"]);
+    expect(q({ text: "process", sort: "relevance" })).toEqual(["atop", "btop", "htop", "python3-numpy"]);
+    expect(q({ text: "top", sort: "size" }).slice(0, 2)).toEqual(["atop", "htop"]);
+    // "oss" sorts before "update"; atop is from update.
+    expect(q({ text: "top", sort: "repo" }).at(-1)).toBe("atop");
+  });
+
+  it("reports the total and returns every row for an empty query", () => {
+    const { engine, model } = setup();
+    const r = engine.query({ text: "", status: [], repos: [], archs: [], hide: [], sort: "relevance" });
+    expect(r.total).toBe(model.rowCount);
+    expect(r.rows.length).toBe(model.rowCount);
+  });
+});

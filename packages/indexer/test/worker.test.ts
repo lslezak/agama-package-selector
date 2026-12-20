@@ -45,7 +45,11 @@ describe("reindexInChild", () => {
     const { root, out } = await setup();
     await root.writeRepoFile("oss");
     const discovery = await discoverRepos(root.root);
-    const r = await reindexInChild({ discovery, options: { out, arch: "x86_64", daemonVersion: "1" }, debug: false }, undefined, BUNDLE);
+    const r = await reindexInChild(
+      { discovery, options: { out, arch: "x86_64", daemonVersion: "1" }, debug: false },
+      undefined,
+      BUNDLE,
+    );
     expect(r).toEqual({ waiting: true });
   });
 
@@ -59,7 +63,11 @@ describe("reindexInChild", () => {
     );
     const discovery = await discoverRepos(root.root);
     await expect(
-      reindexInChild({ discovery, options: { out, arch: "x86_64", daemonVersion: "1" }, debug: false }, undefined, BUNDLE),
+      reindexInChild(
+        { discovery, options: { out, arch: "x86_64", daemonVersion: "1" }, debug: false },
+        undefined,
+        BUNDLE,
+      ),
     ).rejects.toThrow(/could be indexed|no repository/i);
   });
 
@@ -72,7 +80,11 @@ describe("reindexInChild", () => {
     const abort = new AbortController();
     const reason = new Error("test abort");
     const started = performance.now();
-    const p = reindexInChild({ discovery, options: { out, arch: "x86_64", daemonVersion: "1" }, debug: false }, abort.signal, BUNDLE);
+    const p = reindexInChild(
+      { discovery, options: { out, arch: "x86_64", daemonVersion: "1" }, debug: false },
+      abort.signal,
+      BUNDLE,
+    );
     await sleep(300);
     abort.abort(reason);
     await expect(p).rejects.toBe(reason);
@@ -87,7 +99,11 @@ describe("reindexInChild", () => {
     abort.abort(new Error("early"));
     const discovery = await discoverRepos(root.root);
     await expect(
-      reindexInChild({ discovery, options: { out, arch: "x86_64", daemonVersion: "1" }, debug: false }, abort.signal, BUNDLE),
+      reindexInChild(
+        { discovery, options: { out, arch: "x86_64", daemonVersion: "1" }, debug: false },
+        abort.signal,
+        BUNDLE,
+      ),
     ).rejects.toThrow("early");
   });
 });

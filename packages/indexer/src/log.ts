@@ -12,7 +12,9 @@ export function setLogOptions(options: { debug?: boolean; quiet?: boolean }): vo
 }
 
 const fmt = (args: unknown[]) =>
-  args.map((a) => (typeof a === "string" ? a : a instanceof Error ? (a.stack ?? a.message) : JSON.stringify(a))).join(" ");
+  args
+    .map((a) => (typeof a === "string" ? a : a instanceof Error ? (a.stack ?? a.message) : JSON.stringify(a)))
+    .join(" ");
 
 export const log = {
   debug(...args: unknown[]): void {

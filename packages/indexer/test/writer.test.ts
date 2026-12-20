@@ -72,7 +72,9 @@ describe("reindex", () => {
 
   it("reuses an existing generation and reports waiting without repos", async () => {
     const { root, out } = await setup();
-    expect(await reindex(await discoverRepos(root.root), { out, arch: "x86_64", daemonVersion: "1" })).toEqual({ waiting: true });
+    expect(await reindex(await discoverRepos(root.root), { out, arch: "x86_64", daemonVersion: "1" })).toEqual({
+      waiting: true,
+    });
     await root.addRepo("oss", pkgs("p", 3));
     const d = await discoverRepos(root.root);
     const r1 = await reindex(d, { out, arch: "x86_64", daemonVersion: "1" });
@@ -108,7 +110,12 @@ describe("reindex", () => {
   it("publishes a new product into the current generation", async () => {
     const { root, out } = await setup();
     await root.addRepo("oss", pkgs("p", 2));
-    const r = await reindex(await discoverRepos(root.root), { out, arch: "x86_64", daemonVersion: "1", product: PRODUCT });
+    const r = await reindex(await discoverRepos(root.root), {
+      out,
+      arch: "x86_64",
+      daemonVersion: "1",
+      product: PRODUCT,
+    });
     if (r.waiting) throw new Error("unexpected");
     const other = { ...PRODUCT, id: "Slowroll" };
     expect(await publishProduct(out, other)).toBe(true);
@@ -126,7 +133,11 @@ describe("writeGeneration", () => {
     const abort = new AbortController();
     abort.abort();
     await expect(
-      writeGeneration(out, { generation: "0123456789abcdef", index: {}, shard: () => "{}", patterns: {} }, abort.signal),
+      writeGeneration(
+        out,
+        { generation: "0123456789abcdef", index: {}, shard: () => "{}", patterns: {} },
+        abort.signal,
+      ),
     ).rejects.toThrow();
     expect(await readdir(out)).toEqual([]);
   });

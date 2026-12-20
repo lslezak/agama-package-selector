@@ -1,0 +1,158 @@
+// Row model: one row per package name, variants folded in (SPECIFICATION.md §8.3).
+//
+// Built once per generation. Per-row state that changes (selection, product, patterns) lives in
+// a separate Uint8Array (`RowState`), so that a state change never rebuilds the model.
+
+import {
+  evrcmp,
+  type Manifest,
+  type PackageIndex,
+  type PatternMap,
+  type ProductInfo,
+  type RepoInfo,
+} from "@aps/shared";
+
+export interface RowModel {
+  generation: string;
+  index: PackageIndex;
+  repos: RepoInfo[];
+  /** RepoInfo by id. */
+  repoById: Map<number, RepoInfo>;
+  /** The most common architecture other than noarch: the system architecture (§6.3 filter). */
+  systemArch: string;
+  rowCount: number;
+  /** First variant of each row in the index. Variants of a row are consecutive. */
+  rowFirst: Uint32Array;
+  rowVariantCount: Uint16Array;
+  /** The variant shown for the row (§8.3). */
+  rowBest: Uint32Array;
+  /** Row of a package name. */
+  rowOfName: Map<string, number>;
+  /** Pattern name → rows the pattern requires or recommends (§5.5). */
+  patternRows: Map<string, Uint32Array>;
+  /** Row → names of the patterns that require or recommend it. */
+  patternsOfRow: Map<number, string[]>;
+  patterns: PatternMap;
+}
+
+/** Bits of the per-row state (§8.3). Pending and installation-set bits come with M3/M4. */
+export const RowState = {
+  SelectedByUser: 1 << 0,
+  ProductMandatory: 1 << 1,
+  ProductOptional: 1 << 2,
+  InSelectedPattern: 1 << 3,
+} as const;
+
+function mostCommonArch(index: PackageIndex): string {
+  const counts = new Uint32Array(index.archs.length);
+  for (const a of index.arch) counts[a]!++;
+  let best = -1;
+  for (let a = 0; a < counts.length; a++) {
+    if (index.archs[a] === "noarch") continue;
+    if (best < 0 || counts[a]! > counts[best]!) best = a;
+  }
+  return best >= 0 ? index.archs[best]! : "noarch";
+}
+
+export function buildRowModel(manifest: Manifest, index: PackageIndex, patterns: PatternMap = {}): RowModel {
+  const n = index.count;
+  const repoById = new Map(manifest.repositories.map((r) => [r.id, r]));
+  const priority = (repo: number) => repoById.get(repo)?.priority ?? 99;
+  const systemArch = mostCommonArch(index);
+  const archRank = index.archs.map((a) => (a === systemArch ? 0 : a === "noarch" ? 1 : 2));
+
+  // Rows: the index is sorted by name, so the variants of one name are consecutive.
+  const first = new Uint32Array(n);
+  const count = new Uint16Array(n);
+  let rows = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0 && index.name[i] === index.name[i - 1]) {
+      count[rows - 1]!++;
+    } else {
+      first[rows] = i;
+      count[rows] = 1;
+      rows++;
+    }
+  }
+  const rowFirst = first.slice(0, rows);
+  const rowVariantCount = count.slice(0, rows);
+
+  // Best variant: lowest priority number, then highest edition, then system arch over noarch.
+  const rowBest = new Uint32Array(rows);
+  const rowOfName = new Map<string, number>();
+  for (let r = 0; r < rows; r++) {
+    const f = rowFirst[r]!;
+    let best = f;
+    for (let v = f + 1; v < f + rowVariantCount[r]!; v++) {
+      const cmp =
+        priority(index.repo[v]!) - priority(index.repo[best]!) ||
+        evrcmp(index.edition[best]!, index.edition[v]!) ||
+        archRank[index.arch[v]!]! - archRank[index.arch[best]!]!;
+      if (cmp < 0) best = v;
+    }
+    rowBest[r] = best;
+    rowOfName.set(index.name[f]!, r);
+  }
+
+  const patternRows = new Map<string, Uint32Array>();
+  const patternsOfRow = new Map<number, string[]>();
+  for (const [pattern, p] of Object.entries(patterns)) {
+    const set = new Set<number>();
+    for (const name of [...p.requires, ...p.recommends]) {
+      const r = rowOfName.get(name);
+      if (r !== undefined) set.add(r);
+    }
+    const list = Uint32Array.from(set).sort();
+    patternRows.set(pattern, list);
+    for (const r of list) {
+      const names = patternsOfRow.get(r);
+      if (names) names.push(pattern);
+      else patternsOfRow.set(r, [pattern]);
+    }
+  }
+
+  return {
+    generation: index.generation,
+    index,
+    repos: manifest.repositories,
+    repoById,
+    systemArch,
+    rowCount: rows,
+    rowFirst,
+    rowVariantCount,
+    rowBest,
+    rowOfName,
+    patternRows,
+    patternsOfRow,
+    patterns,
+  };
+}
+
+export interface StateInputs {
+  /** `config.software.packages` */
+  selected: readonly string[];
+  product?: ProductInfo | undefined;
+  /** Patterns in state "user" or "auto" in `proposal.software.patterns`. */
+  selectedPatterns: readonly string[];
+}
+
+/** Computes the per-row state bits (§8.3). Names that are not in the index are returned apart. */
+export function buildRowState(model: RowModel, inputs: StateInputs): { state: Uint8Array; unavailable: string[] } {
+  const state = new Uint8Array(model.rowCount);
+  const unavailable: string[] = [];
+  const mark = (names: readonly string[], bit: number, missing?: string[]) => {
+    for (const name of names) {
+      const r = model.rowOfName.get(name);
+      if (r !== undefined) state[r]! |= bit;
+      else missing?.push(name);
+    }
+  };
+  mark(inputs.selected, RowState.SelectedByUser, unavailable);
+  mark(inputs.product?.mandatoryPackages ?? [], RowState.ProductMandatory);
+  mark(inputs.product?.optionalPackages ?? [], RowState.ProductOptional);
+  for (const pattern of inputs.selectedPatterns) {
+    const rows = model.patternRows.get(pattern);
+    if (rows) for (const r of rows) state[r]! |= RowState.InSelectedPattern;
+  }
+  return { state, unavailable };
+}

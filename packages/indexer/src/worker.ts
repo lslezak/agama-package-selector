@@ -28,7 +28,11 @@ type WorkerReply = { ok: true; result: ReindexResult } | { ok: false; error: str
  * Parent side: forks `script` (this bundle) as a worker and resolves with its reindex result.
  * An abort sends SIGTERM to the worker and rejects with the abort reason once it has exited.
  */
-export function reindexInChild(job: WorkerJob, signal?: AbortSignal, script = process.argv[1]!): Promise<ReindexResult> {
+export function reindexInChild(
+  job: WorkerJob,
+  signal?: AbortSignal,
+  script = process.argv[1]!,
+): Promise<ReindexResult> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(signal.reason);
@@ -73,7 +77,8 @@ export function runWorker(): Promise<number> {
       reindex(job.discovery, { ...job.options, signal: abort.signal }).then(
         (result) => finish({ ok: true, result }, 0),
         (e: unknown) => {
-          if (!abort.signal.aborted) log.debug(`reindex worker: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+          if (!abort.signal.aborted)
+            log.debug(`reindex worker: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
           finish({ ok: false, error: e instanceof Error ? e.message : String(e) }, 1);
         },
       );

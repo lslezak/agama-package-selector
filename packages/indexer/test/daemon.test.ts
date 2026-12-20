@@ -31,7 +31,10 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
   await mkdir(path.join(webUi, "packages"), { recursive: true });
   const products = path.join(dir, "products.d");
   await mkdir(products);
-  await writeFile(path.join(products, "tw.yaml"), "id: Tumbleweed\nsoftware:\n  mandatory_packages: [NetworkManager]\n  base_product: openSUSE\n");
+  await writeFile(
+    path.join(products, "tw.yaml"),
+    "id: Tumbleweed\nsoftware:\n  mandatory_packages: [NetworkManager]\n  base_product: openSUSE\n",
+  );
   const agama = new MockAgama();
   if (options.stage) agama.status.stage = options.stage;
   await agama.start();
@@ -48,13 +51,20 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
       process.execPath,
       [
         BUNDLE,
-        "--root", root.root,
-        "--out", out,
-        "--web-ui", webUi,
-        "--agama-url", agama.url,
-        "--token-file", tokenFile,
-        "--products-dir", products,
-        "--arch", "x86_64",
+        "--root",
+        root.root,
+        "--out",
+        out,
+        "--web-ui",
+        webUi,
+        "--agama-url",
+        agama.url,
+        "--token-file",
+        tokenFile,
+        "--products-dir",
+        products,
+        "--arch",
+        "x86_64",
         "--debug",
         ...(options.args ?? []),
       ],
@@ -92,7 +102,11 @@ describe("daemon", () => {
     const t = await setup();
     await t.root.addRepo("oss", pkgs("a", 10));
     const d = t.start();
-    const m1 = await waitFor(async () => (await t.status()).state === "ready" && (await t.manifest()), 10_000, "first generation");
+    const m1 = await waitFor(
+      async () => (await t.status()).state === "ready" && (await t.manifest()),
+      10_000,
+      "first generation",
+    );
     expect(m1.packageCount).toBe(10);
     expect(m1.files.product).toBeTruthy();
     expect(existsSync(path.join(t.webUi, "packages/data/manifest.json.gz"))).toBe(true);
@@ -100,14 +114,24 @@ describe("daemon", () => {
 
     // A new repository, announced the way Agama does it.
     await t.root.addRepo("update", pkgs("u", 3));
-    t.agama.send({ type: "TaskFinished", task: { id: 1, name: "software_config", description: "", scope: "software" }, remaining: 0 });
-    const m2 = await waitFor(async () => {
-      const m = await t.manifest();
-      return m.generation !== m1.generation && m;
-    }, 10_000, "second generation");
+    t.agama.send({
+      type: "TaskFinished",
+      task: { id: 1, name: "software_config", description: "", scope: "software" },
+      remaining: 0,
+    });
+    const m2 = await waitFor(
+      async () => {
+        const m = await t.manifest();
+        return m.generation !== m1.generation && m;
+      },
+      10_000,
+      "second generation",
+    );
     expect(m2.packageCount).toBe(13);
     // Old generation kept as "previous".
-    expect((await readdir(t.out)).filter((f) => /^[0-9a-f]{16}$/.test(f)).sort()).toEqual([m1.generation, m2.generation].sort());
+    expect((await readdir(t.out)).filter((f) => /^[0-9a-f]{16}$/.test(f)).sort()).toEqual(
+      [m1.generation, m2.generation].sort(),
+    );
     expect(d.child.exitCode).toBeNull();
   });
 
@@ -119,10 +143,14 @@ describe("daemon", () => {
     const m1 = await waitFor(() => t.manifest(), 10_000, "first generation");
     const t0 = Date.now();
     await t.root.writeMetadata("oss", pkgs("a", 4)); // libzypp-style swap
-    const m2 = await waitFor(async () => {
-      const m = await t.manifest();
-      return m.generation !== m1.generation && m;
-    }, 5000, "generation after swap");
+    const m2 = await waitFor(
+      async () => {
+        const m = await t.manifest();
+        return m.generation !== m1.generation && m;
+      },
+      5000,
+      "generation after swap",
+    );
     expect(m2.packageCount).toBe(4);
     expect(Date.now() - t0).toBeLessThan(4000);
     expect(d.output.some((l) => l.includes("check requested: fs:"))).toBe(true);
@@ -139,10 +167,14 @@ describe("daemon", () => {
     await mkdir(path.join(t.root.root, "etc/zypp/repos.d"), { recursive: true });
     await mkdir(t.root.rawDir, { recursive: true });
     await t.root.addRepo("oss", pkgs("b", 5));
-    const m2 = await waitFor(async () => {
-      const m = await t.manifest();
-      return m.generation !== m1.generation && m.packageCount === 5 && m;
-    }, 8000, "generation after re-creation");
+    const m2 = await waitFor(
+      async () => {
+        const m = await t.manifest();
+        return m.generation !== m1.generation && m.packageCount === 5 && m;
+      },
+      8000,
+      "generation after re-creation",
+    );
     expect(m2.repositories.map((r) => r.alias)).toEqual(["oss"]);
   });
 
@@ -247,12 +279,19 @@ describe("daemon", () => {
     await waitFor(() => t.agama.connections > 0, 5000, "WebSocket");
     t.agama.config = { product: { id: "Slowroll" } };
     t.agama.send({ type: "ConfigChanged", scope: "product" });
-    const m2 = await waitFor(async () => {
-      const m = await t.manifest();
-      return m.files.product !== m1.files.product && m;
-    }, 8000, "new product");
+    const m2 = await waitFor(
+      async () => {
+        const m = await t.manifest();
+        return m.files.product !== m1.files.product && m;
+      },
+      8000,
+      "new product",
+    );
     expect(m2.generation).toBe(m1.generation);
-    expect(await readGz(path.join(t.out, `${m2.files.product}.gz`))).toMatchObject({ id: "Slowroll", baseProduct: "Slowroll" });
+    expect(await readGz(path.join(t.out, `${m2.files.product}.gz`))).toMatchObject({
+      id: "Slowroll",
+      baseProduct: "Slowroll",
+    });
   });
 
   it("reuses the data after a crash restart without reindexing", async () => {
@@ -271,7 +310,9 @@ describe("daemon", () => {
   it("--once indexes without Agama", async () => {
     const t = await setup();
     await t.root.addRepo("oss", pkgs("a", 3));
-    const child = spawn(process.execPath, [BUNDLE, "--once", "--root", t.root.root, "--out", t.out], { stdio: "ignore" });
+    const child = spawn(process.execPath, [BUNDLE, "--once", "--root", t.root.root, "--out", t.out], {
+      stdio: "ignore",
+    });
     const code = await new Promise((r) => child.on("exit", r));
     expect(code).toBe(0);
     expect((await t.manifest()).packageCount).toBe(3);

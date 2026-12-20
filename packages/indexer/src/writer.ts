@@ -151,7 +151,12 @@ export class StatusWriter {
 
   constructor(out: string, daemonVersion: string) {
     this.out = out;
-    this.status = { formatVersion: FORMAT_VERSION, daemonVersion, state: "starting", updatedAt: new Date().toISOString() };
+    this.status = {
+      formatVersion: FORMAT_VERSION,
+      daemonVersion,
+      state: "starting",
+      updatedAt: new Date().toISOString(),
+    };
   }
 
   get current(): DaemonStatus {

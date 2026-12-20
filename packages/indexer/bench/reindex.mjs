@@ -30,7 +30,10 @@ if (!root) {
   root = path.join(work, "root");
   mkdirSync(path.join(root, "etc/zypp/repos.d"), { recursive: true });
   mkdirSync(path.join(root, "var/cache/zypp/raw/agama-0"), { recursive: true });
-  writeFileSync(path.join(root, "etc/zypp/repos.d/agama-0.repo"), "[agama-0]\nenabled=1\nbaseurl=https://example.com/oss/\n");
+  writeFileSync(
+    path.join(root, "etc/zypp/repos.d/agama-0.repo"),
+    "[agama-0]\nenabled=1\nbaseurl=https://example.com/oss/\n",
+  );
   symlinkSync(fixture, path.join(root, "var/cache/zypp/raw/agama-0/repodata"));
 }
 const runs = Number(opt("--runs", "3"));
@@ -39,7 +42,9 @@ function run(out) {
   return new Promise((resolve, reject) => {
     const t0 = performance.now();
     // The same node flags and malloc tuning as the systemd unit (§6.1).
-    const nodeFlags = (process.env.NODE_FLAGS ?? "--max-semi-space-size=4 --max-old-space-size=256").split(" ").filter(Boolean);
+    const nodeFlags = (process.env.NODE_FLAGS ?? "--max-semi-space-size=4 --max-old-space-size=256")
+      .split(" ")
+      .filter(Boolean);
     const child = spawn(process.execPath, [...nodeFlags, bundle, "--once", "--root", root, "--out", out, ...extra], {
       stdio: ["ignore", "pipe", "inherit"],
       env: { MALLOC_ARENA_MAX: "2", MALLOC_TRIM_THRESHOLD_: "131072", ...process.env },
@@ -59,7 +64,12 @@ function run(out) {
     child.on("close", (code) => {
       clearInterval(timer);
       if (code !== 0) reject(new Error(`exit ${code}\n${stdout}`));
-      else resolve({ ms: Math.round(performance.now() - t0), peakRssMB: Math.round(hwm / 1e6), log: stdout.trim().split("\n").at(-1) });
+      else
+        resolve({
+          ms: Math.round(performance.now() - t0),
+          peakRssMB: Math.round(hwm / 1e6),
+          log: stdout.trim().split("\n").at(-1),
+        });
     });
   });
 }

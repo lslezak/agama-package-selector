@@ -89,7 +89,9 @@ describe("parsePackage", () => {
   });
 
   it("detects pattern packages", () => {
-    const p = parsePackage(packageXml({ name: "patterns-kde-kde", provides: [["pattern()", "kde"], "patterns-kde-kde"] }))!;
+    const p = parsePackage(
+      packageXml({ name: "patterns-kde-kde", provides: [["pattern()", "kde"], "patterns-kde-kde"] }),
+    )!;
     expect(p.patternName).toBe("kde");
     expect(p.provides).toContain("pattern()");
   });
@@ -142,7 +144,10 @@ describe("scanPrimary", () => {
     const dir = await tempDir();
     const file = path.join(dir, `primary.${ext}`);
     const xml = Buffer.from(primaryXml(list));
-    await writeFile(file, ext.endsWith("gz") ? zlib.gzipSync(xml) : ext.endsWith("zst") ? zlib.zstdCompressSync(xml) : xml);
+    await writeFile(
+      file,
+      ext.endsWith("gz") ? zlib.gzipSync(xml) : ext.endsWith("zst") ? zlib.zstdCompressSync(xml) : xml,
+    );
     const names: string[] = [];
     expect(await scanPrimary(file, (p) => names.push(p.name))).toBe(50);
     expect(names).toHaveLength(50);

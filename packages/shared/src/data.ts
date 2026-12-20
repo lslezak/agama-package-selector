@@ -5,13 +5,7 @@ export const FORMAT_VERSION = 1 as const;
 /** Number of detail shards (§5.4). */
 export const DETAIL_SHARD_COUNT = 256;
 
-export type DaemonState =
-  | "starting"
-  | "waiting-for-repos"
-  | "indexing"
-  | "estimating"
-  | "ready"
-  | "error";
+export type DaemonState = "starting" | "waiting-for-repos" | "indexing" | "estimating" | "ready" | "error";
 
 /** `status.json` (§5.1) */
 export interface DaemonStatus {

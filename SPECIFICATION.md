@@ -260,7 +260,7 @@ Tested with files on tmpfs, reached through a symlink in `web_ui` (`curl http://
   `index.js.LICENSE.txt.gz` without a plain copy.
 * The `.gz` is sent as stored; the brotli layer does not compress it again.
 * Tools that read the data must send `Accept-Encoding: gzip` (`curl --compressed`). Node's
-  `fetch` and Playwright do that by default.
+  `fetch` and the browsers do that by default.
 
 #### 2.8.2 Node and zstd on Leap 16 and SLE 16
 
@@ -421,6 +421,35 @@ Measured with the daemon running as the §6.1 transient unit on the VM (Tumblewe
 * **Serving:** `https://<vm>/packages/data/manifest.json` (and the generation files) are served
   through the `web_ui/packages/data` symlink as precompressed `.gz`, confirming §2.8.1 for
   symlinked directories.
+
+### 2.10 Milestone M2 findings (2026-12-20)
+
+Measured with the page deployed by `npm run deploy` and the daemon of M1, in the VM's own
+Firefox 161 (headless, driven by `npm run e2e`), against `https://localhost` (Tumbleweed, 53,069
+names, 53,330 variants).
+
+* **Search latency** (page → worker → page, `aps-search` performance measures, 60–90 queries
+  including one-letter and summary searches): p50 5 ms, **p95 6–8 ms**, maximum 16 ms. The
+  §8.4 budget is 50 ms. The same engine on a synthetic 158k-row index in Node stays below 50 ms
+  p95 (unit test).
+* **Page load** (from the navigation start of a reload): first contentful paint 87–191 ms; index
+  loaded and table interactive after 319–575 ms. Over a LAN the 1.4 MB index adds its transfer
+  time.
+* **Bundle:** 163 KB JavaScript and 90 KB CSS gzipped (the PatternFly base CSS is most of the
+  CSS), plus a 3 KB worker and the PatternFly fonts (woff2, about 280 KB, not gzipped). Well
+  below the §9 budget of 600 KB.
+* **DOM:** about 30 table rows are rendered for the whole list, also when scrolled to the end.
+* **Repository names:** Agama's `.repo` files have no `name`, so every repository is called
+  `agama-<n>`. The page shows the shortened URL instead (`download.opensuse.org/tumbleweed/repo/oss`)
+  when the name equals the alias.
+* **Descriptions** in the primary are hard-wrapped; the page joins the lines of each paragraph.
+* **Theme:** Agama's `brand.css` references `/fonts/SUSE-VariableFont_wght.ttf`, which Agama
+  serves; Firefox logs an aborted download (`NS_BINDING_ABORTED`) only when a navigation cancels
+  it, which the browser checks ignore.
+* **Browser automation:** Playwright cannot drive a stock Firefox build (it needs its patched
+  one), and the development container has no browser. The checks therefore use `puppeteer-core`
+  with WebDriver BiDi and the Firefox that ships on the Agama live image, run on the VM itself
+  (§14).
 
 ---
 
@@ -1239,9 +1268,10 @@ checks the version itself (§6.1).
 
 ### 7.3 Development deployment
 
-`npm run deploy -- --host 192.168.1.117` builds everything, then uses `rsync`/`scp` over SSH to
-copy the page and daemon to the same paths and run `systemctl restart agama-package-selector` (or
-the `systemd-run` command). Every deploy rewrites files on the root, and that RAM is not freed
+`npm run deploy -- --host 192.168.1.117` (`scripts/deploy-dev.mjs`) builds everything, then
+streams tarballs over `ssh root@<host>`: the page into `web_ui/packages/` (the `data` symlink is
+kept) and the daemon into `/usr/lib/agama-package-selector/`. It then stops the unit and starts it
+again with the §6.1 `systemd-run` command. `--no-build` skips the build. Every deploy rewrites files on the root, and that RAM is not freed
 until a reboot (§2.1), so reboot the test VM before memory measurements.
 
 `npm run dev` starts the Vite dev server with a proxy for `/api` (including `ws: true`) and for `/packages/data` to `https://$AGAMA_HOST` (`secure: false`).
@@ -1343,7 +1373,11 @@ documented in `deploy/LOCAL-HOSTING.md`:
   components.
 * A Web Worker for search and filtering, written in plain TS.
 * No router library. The view state (query, filters, selected package) lives in `location.hash`.
-* Tooling: ESLint, Prettier, Vitest, React Testing Library, Playwright.
+* Tooling: ESLint (typescript-eslint, react-hooks), Prettier (print width 120), Vitest with
+  jsdom and React Testing Library, and `puppeteer-core` driving the Firefox of the Agama live
+  image for the browser checks (§14; Playwright cannot drive a stock Firefox, §2.10).
+* If a Web Worker cannot be created, the same search code runs in the page (`InlineWorker`,
+  same protocol); the component tests use it too.
 
 ### 8.2 Startup flow
 
@@ -1400,10 +1434,16 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 * The query is split into whitespace-separated tokens, which are ANDed. Each token matches a
   substring of the name or the summary. Syntax: `name:foo` restricts a token to the name,
   `"exact"` asks for an exact name, and `*`/`?` are glob characters (name only).
-* **Ranking**: exact name, then name prefix, then name substring, then summary only. Within a
-  rank, rows are sorted by name. Other sort orders: name, install size, repository.
+* **Ranking**: exact name, then name prefix, then name substring, then summary only. With several
+  tokens, a row gets the best rank of any of its tokens (all of them must match). A glob match
+  ranks as a name substring. Within a rank, rows are sorted by name. Other sort orders: name,
+  install size (largest first), repository (by its display name).
+* The repository and architecture filters match a row if **any** of its variants matches. The
+  hide toggles never hide an exact name match: typing `foo-devel` shows it even with `-devel`
+  hidden.
 * Filters, applied as bitmask and set checks in the same pass:
-  * Status: selected by me / pending / estimated install / product package / not selected.
+  * Status: selected by me / product package / in a selected pattern / not selected by me
+    (ORed); pending (M3) and estimated install (M4) are added with the data they need.
   * Repository (multi-select); architecture.
   * Pattern: packages required or recommended by pattern X.
   * Hide toggles: debuginfo/debugsource, `-devel`, `-lang`/`-doc`, multilib (`-32bit`). Debug
@@ -1434,6 +1474,9 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+* The header is a plain bar (title, product label, a "Connection lost" label while the WebSocket
+  is down, and "Back to installer"); the PF `Masthead` layout overlapped the title and the label.
+* Repositories without a name of their own are shown by their shortened URL (§2.10).
 * Rows have a fixed height (`isCompact`; 36 px) with an overscan of 10. `aria-rowcount` and
   `aria-rowindex` are set on the virtualized rows. Navigation works with the arrow keys, Space
   toggles a row, and Enter opens the details.
@@ -1490,6 +1533,10 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 * When the generation changes, load the new manifest and index in the background, swap the model
   atomically, and keep the search query, filters and scroll anchor (by package name). Show a
   toast: "Package list updated".
+  * The model, its rows and its row state on screen form one snapshot. The snapshot changes only
+    when the worker has answered for the new generation, so the table never shows an empty list
+    or labels of another generation in between. The details panel only uses the detail shards
+    of the shown generation (variant indexes differ between generations).
 * When `estimateId` changes, fetch the estimate file and update the labels and the summary bar.
 * **`StageChanged` away from `configuring`:** stop all polling, terminate the search worker, drop
   the row model and the loaded details (so the browser frees them as well), and show the
@@ -1618,10 +1665,10 @@ WebSocket.
 | Daemon reindex, synthetic 150k+ variants (headroom) | ≤ 10 s, ≤ 512 MB peak RSS of the reindex child; never near `MemoryMax=1G` | Measured locally (M1): 158,166 variants (the fixture in 3 repos), 3.8 s, 390 MB; the VM is about 2 × slower. Memory grows with the variant count, about 1.8 MB per 1,000 variants |
 | Daemon estimate | ≤ 2 s | Measured 0.45 s for a 315-package closure; a full desktop closure (about 1,500 packages) still has to be measured |
 | Index transfer size | ≤ 2 MB gz | |
-| Page: first paint | ≤ 1 s | App bundle ≤ 600 KB gz |
-| Page: index loaded and table interactive | ≤ 2 s on LAN | |
-| Search/filter latency | ≤ 50 ms p95 | 60k rows, worker |
-| Scrolling | 60 fps | Virtualization, at most about 60 DOM rows |
+| Page: first paint | ≤ 1 s | App bundle ≤ 600 KB gz. Measured (M2): 87–191 ms; bundle 163 KB JS + 90 KB CSS gz (§2.10) |
+| Page: index loaded and table interactive | ≤ 2 s on LAN | Measured (M2, from localhost on the VM): 319–575 ms |
+| Search/filter latency | ≤ 50 ms p95 | 60k rows, worker. Measured (M2) in the VM's Firefox: p95 6–8 ms over 53k rows |
+| Scrolling | 60 fps | Virtualization, at most about 60 DOM rows. Measured (M2): about 30 DOM rows |
 | Page heap | ≤ 150 MB | |
 | `data/` on tmpfs (`/run`) | ≤ 60 MB (2 generations) | §5; checked by the daemon |
 | Root (copy-on-write) growth caused by the daemon | 0 bytes after deployment, except the one-time `index.html` patch | §2.1, §5 |
@@ -1751,15 +1798,19 @@ reboot (§7.3).
 
 ```
 /SPECIFICATION.md
-/package.json                 npm workspaces; scripts: build, test, lint, deploy, dev, bench
+/package.json                 npm workspaces; scripts: build, dev, test, lint (tsc, ESLint,
+                              Prettier check), format, bench, deploy, e2e
+/eslint.config.mjs, /.prettierrc.json
+/scripts/deploy-dev.mjs       development deployment (§7.3)
 /packages/shared/             data-format types (§5), rpmvercmp, fnv1a, URL sanitiser
 /packages/indexer/            daemon: src/{main,cli,daemon,worker,indexer,watch,agama-client,
                               repos,primary-scanner,generation,arch,writer,estimate,product,
                               log}.ts; test/; bench/ (reindex.mjs: `--once` time and peak
                               RSS; repeat.ts: memory over repeated reindexes);
                               esbuild → dist/indexer.mjs
-/packages/web/                Vite + React + PatternFly app; src/{api,ws,data,worker,model,
-                              components}/; test/; e2e/ (Playwright)
+/packages/web/                Vite + React + PatternFly app: src/{api,data,model,search,hooks,
+                              components}/, App.tsx, theme.ts, i18n.ts; test/ (Vitest, jsdom);
+                              e2e/ (browser checks run on the VM, run-vm.mjs)
 /packages/ui-extension/       Agama summary-page card (§8.9): src/{main,card,i18n,ws}.ts;
                               esbuild → dist/ui-extension.js (IIFE); test/; prototype/
 /deploy/                      bootstrap.sh.in, profile-snippet.json.in, systemd unit,
@@ -1792,8 +1843,12 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
   * repo INI parsing and URL sanitising;
   * `rpmvercmp` (against the libsolv/rpm test vectors);
   * draft rebase logic; search ranking and filters.
-* **Component tests (RTL):** table virtualization (rendered row count), selection, the review
-  modal, the installation notice, and error states, with a mocked API and WebSocket.
+* **Component tests (RTL, jsdom):** the whole page with a mocked API, WebSocket and data files:
+  login, table virtualization (rendered row count, `aria-rowcount`), search and the hash state,
+  the details panel, status labels and unknown selected names, the missing daemon, the daemon's
+  progress, the installation notice (at startup and after `StageChanged`), an Agama without API
+  version 2, an unknown data format, and a generation swap with the toast. Selection and the
+  review modal come with M3.
 * **Integration tests (daemon):** a fake zypp root built from the fixture plus a mock Agama
   HTTP/WS server; checks generation changes, debounce and quiet-period behaviour.
   * Change detection (§6.2), on a real filesystem (tmpfs in CI):
@@ -1803,8 +1858,16 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
       watches and is detected;
     * a burst of 100 events causes exactly one fingerprint check;
     * with watches disabled, the 60 s poll still detects changes (with fake timers).
-* **End-to-end tests (Playwright, against the VM):** `AGAMA_URL=https://192.168.1.117`,
-  `AGAMA_PASSWORD=agama`. They cover: deploy, log in, search "htop", select, apply, check that
+* **Browser checks on the VM** (`npm run e2e -- --host <vm> [smoke] [search-bench]
+  [screenshots]`): `e2e/*.ts` are bundled with `puppeteer-core`, copied over SSH and run on the
+  VM against its own Firefox and `https://localhost` (`AGAMA_PASSWORD`, default `agama`).
+  * `smoke` (M2): login, data loading, virtualization, search ranking, hidden debug packages, the
+    hash state and its restore after a reload, the details panel, keyboard navigation, scrolling
+    to the end, and no console errors.
+  * `search-bench` (M2 gate): page load times and search latency p95 ≤ 50 ms.
+  * `screenshots`: the main states for visual review (it selects packages temporarily through
+    `PATCH /api/config` and restores them).
+* **End-to-end tests (M3 and later, same runner):** They cover: deploy, log in, search "htop", select, apply, check that
   `GET /api/config` contains `htop`, then deselect and apply. Further cases: an unknown package
   issue, adding an extra repository through `PATCH /api/config` (the new generation shows up), and
   the installation notice after a stage change. The tests restore the original config at the end.
@@ -1836,11 +1899,12 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     usage (`dmsetup status live-rw`) growing by less than 1 MB (other processes write there too).
   * Crash test: `kill -9` of the daemon in `configuring` restarts it, and the data is still
     present (no reindex needed).
-* **Benchmarks:** daemon reindex time and memory on the VM as defined in §9: peak RSS of the
+* **Benchmarks:** search latency and page load with `search-bench` (above); daemon reindex time
+  and memory on the VM as defined in §9: peak RSS of the
   reindex child, `memory.peak` of the unit, and idle `RssAnon` of the daemon after at least 5
   reindexes. Also `bench/reindex.mjs` on the fixture and the synthetic 158k-variant root, and
-  `bench/repeat.ts` for growth across reindexes in one process. Page load and search latency
-  with Playwright performance marks, on the real data and on the synthetic 150k-package index.
+  `bench/repeat.ts` for growth across reindexes in one process. Search on the synthetic
+  158k-row index is checked in the Node unit tests.
 
 ---
 
@@ -1850,7 +1914,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 |---|---|---|
 | M0 ✓ | Spikes: does `ServeDir` serve `.gz` without the plain file; Node and zstd on Leap 16 / SLE 16 images; desktop-size estimate timing; SLE repo URL shapes; `solver.result` after a failed solve, and whether it lists `pattern:`/`product:` lines; size of one data generation for Tumbleweed (against the §5 budget) | **Done 2026-12-20**, findings in §2.8. Still to check on a registered SLE 16.1 system: the repository URLs (§2.8.4) |
 | M1 ✓ | Daemon: repo discovery, streaming scanner, index/details/patterns/product writer, status, polling + WS, `--once`, tmpfs output + symlink, release on stage change (§6.8) | **Done 2026-12-20**, findings in §2.9. 209 tests pass; VM reindex 2.0–2.3 s, 205–209 MB peak. Release on a real installation is only covered by the integration tests so far (the e2e check of §14 comes with M3) |
-| M2 | Page: login, data loading, virtualized table, search worker, filters, details drawer | Search ≤ 50 ms p95 on the VM |
+| M2 ✓ | Page: login, data loading, virtualized table, search worker, filters, details drawer | **Done 2026-12-20**, findings in §2.10. Search p95 6–8 ms in the VM's Firefox; 246 tests pass; `smoke` passes on the VM |
 | M3 | Selection draft, review, apply/rebase, issues, used space, installation notice | e2e select/apply passes |
 | M4 | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels | The set is shown ≤ 1 s after Agama finishes the proposal (exact mode) or ≤ 3 s after it (estimate) |
 | M5 | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet |
@@ -1876,7 +1940,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 ### Open questions
 
-None. Implementation can continue with milestone M2.
+None. Implementation can continue with milestone M3.
 
 ---
 
