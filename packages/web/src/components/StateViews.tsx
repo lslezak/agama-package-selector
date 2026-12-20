@@ -12,9 +12,10 @@ import {
   Spinner,
 } from "@patternfly/react-core";
 import { CubesIcon, ExclamationCircleIcon, LockIcon } from "@patternfly/react-icons";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { DaemonStatus } from "@aps/shared";
-import { _ } from "../i18n.ts";
+import { _, format, n_ } from "../i18n.ts";
+import { changeCount, loadDraft, saveDraft, EMPTY_DRAFT } from "../model/draft.ts";
 
 /** Agama's own UI, relative to /packages/. */
 export const INSTALLER_URL = "../";
@@ -67,9 +68,24 @@ export function UnsupportedAgama({ message }: { message: string }) {
 }
 
 export function InstallationNotice() {
+  // Unapplied changes are discarded with the rest of the page state (§8.7).
+  const [discarded] = useState(() => changeCount(loadDraft()));
+  useEffect(() => saveDraft(EMPTY_DRAFT), []);
   return (
     <FullPage title={_("Package selection is not available during installation")} icon={LockIcon} actions={backLink}>
-      {_("The installation has started, so the software selection cannot be changed anymore.")}
+      <p>{_("The installation has started, so the software selection cannot be changed anymore.")}</p>
+      {discarded > 0 && (
+        <p className="pf-v6-u-mt-sm">
+          {format(
+            n_(
+              "%d change that was not applied has been discarded.",
+              "%d changes that were not applied have been discarded.",
+              discarded,
+            ),
+            discarded,
+          )}
+        </p>
+      )}
     </FullPage>
   );
 }

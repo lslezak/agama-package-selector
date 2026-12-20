@@ -1,13 +1,14 @@
 // Virtualized package table (SPECIFICATION.md §8.5): fixed 36 px rows, overscan 10, about 40 DOM
-// rows for 53k packages, aria-rowcount/aria-rowindex, arrow-key navigation, Enter opens details.
+// rows for 53k packages, aria-rowcount/aria-rowindex. Keyboard: arrows move, Space toggles the
+// selection, Enter opens the details. The rows are not tab stops; the list itself is.
 
-import { Label, LabelGroup } from "@patternfly/react-core";
+import { Checkbox, Label, LabelGroup } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { formatSize } from "../format.ts";
 import { _, format } from "../i18n.ts";
-import { RowState, type RowModel } from "../model/rows.ts";
+import { isEffectivelySelected, RowState, type RowModel } from "../model/rows.ts";
 
 export const ROW_HEIGHT = 36;
 export const OVERSCAN = 10;
@@ -22,13 +23,18 @@ export interface PackageTableProps {
   /** Package shown in the details panel. */
   openName?: string | undefined;
   onOpen: (name: string) => void;
+  /** Flips the selection of a package in the draft. */
+  onToggle: (name: string) => void;
   /** Changes when the query or filters change: scroll back to the top. */
   resetKey: string;
 }
 
 export function rowLabels(model: RowModel, row: number, state: number, selectedPatterns: ReadonlySet<string>) {
   const labels: { text: string; color: "blue" | "grey" | "orange" | "green" | "red"; variant?: "outline" }[] = [];
-  if (state & RowState.SelectedByUser) labels.push({ text: _("Selected"), color: "blue" });
+  if (state & RowState.PendingAdd) labels.push({ text: _("Pending add"), color: "orange", variant: "outline" });
+  else if (state & RowState.PendingRemove)
+    labels.push({ text: _("Pending remove"), color: "orange", variant: "outline" });
+  else if (state & RowState.SelectedByUser) labels.push({ text: _("Selected"), color: "blue" });
   if (state & (RowState.ProductMandatory | RowState.ProductOptional))
     labels.push({ text: _("Product"), color: "grey" });
   if (state & RowState.InSelectedPattern) {
@@ -47,6 +53,7 @@ interface RowProps {
   isOpen: boolean;
   isFocused: boolean;
   onOpen: (name: string) => void;
+  onToggle: (name: string) => void;
   onFocusPos: (pos: number) => void;
 }
 
@@ -59,6 +66,7 @@ const PackageRow = memo(function PackageRow({
   isOpen,
   isFocused,
   onOpen,
+  onToggle,
   onFocusPos,
 }: RowProps) {
   const { index } = model;
@@ -68,16 +76,27 @@ const PackageRow = memo(function PackageRow({
   const labels = rowLabels(model, row, state, selectedPatterns);
   return (
     <Tr
-      isClickable
       isRowSelected={isOpen}
       className={isFocused ? "aps-row aps-row--focused" : "aps-row"}
       aria-rowindex={pos + 2}
+      aria-selected={isEffectivelySelected(state)}
       data-name={name}
-      onRowClick={() => {
+      onClick={() => {
         onFocusPos(pos);
         onOpen(name);
       }}
     >
+      <Td className="aps-col-check" onClick={(e) => e.stopPropagation()}>
+        <Checkbox
+          id={`aps-check-${row}`}
+          aria-label={format(_("Select %s"), name)}
+          isChecked={isEffectivelySelected(state)}
+          onChange={() => {
+            onFocusPos(pos);
+            onToggle(name);
+          }}
+        />
+      </Td>
       <Td dataLabel={_("Name")} className="aps-col-name" modifier="truncate">
         {name}
       </Td>
@@ -106,7 +125,16 @@ const PackageRow = memo(function PackageRow({
   );
 });
 
-export function PackageTable({ model, rows, state, selectedPatterns, openName, onOpen, resetKey }: PackageTableProps) {
+export function PackageTable({
+  model,
+  rows,
+  state,
+  selectedPatterns,
+  openName,
+  onOpen,
+  onToggle,
+  resetKey,
+}: PackageTableProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [focusPos, setFocusPos] = useState(0);
   const virtualizer = useVirtualizer({
@@ -162,6 +190,10 @@ export function PackageTable({ model, rows, state, selectedPatterns, openName, o
         const row = rows[focusPos];
         if (row !== undefined) onOpen(model.index.name[model.rowFirst[row]!]!);
       },
+      " ": () => {
+        const row = rows[focusPos];
+        if (row !== undefined) onToggle(model.index.name[model.rowFirst[row]!]!);
+      },
     };
     const action = keys[e.key];
     if (action && rows.length) {
@@ -176,7 +208,7 @@ export function PackageTable({ model, rows, state, selectedPatterns, openName, o
       className="aps-table-scroll"
       tabIndex={0}
       onKeyDown={onKeyDown}
-      aria-label={_("Package list; use the arrow keys to move and Enter to show details")}
+      aria-label={_("Package list; use the arrow keys to move, Space to select and Enter to show details")}
     >
       <Table
         aria-label={_("Packages")}
@@ -187,6 +219,7 @@ export function PackageTable({ model, rows, state, selectedPatterns, openName, o
       >
         <Thead>
           <Tr aria-rowindex={1}>
+            <Th className="aps-col-check" screenReaderText={_("Selected")} />
             <Th className="aps-col-name">{_("Name")}</Th>
             <Th className="aps-col-summary">{_("Summary")}</Th>
             <Th className="aps-col-version">{_("Version")}</Th>
@@ -210,6 +243,7 @@ export function PackageTable({ model, rows, state, selectedPatterns, openName, o
                 isOpen={name === openName}
                 isFocused={item.index === focusPos}
                 onOpen={onOpen}
+                onToggle={onToggle}
                 onFocusPos={setFocusPos}
               />
             );

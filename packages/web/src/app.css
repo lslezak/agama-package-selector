@@ -90,13 +90,25 @@ body,
     inset 0 -1px 0 var(--pf-t--global--border--color--clicked);
 }
 
+.aps-table tbody tr.aps-row {
+  cursor: pointer;
+}
+
+.aps-table tbody tr.aps-row:hover > td {
+  background-color: var(--pf-t--global--background--color--primary--hover);
+}
+
+.aps-table .aps-col-check {
+  width: 3rem;
+}
+
 .aps-table .aps-col-name {
   width: 22%;
   font-weight: var(--pf-t--global--font--weight--body--bold);
 }
 
 .aps-table .aps-col-summary {
-  width: 42%;
+  width: 33%;
 }
 
 .aps-table .aps-col-version {
@@ -108,7 +120,7 @@ body,
 }
 
 .aps-table .aps-col-labels {
-  width: 14%;
+  width: 20%;
 }
 
 .aps-muted {
@@ -150,4 +162,34 @@ body,
 .aps-versions td.aps-break {
   overflow-wrap: anywhere;
   min-width: 8rem;
+}
+
+/* Footer action bar for the selection draft (§8.5). */
+.aps-actionbar {
+  padding: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--lg);
+  border-top: var(--pf-t--global--border--width--regular) solid var(--pf-t--global--border--color--default);
+  background: var(--pf-t--global--background--color--secondary--default);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-t--global--spacer--sm);
+}
+
+.aps-actionbar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--sm);
+}
+
+.aps-actionbar-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Name lists of the review modal and the quick view: one-line actions. */
+.aps-name-list td:last-child {
+  text-align: end;
+}
+
+.aps-name-list td:last-child .pf-v6-c-button {
+  white-space: nowrap;
 }

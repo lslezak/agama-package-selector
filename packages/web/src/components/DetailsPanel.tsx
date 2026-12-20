@@ -26,6 +26,7 @@ import { formatDate, formatSize, paragraphs, repoLabel, safeHttpUrl } from "../f
 import { _, format } from "../i18n.ts";
 import type { RowModel } from "../model/rows.ts";
 import { rowLabels } from "./PackageTable.tsx";
+import { SelectionAction } from "./SelectionAction.tsx";
 
 interface Props {
   model: RowModel;
@@ -36,6 +37,11 @@ interface Props {
   /** Pattern metadata from GET /api/system, for summaries. */
   systemPatterns: Map<string, AgamaPattern>;
   onClose: () => void;
+  onToggle: (name: string) => void;
+  /** Selection state of a name that is not in the index (selected or pending, §8.5). */
+  unavailableState?: number | undefined;
+  /** No selection changes while an apply runs. */
+  selectionDisabled?: boolean | undefined;
 }
 
 function DependencyList({ title, items }: { title: string; items: string[] | undefined }) {
@@ -56,7 +62,18 @@ function DependencyList({ title, items }: { title: string; items: string[] | und
   );
 }
 
-export function DetailsPanel({ model, name, details, state, selectedPatterns, systemPatterns, onClose }: Props) {
+export function DetailsPanel({
+  model,
+  name,
+  details,
+  state,
+  selectedPatterns,
+  systemPatterns,
+  onClose,
+  onToggle,
+  unavailableState,
+  selectionDisabled,
+}: Props) {
   const row = model.rowOfName.get(name);
   const detailQuery = useQuery({
     queryKey: ["data", "details", details?.generation, name],
@@ -87,6 +104,17 @@ export function DetailsPanel({ model, name, details, state, selectedPatterns, sy
             isPlain
             title={_("This package is not available in the configured repositories.")}
           />
+          {unavailableState !== undefined && (
+            <div className="pf-v6-u-mt-md">
+              <SelectionAction
+                name={name}
+                state={unavailableState}
+                patterns={[]}
+                onToggle={onToggle}
+                disabled={selectionDisabled}
+              />
+            </div>
+          )}
         </DrawerPanelBody>
       </>
     );
@@ -117,6 +145,14 @@ export function DetailsPanel({ model, name, details, state, selectedPatterns, sy
             ))}
           </LabelGroup>
         )}
+
+        <SelectionAction
+          name={name}
+          state={state[row] ?? 0}
+          patterns={patterns.filter((p) => selectedPatterns.has(p))}
+          onToggle={onToggle}
+          disabled={selectionDisabled}
+        />
 
         <Title headingLevel="h3" size="md">
           {count > 1 ? format(_("%d versions"), count) : _("Version")}

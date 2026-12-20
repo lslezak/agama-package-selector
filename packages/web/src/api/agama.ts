@@ -137,6 +137,10 @@ export const getProposal = () => apiFetch<AgamaProposal>("proposal");
 export const getSystem = () => apiFetch<AgamaSystem>("system");
 export const getIssues = () => apiFetch<AgamaIssue[]>("issues");
 
+/** PATCH /api/config: objects are deep-merged, arrays replaced whole (§2.3). */
+export const patchConfig = (update: AgamaConfig) =>
+  apiFetch<unknown>("config", { method: "PATCH", body: JSON.stringify({ update }) });
+
 /** Patterns in state "user" or "auto" in the proposal (§8.3). */
 export function selectedPatterns(proposal: AgamaProposal | undefined): string[] {
   const patterns = proposal?.software?.patterns ?? {};

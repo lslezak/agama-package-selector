@@ -451,6 +451,56 @@ names, 53,330 variants).
   with WebDriver BiDi and the Firefox that ships on the Agama live image, run on the VM itself
   (§14).
 
+### 2.11 Milestone M3 findings (2026-12-20)
+
+Measured with `npm run e2e -- --host <vm> select-apply` (§14) on the same VM.
+
+* **Apply round trip** (click on Apply → "Selection applied"; it includes `GET /api/status`,
+  `GET /api/config`, the `PATCH` and the wait for `TaskFinished{software_config}`): 870 ms for an
+  addition, 440 ms for two removals. No reindex is needed: changing `software.packages` does not
+  touch the repositories.
+* **Unknown names:** Agama accepts any string in `software.packages` (HTTP 200) and reports it as
+  a software issue `{"class":"selectResolvable","description":"Could not select package 'x' for
+  installation","details":"Failed to find package with name 'x'"}`. The page shows its own
+  warning ("N selected packages are not available", with a "Manage my selection" link) and hides
+  `selectResolvable` issues while that warning is shown, so the same problem is not reported
+  twice (§8.6).
+* **Restoring a config** in tests: `PATCH` with the original `software.packages` leaves an empty
+  `"software": {"packages": []}` behind when there was none. The checks therefore save the whole
+  `GET /api/config` and restore it with `PUT /api/config`.
+* **Extra repository** (`extra-repo`, devel:tools with 1,733 packages): the daemon published the
+  new generation 7–10 s after the `PATCH` (it notices the change after Agama's quiet period; the
+  reindex itself takes 2.4 s). The page at first showed it only after 30 s: Agama's last event
+  came before the daemon noticed the change, so `status.json` still said `ready` and only the
+  safety poll found the new generation. With the 1 s follow-up polling after software events
+  (§8.7) the toast appears 0.4 s after the publish. Removing the repository again re-publishes
+  the previous generation from the kept files ("reused").
+* **PatternFly:** the `Modal` header has its own "Close" button, so the footer buttons are called
+  "Cancel" and "Done". Table cell widths need the `width` prop of `Th`; plain CSS widths are
+  overridden by PatternFly's cell variables.
+
+### 2.12 Release on a real installation (2026-12-20)
+
+Measured with `npm run e2e -- --host <vm> install-release` (§14) on the VM. For Agama to accept
+`POST /api/action "install"` (otherwise 422 with the pending issues), the config needed a root
+password and a storage section that reuses the disk:
+`{"root":{"password":"…"},"storage":{"drives":[{"search":"/dev/sda","partitions":[{"search":"*","delete":true},{"generate":"default"}]}]}}`.
+
+* After `POST /api/action "install"` (200): `/run/agama-package-selector` was gone after
+  **110 ms** and the unit was inactive after **117 ms** (budget 5 s). The page showed the
+  installation notice after 228 ms, with "1 change that was not applied has been discarded.",
+  and no table. `GET /packages/data/status.json` returned 404. A reload kept the notice without
+  the draft message, and there were no console errors.
+* **Memory:** the data was 11.7 MiB. No process kept a deleted data file open, so tmpfs freed
+  the pages. The system-wide `free -m` "shared" value is no usable gate at this moment, though:
+  it dropped by 6 MiB within a second and by 58 MiB a minute later, because the installer itself
+  writes to tmpfs and adds swap (3.9 → 5.9 GiB) as it starts. The check therefore asserts that
+  no process holds a deleted data file and prints "shared" and the `/run` usage for information.
+* **Second run** (after a reboot, with the corrected check): data gone after 131 ms, unit inactive
+  after 137 ms, notice after 255 ms, no held files, no console errors. The data was 23.5 MiB this
+  time (the current generation plus the kept previous one, after the `extra-repo` check), and the
+  `/run` usage dropped by 24 MiB, exactly the data size ("shared" dropped by 15 MiB).
+
 ---
 
 ## 3. Options
@@ -1480,10 +1530,24 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 * Rows have a fixed height (`isCompact`; 36 px) with an overscan of 10. `aria-rowcount` and
   `aria-rowindex` are set on the virtualized rows. Navigation works with the arrow keys, Space
   toggles a row, and Enter opens the details.
-* The **Review** modal lists the pending additions and removals. Names that are unavailable are
-  shown with a warning.
-* A "Selected by me" quick view lists the whole `software.packages` list, unknown names included,
-  which can be removed from there.
+* A checkbox column toggles the selection of a row; the checkbox shows the effective state (the
+  applied list with the draft on top). Clicking elsewhere in a row opens the details, where a
+  button ("Select for installation", "Remove from my selection", "Undo the addition/removal")
+  does the same. The details also say when a package is installed anyway because of the product
+  or a selected pattern (§11.1), so deselecting it does not remove it.
+* The summary bar shows "N packages selected by you" as a link to the quick view, "M pending
+  changes", and Agama's used space. Agama's software issues are shown in an expandable warning
+  above it.
+* The **footer action bar** appears when the draft is not empty, while an apply runs, or after
+  an apply failed: "2 changes (+1 −1)" [Review] [Discard] [Apply]. While applying it shows a
+  spinner with the current software progress step; a failure is shown there as an error alert
+  with "Retry". A finished apply shows the toast "Selection applied" (or a warning when the
+  proposal did not finish within the timeout).
+* The **Review** modal lists the pending additions and removals with their summaries and an
+  "Undo" per entry. Names that are not in the index are shown with a red "Not found" label.
+* A "Selected by me" quick view lists the whole `software.packages` list plus the pending
+  additions, unknown names included, with "Remove"/"Undo" per entry and the pending labels.
+* The Status filter has a "Pending changes" option.
 * Labels: `Selected` (blue), `Pending add`/`Pending remove` (orange, outlined), `Product`
   (grey), `Pattern: kde` (grey), `Will be installed` (green, exact mode) or `Estimated install`
   (green, outlined), `Not found` (red).
@@ -1512,13 +1576,15 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   4. `PATCH /api/config {"update": {"software": {"packages": next}}}`.
   5. Show a progress indicator from `ProgressChanged{software}` until `ProposalChanged{software}`
      or `TaskFinished{software_config}` arrives (timeout 60 s), then refetch issues, proposal and
-     config, and clear the draft.
+     config, and clear the draft. The wait is armed before the PATCH is sent, so a fast proposal
+     is not missed. When `next` equals `base` nothing is sent.
 * **Apply failures:**
   * 400 (schema), 422/409 or 500 (for example the stage changed in the meantime): show an error
     alert with the server's `problem+json` `title`/`detail`, and keep the draft.
   * Network error or timeout: keep the draft and offer "Retry".
+  * 401: back to the login page; the draft stays in `sessionStorage`.
   * The apply button is disabled while an apply is in progress, so there are no concurrent
-    PATCHes from one tab.
+    PATCHes from one tab. Selection changes are disabled during the apply as well.
 * **Rebase:** when `ConfigChanged{software}` arrives from someone else (or a profile load), refetch
   the config. Draft entries that are already satisfied are dropped silently.
 * There is no auto-apply in v1, because each apply re-runs the whole Agama pipeline (§2.3).
@@ -1530,6 +1596,10 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 * On the WebSocket events `SystemChanged{software}`, `ProposalChanged{software}` and
   `ProgressFinished{software}`, fetch `status.json`. While `state` is not `ready`, poll it every
   1 s, for at most 120 s. There is also a safety poll every 30 s.
+  * After each of these events the page also polls at 1 s for 30 s while the state is still
+    `ready`: the daemon notices a repository change only after Agama's quiet period, when Agama
+    sends no further event, so without this the page found a new generation only with the
+    safety poll, up to 30 s late (§2.11).
 * When the generation changes, load the new manifest and index in the background, swap the model
   atomically, and keep the search query, filters and scroll anchor (by package name). Show a
   toast: "Package list updated".
@@ -1847,8 +1917,14 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
   login, table virtualization (rendered row count, `aria-rowcount`), search and the hash state,
   the details panel, status labels and unknown selected names, the missing daemon, the daemon's
   progress, the installation notice (at startup and after `StageChanged`), an Agama without API
-  version 2, an unknown data format, and a generation swap with the toast. Selection and the
-  review modal come with M3.
+  version 2, an unknown data format, and a generation swap with the toast. Selection (M3):
+  checkbox and Space toggles, apply in one PATCH followed by the mocked event sequence, the
+  review modal with undo, removing an unknown name in the quick view, rebase on
+  `ConfigChanged`, a rejected PATCH that keeps the draft and a retry, the draft over a reload,
+  the "changes discarded" installation notice, and Agama's software issues.
+* **Unit tests of the selection (M3):** draft toggle/undo/rebase/merge and its storage, the apply
+  sequence (stage check, merge, wait armed before the PATCH, skipped PATCH, error kinds,
+  timeout), and the proposal wait.
 * **Integration tests (daemon):** a fake zypp root built from the fixture plus a mock Agama
   HTTP/WS server; checks generation changes, debounce and quiet-period behaviour.
   * Change detection (§6.2), on a real filesystem (tmpfs in CI):
@@ -1858,19 +1934,27 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
       watches and is detected;
     * a burst of 100 events causes exactly one fingerprint check;
     * with watches disabled, the 60 s poll still detects changes (with fake timers).
-* **Browser checks on the VM** (`npm run e2e -- --host <vm> [smoke] [search-bench]
-  [screenshots]`): `e2e/*.ts` are bundled with `puppeteer-core`, copied over SSH and run on the
+* **Browser checks on the VM** (`npm run e2e -- --host <vm> [smoke] [select-apply]
+  [search-bench] [screenshots]`; the default is the first three): `e2e/*.ts` are bundled with `puppeteer-core`, copied over SSH and run on the
   VM against its own Firefox and `https://localhost` (`AGAMA_PASSWORD`, default `agama`).
   * `smoke` (M2): login, data loading, virtualization, search ranking, hidden debug packages, the
     hash state and its restore after a reload, the details panel, keyboard navigation, scrolling
     to the end, and no console errors.
   * `search-bench` (M2 gate): page load times and search latency p95 ≤ 50 ms.
-  * `screenshots`: the main states for visual review (it selects packages temporarily through
-    `PATCH /api/config` and restores them).
-* **End-to-end tests (M3 and later, same runner):** They cover: deploy, log in, search "htop", select, apply, check that
-  `GET /api/config` contains `htop`, then deselect and apply. Further cases: an unknown package
-  issue, adding an extra repository through `PATCH /api/config` (the new generation shows up), and
-  the installation notice after a stage change. The tests restore the original config at the end.
+  * `select-apply` (M3 gate): starting from a config with one unknown name, select htop with its
+    checkbox and apply (`GET /api/config` contains it), deselect it and remove the unknown name in
+    the quick view and apply (the list is empty and the warning is gone), rebase after an external
+    `PATCH`, a draft that survives a reload, Discard, and no console errors. The original config
+    is restored with `PUT /api/config`.
+  * `screenshots`: the main states for visual review, including the action bar and both modals
+    (it selects packages temporarily and restores the original config).
+  * `install-release` (destructive, never in the default run): starts a real installation and
+    checks the release of §6.8 and the installation notice (see "Releasing the data" below).
+    Agama must have no pending issues, so the VM needs a root password and a storage config.
+  * `extra-repo`: adds the devel:tools repository through `PATCH /api/config` (with
+    `gpgFingerprints`, so Agama asks no question), waits for the new generation, checks the
+    "Package list updated" toast, the kept search, a name that only the new repository has, and
+    the repository filter, then restores the config and waits for the generation without it.
 * **Bootstrap entry removal (§6.7):**
   * Integration tests against the mock Agama server: entry alone (PUT without `scripts`), entry
     plus other pre-scripts (PATCH with the remaining ones), a lost race with retries, and an entry
@@ -1891,10 +1975,12 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     reindex aborts it, deletes all files under `--out` and exits with status 0; a daemon started
     while the stage is `installing` exits without writing anything; a lost WebSocket followed by
     a reconnect that reports `installing` triggers the release.
-  * e2e on the VM: after starting the installation, `/run/agama-package-selector` is gone and
-    `systemctl is-active agama-package-selector` reports `inactive` within 5 s; `free -m` shows
-    the "shared" value dropping by about the size of the data; `GET /packages/data/status.json`
-    returns 404; the page shows the installation notice.
+  * e2e on the VM (`install-release`, destructive, run only on request): after starting the
+    installation, `/run/agama-package-selector` is gone and `systemctl is-active
+    agama-package-selector` reports `inactive` within 5 s; no process holds a deleted data file
+    open (the "shared" value of `free -m` is printed only, see §2.12);
+    `GET /packages/data/status.json` returns 404; the page shows the installation notice, which
+    mentions the discarded draft. Measured in §2.12.
   * e2e on the VM: a reindex triggered by adding a repository leaves the root's copy-on-write
     usage (`dmsetup status live-rw`) growing by less than 1 MB (other processes write there too).
   * Crash test: `kill -9` of the daemon in `configuring` restarts it, and the data is still
@@ -1913,9 +1999,9 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 | # | Content | Exit criteria |
 |---|---|---|
 | M0 ✓ | Spikes: does `ServeDir` serve `.gz` without the plain file; Node and zstd on Leap 16 / SLE 16 images; desktop-size estimate timing; SLE repo URL shapes; `solver.result` after a failed solve, and whether it lists `pattern:`/`product:` lines; size of one data generation for Tumbleweed (against the §5 budget) | **Done 2026-12-20**, findings in §2.8. Still to check on a registered SLE 16.1 system: the repository URLs (§2.8.4) |
-| M1 ✓ | Daemon: repo discovery, streaming scanner, index/details/patterns/product writer, status, polling + WS, `--once`, tmpfs output + symlink, release on stage change (§6.8) | **Done 2026-12-20**, findings in §2.9. 209 tests pass; VM reindex 2.0–2.3 s, 205–209 MB peak. Release on a real installation is only covered by the integration tests so far (the e2e check of §14 comes with M3) |
+| M1 ✓ | Daemon: repo discovery, streaming scanner, index/details/patterns/product writer, status, polling + WS, `--once`, tmpfs output + symlink, release on stage change (§6.8) | **Done 2026-12-20**, findings in §2.9. 209 tests pass; VM reindex 2.0–2.3 s, 205–209 MB peak. Release on a real installation measured with M3 (§2.12): data gone after 110 ms |
 | M2 ✓ | Page: login, data loading, virtualized table, search worker, filters, details drawer | **Done 2026-12-20**, findings in §2.10. Search p95 6–8 ms in the VM's Firefox; 246 tests pass; `smoke` passes on the VM |
-| M3 | Selection draft, review, apply/rebase, issues, used space, installation notice | e2e select/apply passes |
+| M3 ✓ | Selection draft, review, apply/rebase, issues, used space, installation notice | **Done 2026-12-20**, findings in §2.11. `select-apply` passes on the VM (apply 0.4–0.9 s); 267 tests pass. `install-release` on a real installation passes the release checks (§2.12) |
 | M4 | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels | The set is shown ≤ 1 s after Agama finishes the proposal (exact mode) or ≤ 3 s after it (estimate) |
 | M5 | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet |
 | M5a | Agama UI integration: `ui-extension.js`, `index.html` patching in the daemon, anchor CI check | The card appears on a fresh VM, survives navigation and apply, and the extension produces no console errors |
@@ -1940,7 +2026,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 ### Open questions
 
-None. Implementation can continue with milestone M3.
+None. Implementation can continue with milestone M4.
 
 ---
 

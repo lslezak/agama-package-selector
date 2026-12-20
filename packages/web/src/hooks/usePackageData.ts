@@ -14,7 +14,7 @@ import {
   fetchProduct,
 } from "../data/loader.ts";
 import { buildRowModel } from "../model/rows.ts";
-import { daemonStatusKey } from "./useAgama.ts";
+import { daemonStatusKey, softwareEventKey } from "./useAgama.ts";
 
 /** Poll intervals (§8.7). */
 export const POLL = {
@@ -24,6 +24,12 @@ export const POLL = {
   safety: 30_000,
   /** status.json missing: the daemon may be starting. */
   missing: 5000,
+  /**
+   * After a software event of Agama, poll at the 1 s rate for this long even while status.json
+   * still says "ready": the daemon notices a repository change only after Agama's quiet period,
+   * when Agama sends no further events (§8.7).
+   */
+  afterEvent: 30_000,
 };
 
 export function statusPollInterval(
@@ -31,8 +37,10 @@ export function statusPollInterval(
   error: unknown,
   notReadySince: number | undefined,
   now: number,
+  lastSoftwareEvent?: number,
 ): number {
   if (error instanceof DataNotFoundError) return POLL.missing;
+  if (lastSoftwareEvent !== undefined && now - lastSoftwareEvent < POLL.afterEvent) return POLL.notReady;
   if (!status || status.state === "ready" || status.state === "error") return POLL.safety;
   if (notReadySince !== undefined && now - notReadySince > POLL.notReadyMax) return POLL.safety;
   return POLL.notReady;
@@ -46,7 +54,14 @@ export function usePackageData() {
     queryKey: daemonStatusKey,
     queryFn: fetchDaemonStatus,
     retry: false,
-    refetchInterval: (q) => statusPollInterval(q.state.data, q.state.error, notReadySince.current, Date.now()),
+    refetchInterval: (q) =>
+      statusPollInterval(
+        q.state.data,
+        q.state.error,
+        notReadySince.current,
+        Date.now(),
+        client.getQueryData<number>(softwareEventKey),
+      ),
   });
   const state = status.data?.state;
   useEffect(() => {

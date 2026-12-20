@@ -31,6 +31,7 @@ interface Option<T extends string> {
 
 export const STATUS_OPTIONS: Option<StatusFilter>[] = [
   { value: "selected", label: _("Selected by me") },
+  { value: "pending", label: _("Pending changes") },
   { value: "product", label: _("Product packages") },
   { value: "pattern", label: _("In a selected pattern") },
   { value: "not-selected", label: _("Not selected by me") },

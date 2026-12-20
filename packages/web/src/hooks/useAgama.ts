@@ -1,8 +1,8 @@
 // Agama state for the page: REST queries kept fresh by WebSocket events (§8.2, §8.7, §8.8).
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { getConfig, getProposal, getStatus, getSystem } from "../api/agama.ts";
+import { useCallback, useEffect, useState } from "react";
+import { getConfig, getIssues, getProposal, getStatus, getSystem } from "../api/agama.ts";
 import { EventSocket, eventScope, type AgamaEvent, type ConnectionState } from "../api/ws.ts";
 
 export const agamaKeys = {
@@ -10,10 +10,14 @@ export const agamaKeys = {
   config: ["agama", "config"] as const,
   proposal: ["agama", "proposal"] as const,
   system: ["agama", "system"] as const,
+  issues: ["agama", "issues"] as const,
+  auth: ["auth"] as const,
 };
 
 /** Query key of the daemon's status.json; Agama events that may change the data refetch it. */
 export const daemonStatusKey = ["data", "status"] as const;
+/** Time of the last Agama event that may precede a new generation (see statusPollInterval). */
+export const softwareEventKey = ["data", "software-event"] as const;
 
 /** Which queries an event makes stale. */
 export function keysForEvent(e: AgamaEvent): (readonly string[])[] {
@@ -29,6 +33,8 @@ export function keysForEvent(e: AgamaEvent): (readonly string[])[] {
       return scope === "software" || scope === "product" ? [agamaKeys.system, daemonStatusKey] : [];
     case "ProgressFinished":
       return scope === "software" ? [daemonStatusKey] : [];
+    case "IssuesChanged":
+      return [agamaKeys.issues];
     default:
       return [];
   }
@@ -37,9 +43,9 @@ export function keysForEvent(e: AgamaEvent): (readonly string[])[] {
 export function useAgama() {
   const client = useQueryClient();
   const [connection, setConnection] = useState<ConnectionState>("connecting");
+  const [socket] = useState(() => new EventSocket());
 
   useEffect(() => {
-    const socket = new EventSocket();
     const offEvent = socket.onEvent((e) => {
       if (e.type === "StageChanged" && typeof e.stage === "string") {
         // Apply at once: leaving "configuring" must stop everything immediately (§8.7).
@@ -47,7 +53,10 @@ export function useAgama() {
           old ? { ...old, stage: e.stage } : old,
         );
       }
-      for (const key of keysForEvent(e)) void client.invalidateQueries({ queryKey: key });
+      for (const key of keysForEvent(e)) {
+        void client.invalidateQueries({ queryKey: key });
+        if (key === daemonStatusKey) client.setQueryData(softwareEventKey, Date.now());
+      }
     });
     const offState = socket.onState((s, reconnected) => {
       setConnection(s);
@@ -60,13 +69,16 @@ export function useAgama() {
       offState();
       socket.close();
     };
-  }, [client]);
+  }, [client, socket]);
 
   const status = useQuery({ queryKey: agamaKeys.status, queryFn: getStatus, refetchInterval: 30_000 });
   const config = useQuery({ queryKey: agamaKeys.config, queryFn: getConfig });
   const proposal = useQuery({ queryKey: agamaKeys.proposal, queryFn: getProposal });
   const system = useQuery({ queryKey: agamaKeys.system, queryFn: getSystem });
-  return { connection, status, config, proposal, system };
+  const issues = useQuery({ queryKey: agamaKeys.issues, queryFn: getIssues });
+  /** Subscribe to Agama events; returns the unsubscribe function. */
+  const subscribe = useCallback((l: (e: AgamaEvent) => void) => socket.onEvent(l), [socket]);
+  return { connection, status, config, proposal, system, issues, subscribe };
 }
 
 export type AgamaState = ReturnType<typeof useAgama>;

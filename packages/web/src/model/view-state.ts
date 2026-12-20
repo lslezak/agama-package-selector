@@ -30,7 +30,7 @@ export const DEFAULT_VIEW: ViewState = {
   sort: "relevance",
 };
 
-const STATUS: StatusFilter[] = ["selected", "product", "pattern", "not-selected"];
+const STATUS: StatusFilter[] = ["selected", "pending", "product", "pattern", "not-selected"];
 const HIDE: HideOption[] = ["debug", "devel", "langdoc", "multilib"];
 const SORT: SortOrder[] = ["relevance", "name", "size", "repo"];
 

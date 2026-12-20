@@ -28,6 +28,11 @@ interface Server {
   packages: string[];
   daemon: DaemonStatus | null;
   requests: string[];
+  issues: { scope: string; class: string; description: string }[];
+  /** Bodies of PATCH /api/config. */
+  patches: unknown[];
+  /** Answer of the next PATCH /api/config (then reset to 200). */
+  patchStatus: number;
 }
 
 let server: Server;
@@ -78,7 +83,28 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
       case "status":
         return json({ stage: server.stage, tasks: [], progresses: [] }, 200, v);
       case "config":
+        if (init?.method === "PATCH") {
+          const body = JSON.parse(String(init.body)) as { update: { software: { packages: string[] } } };
+          server.patches.push(body);
+          if (server.patchStatus !== 200) {
+            const status = server.patchStatus;
+            server.patchStatus = 200;
+            return json({ title: "Invalid config", detail: "the stage changed" }, status, v);
+          }
+          server.packages = body.update.software.packages;
+          // Agama's event order after a PATCH (§2.3): config, then the software proposal.
+          setTimeout(() => {
+            const ws = FakeWebSocket.instances.at(-1)!;
+            ws.emit({ type: "ConfigChanged", scope: "software" });
+            ws.emit({ type: "ProgressChanged", progress: { scope: "software", step: "Solving", index: 1 } });
+            ws.emit({ type: "TaskFinished", task: { id: 1, name: "software_config" }, remaining: 0 });
+            ws.emit({ type: "ProposalChanged", scope: "software" });
+          }, 20);
+          return json(null, 200, v);
+        }
         return json({ product: { id: "Tumbleweed" }, software: { packages: server.packages } }, 200, v);
+      case "issues":
+        return json(server.issues, 200, v);
       case "proposal":
         return json({ software: { usedSpace: 2_726_297, patterns: {} } }, 200, v);
       case "system":
@@ -133,7 +159,11 @@ beforeEach(() => {
       updatedAt: "now",
     },
     requests: [],
+    issues: [],
+    patches: [],
+    patchStatus: 200,
   };
+  sessionStorage.clear();
   FakeWebSocket.instances = [];
   ({ manifest, index } = gen1);
   vi.stubGlobal("fetch", vi.fn(handle));
@@ -209,7 +239,7 @@ describe("package page", () => {
     fireEvent.change(screen.getByLabelText("Search packages"), { target: { value: "htop" } });
     await waitFor(() => expect(rowNames()).toEqual(["htop"]));
     expect(location.hash).toBe("#q=htop");
-    fireEvent.click(dataRows()[0]!.querySelector("td")!);
+    fireEvent.click(dataRows()[0]!.querySelectorAll("td")[1]!);
     await screen.findByText("htop is a fine package. It has a wrapped description.");
     expect(location.hash).toBe("#q=htop&pkg=htop");
     expect(server.requests.some((r) => /details\/[0-9a-f]{2}\.json$/.test(r))).toBe(true);
@@ -277,6 +307,19 @@ describe("package page", () => {
     expect((screen.getByLabelText("Search packages") as HTMLInputElement).value).toBe("htop");
   });
 
+  it("finds a generation that the daemon publishes after Agama's last event (§8.7)", async () => {
+    history.replaceState(null, "", "/#q=htop");
+    renderApp();
+    await waitFor(() => expect(rowNames()).toEqual(["htop"]));
+    // Agama is done (the last event), the daemon notices the change only later.
+    act(() => FakeWebSocket.instances[0]!.emit({ type: "ProposalChanged", scope: "software" }));
+    await new Promise((r) => setTimeout(r, 1500));
+    ({ manifest, index } = gen2);
+    server.daemon = { ...server.daemon!, generation: "g2", updatedAt: "later" };
+    // Without the follow-up polling this would wait for the 30 s safety poll.
+    await waitFor(() => expect(rowNames()).toEqual(["htop", "htop-ng"]), { timeout: 3000 });
+  });
+
   it("refuses an Agama without API version 2", async () => {
     server.apiVersion = null;
     renderApp();
@@ -287,5 +330,144 @@ describe("package page", () => {
     server.daemon = { ...server.daemon!, formatVersion: 2 as 1 };
     renderApp();
     await screen.findByText("The package data service is newer than this page");
+  });
+});
+
+const bar = () => screen.queryByRole("region", { name: "Pending changes" });
+const searchFor = async (text: string, names: string[]) => {
+  fireEvent.change(screen.getByLabelText("Search packages"), { target: { value: text } });
+  await waitFor(() => expect(rowNames()).toEqual(names));
+};
+const packagesSent = () =>
+  server.patches.map((p) => (p as { update: { software: { packages: string[] } } }).update.software.packages);
+
+describe("selection (§8.6)", () => {
+  it("selects with the checkbox and applies in one PATCH", async () => {
+    renderApp();
+    await waitForTable();
+    await searchFor("htop", ["htop"]);
+    fireEvent.click(screen.getByLabelText("Select htop"));
+    expect(within(dataRows()[0] as HTMLElement).getByText("Pending add")).toBeTruthy();
+    expect(within(bar()!).getByText("1 change (+1 −0)")).toBeTruthy();
+    expect(screen.getByText("1 pending change")).toBeTruthy();
+    expect(JSON.parse(sessionStorage.getItem("aps-draft")!)).toEqual({ add: ["htop"], remove: [] });
+
+    fireEvent.click(within(bar()!).getByRole("button", { name: "Apply" }));
+    await screen.findByText("Selection applied");
+    expect(packagesSent()).toEqual([["vim", "not-there", "htop"]]);
+    await waitFor(() => expect(bar()).toBeNull());
+    await screen.findByText("3 packages selected by you");
+    expect(within(dataRows()[0] as HTMLElement).getByText("Selected")).toBeTruthy();
+    expect(sessionStorage.getItem("aps-draft")).toBeNull();
+  });
+
+  it("toggles the focused row with Space and opens the details with Enter", async () => {
+    renderApp();
+    await waitForTable();
+    await searchFor("vim", ["vim"]);
+    const grid = screen.getByRole("grid", { name: "Packages" });
+    const scroller = grid.closest(".aps-table-scroll") as HTMLElement;
+    fireEvent.keyDown(scroller, { key: "ArrowDown" });
+    fireEvent.keyDown(scroller, { key: " " });
+    expect(within(dataRows()[0] as HTMLElement).getByText("Pending remove")).toBeTruthy();
+    fireEvent.keyDown(scroller, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("button", { name: "Undo the removal" }));
+    expect(bar()).toBeNull();
+  });
+
+  it("reviews the changes and undoes one of them", async () => {
+    renderApp();
+    await waitForTable();
+    await searchFor("htop", ["htop"]);
+    fireEvent.click(screen.getByLabelText("Select htop"));
+    await searchFor("vim", ["vim"]);
+    fireEvent.click(screen.getByLabelText("Select vim"));
+    fireEvent.click(within(bar()!).getByRole("button", { name: "Review" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("1 package to add")).toBeTruthy();
+    expect(within(dialog).getByText("1 package to remove")).toBeTruthy();
+    const vimRow = within(dialog).getByText("vim").closest("tr")!;
+    fireEvent.click(within(vimRow).getByRole("button", { name: "Undo" }));
+    expect(within(dialog).queryByText("1 package to remove")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await screen.findByText("Selection applied");
+    expect(packagesSent()).toEqual([["vim", "not-there", "htop"]]);
+  });
+
+  it("removes an unknown name from the quick view", async () => {
+    renderApp();
+    await waitForTable();
+    fireEvent.click(await screen.findByRole("button", { name: "Manage my selection" }));
+    const dialog = await screen.findByRole("dialog");
+    const row = within(dialog).getByText("not-there").closest("tr")!;
+    expect(within(row).getByText("Not found")).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: "Remove" }));
+    expect(within(row).getByText("Pending remove")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+    fireEvent.click(within(bar()!).getByRole("button", { name: "Apply" }));
+    await screen.findByText("Selection applied");
+    expect(packagesSent()).toEqual([["vim"]]);
+    await waitFor(() => expect(screen.queryByText(/is not available: not-there/)).toBeNull());
+  });
+
+  it("drops satisfied draft entries when the config changes elsewhere", async () => {
+    renderApp();
+    await waitForTable();
+    await searchFor("htop", ["htop"]);
+    fireEvent.click(screen.getByLabelText("Select htop"));
+    expect(bar()).not.toBeNull();
+    server.packages = ["vim", "htop"];
+    act(() => FakeWebSocket.instances.at(-1)!.emit({ type: "ConfigChanged", scope: "software" }));
+    await waitFor(() => expect(bar()).toBeNull());
+    expect(within(dataRows()[0] as HTMLElement).getByText("Selected")).toBeTruthy();
+    expect(server.patches).toEqual([]);
+  });
+
+  it("keeps the draft when Agama rejects it and retries", async () => {
+    server.patchStatus = 422;
+    renderApp();
+    await waitForTable();
+    await searchFor("htop", ["htop"]);
+    fireEvent.click(screen.getByLabelText("Select htop"));
+    fireEvent.click(within(bar()!).getByRole("button", { name: "Apply" }));
+    await screen.findByText("The installer rejected the changes: Invalid config");
+    expect(screen.getByText("the stage changed")).toBeTruthy();
+    expect(within(bar()!).getByText("1 change (+1 −0)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByText("Selection applied");
+    expect(server.packages).toEqual(["vim", "not-there", "htop"]);
+  });
+
+  it("keeps the draft over a reload", async () => {
+    renderApp();
+    await waitForTable();
+    await searchFor("htop", ["htop"]);
+    fireEvent.click(screen.getByLabelText("Select htop"));
+    cleanup();
+    renderApp();
+    await waitForTable();
+    expect(within(bar()!).getByText("1 change (+1 −0)")).toBeTruthy();
+  });
+
+  it("says that unapplied changes were discarded when the installation started", async () => {
+    sessionStorage.setItem("aps-draft", JSON.stringify({ add: ["htop", "mc"], remove: [] }));
+    server.stage = "installing";
+    renderApp();
+    await screen.findByText("2 changes that were not applied have been discarded.");
+    expect(sessionStorage.getItem("aps-draft")).toBeNull();
+  });
+
+  it("shows Agama's software issues", async () => {
+    server.packages = ["vim"];
+    server.issues = [
+      { scope: "software", class: "selectResolvable", description: "Cannot select foo" },
+      { scope: "users", class: "noAuth", description: "Define a user" },
+    ];
+    renderApp();
+    await waitForTable();
+    await screen.findByText("The installer reports 1 software issue");
+    fireEvent.click(screen.getByRole("button", { name: "Show the issues" }));
+    expect(screen.getByText("Cannot select foo")).toBeTruthy();
+    expect(screen.queryByText("Define a user")).toBeNull();
   });
 });

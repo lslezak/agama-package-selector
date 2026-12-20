@@ -3,34 +3,147 @@
 import {
   Alert,
   AlertActionCloseButton,
+  AlertActionLink,
   AlertGroup,
+  Button,
   Drawer,
   DrawerContent,
   DrawerContentBody,
   DrawerPanelContent,
+  ExpandableSection,
+  Spinner,
 } from "@patternfly/react-core";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { selectedPatterns as patternsOf, type AgamaPattern } from "../api/agama.ts";
 import { DataNotFoundError, FormatVersionError } from "../data/loader.ts";
 import { formatNumber, formatSize } from "../format.ts";
 import type { AgamaState } from "../hooks/useAgama.ts";
 import { usePackageData } from "../hooks/usePackageData.ts";
+import { useSelection, type Selection } from "../hooks/useSelection.ts";
 import { useSearch } from "../hooks/useSearch.ts";
 import { useViewState } from "../hooks/useViewState.ts";
 import { _, format, n_ } from "../i18n.ts";
-import { buildRowState, type RowModel } from "../model/rows.ts";
+import { changeCount, isEmpty } from "../model/draft.ts";
+import { buildRowState, RowState, type RowModel } from "../model/rows.ts";
 import { serializeViewState } from "../model/view-state.ts";
 import { DetailsPanel } from "./DetailsPanel.tsx";
 import { FilterToolbar } from "./FilterToolbar.tsx";
 import { PackageTable } from "./PackageTable.tsx";
+import { ReviewModal, SelectedModal } from "./SelectionModals.tsx";
 import { DataStatusBanner, ErrorView, Loading, NoDaemon, NoRepositories, ReloadBanner } from "./StateViews.tsx";
 
 const NO_NAMES: string[] = [];
 const EMPTY_ROWS = new Uint32Array(0);
+const NO_STATE = new Uint8Array(0);
+
+/** Agama's software issues (§8.5); `selectResolvable` is covered by the unavailable warning. */
+function SoftwareIssues({ agama, hideResolvable }: { agama: AgamaState; hideResolvable: boolean }) {
+  const [open, setOpen] = useState(false);
+  const issues = (agama.issues.data ?? []).filter(
+    (i) => i.scope === "software" && !(hideResolvable && i.class === "selectResolvable"),
+  );
+  if (issues.length === 0) return null;
+  return (
+    <Alert
+      variant="warning"
+      isInline
+      isPlain
+      title={format(
+        n_("The installer reports %d software issue", "The installer reports %d software issues", issues.length),
+        issues.length,
+      )}
+      className="aps-issues"
+    >
+      <ExpandableSection
+        toggleText={open ? _("Hide the issues") : _("Show the issues")}
+        isExpanded={open}
+        onToggle={(_e, v) => setOpen(v)}
+      >
+        <ul className="aps-dep-list">
+          {issues.map((i, n) => (
+            <li key={n}>
+              {i.description}
+              {i.details && <div className="aps-muted">{i.details}</div>}
+            </li>
+          ))}
+        </ul>
+      </ExpandableSection>
+    </Alert>
+  );
+}
+
+/** "+5 −1 changes" [Review] [Discard] [Apply], the apply progress and its errors (§8.5, §8.6). */
+function ActionBar({ selection, onReview }: { selection: Selection; onReview: () => void }) {
+  const { draft, apply } = selection;
+  const busy = apply.phase !== "idle";
+  if (isEmpty(draft) && !busy && !apply.error) return null;
+  return (
+    <div className="aps-actionbar" role="region" aria-label={_("Pending changes")}>
+      {apply.error && (
+        <Alert
+          variant="danger"
+          isInline
+          title={
+            apply.error.kind === "stage"
+              ? _("The installation has started; the changes were not applied.")
+              : apply.error.kind === "network"
+                ? _("The installer could not be reached; the changes were not applied.")
+                : format(_("The installer rejected the changes: %s"), apply.error.title ?? apply.error.message)
+          }
+          actionClose={<AlertActionCloseButton onClose={selection.dismiss} />}
+          actionLinks={
+            apply.error.kind !== "stage" && (
+              <AlertActionLink onClick={() => void selection.run()}>{_("Retry")}</AlertActionLink>
+            )
+          }
+        >
+          {apply.error.detail && apply.error.detail !== apply.error.title && <p>{apply.error.detail}</p>}
+        </Alert>
+      )}
+      <div className="aps-actionbar-row">
+        <span className="aps-actionbar-text">
+          {busy ? (
+            <>
+              <Spinner size="md" aria-hidden />{" "}
+              {apply.phase === "saving"
+                ? _("Sending the selection to the installer…")
+                : apply.step
+                  ? format(_("The installer is updating the software proposal: %s"), apply.step)
+                  : _("The installer is updating the software proposal…")}
+            </>
+          ) : (
+            format(
+              n_("%d change (+%d −%d)", "%d changes (+%d −%d)", changeCount(draft)),
+              changeCount(draft),
+              draft.add.length,
+              draft.remove.length,
+            )
+          )}
+        </span>
+        <Button variant="secondary" onClick={onReview} isDisabled={busy || isEmpty(draft)}>
+          {_("Review")}
+        </Button>
+        <Button variant="link" onClick={selection.discard} isDisabled={busy || isEmpty(draft)}>
+          {_("Discard")}
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() => void selection.run()}
+          isDisabled={busy || isEmpty(draft)}
+          isLoading={busy}
+        >
+          {_("Apply")}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export function PackagesPage({ agama }: { agama: AgamaState }) {
   const data = usePackageData();
   const [view, update] = useViewState();
+  const selection = useSelection(agama);
+  const { draft, apply } = selection;
   const latest = data.model.data;
   const selected = agama.config.data?.software?.packages ?? NO_NAMES;
   const product = data.product.data;
@@ -42,7 +155,10 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
     () => new Map<string, AgamaPattern>((agama.system.data?.software?.patterns ?? []).map((p) => [p.name, p])),
     [agama.system.data],
   );
-  const stateInputs = useMemo(() => ({ selected, product, selectedPatterns }), [selected, product, selectedPatterns]);
+  const stateInputs = useMemo(
+    () => ({ selected, product, selectedPatterns, draft }),
+    [selected, product, selectedPatterns, draft],
+  );
   // State for the newest model: the worker searches with it.
   const rowState = useMemo(() => (latest ? buildRowState(latest, stateInputs) : undefined), [latest, stateInputs]);
   const search = useSearch(latest, rowState?.state, view);
@@ -67,15 +183,41 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
   const details = data.details?.generation === model?.generation ? data.details : undefined;
 
   // "Package list updated" when the generation changes under an open page (§8.7).
-  const [toasts, setToasts] = useState<{ key: number; title: string }[]>([]);
+  const [toasts, setToasts] = useState<{ key: number; title: string; variant: "info" | "success" | "warning" }[]>([]);
   const shownGeneration = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!model) return;
     if (shownGeneration.current && shownGeneration.current !== model.generation) {
-      setToasts((t) => [...t, { key: Date.now(), title: _("Package list updated") }]);
+      setToasts((t) => [...t, { key: Date.now(), title: _("Package list updated"), variant: "info" }]);
     }
     shownGeneration.current = model.generation;
   }, [model]);
+
+  // Toasts for a finished apply.
+  const lastResult = useRef(apply.result);
+  useEffect(() => {
+    const result = apply.result;
+    if (!result || result === lastResult.current) return;
+    lastResult.current = result;
+    const title = result.timedOut
+      ? _("The selection was sent; the installer is still updating the proposal.")
+      : _("Selection applied");
+    setToasts((t) => [...t, { key: Date.now(), title, variant: result.timedOut ? "warning" : "success" }]);
+  }, [apply.result]);
+
+  // Stable callbacks for the memoized rows; no changes while an apply runs (§8.6).
+  const busy = apply.phase !== "idle";
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  const toggleName = selection.toggleName;
+  const onToggle = useCallback(
+    (name: string) => {
+      if (!busyRef.current) toggleName(name);
+    },
+    [toggleName],
+  );
+  const onOpen = useCallback((name: string) => update({ pkg: name }), [update]);
+  const [modal, setModal] = useState<"review" | "selected">();
 
   const { pkg, ...queryView } = view;
   const resetKey = serializeViewState({ ...queryView, pkg: undefined });
@@ -107,6 +249,15 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
 
   const usedSpace = proposal?.software?.usedSpace;
   const daemonVersion = status?.daemonVersion;
+  const unavailable = shownState?.unavailable ?? NO_NAMES;
+  const pendingCount = changeCount(draft);
+  // Selection bits of an open package that is not in the index (selected or pending).
+  const unavailableState =
+    pkg && !model.rowOfName.has(pkg) && (selection.appliedSet.has(pkg) || draft.add.includes(pkg))
+      ? (selection.appliedSet.has(pkg) ? RowState.SelectedByUser : 0) |
+        (draft.add.includes(pkg) ? RowState.PendingAdd : 0) |
+        (draft.remove.includes(pkg) ? RowState.PendingRemove : 0)
+      : undefined;
 
   return (
     <>
@@ -117,7 +268,8 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
           />
         )}
         {status && <DataStatusBanner status={status} hasData />}
-        {shownState && shownState.unavailable.length > 0 && (
+        <SoftwareIssues agama={agama} hideResolvable={unavailable.length > 0} />
+        {unavailable.length > 0 && (
           <Alert
             variant="warning"
             isInline
@@ -126,20 +278,28 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
               n_(
                 "%d selected package is not available: %s",
                 "%d selected packages are not available: %s",
-                shownState.unavailable.length,
+                unavailable.length,
               ),
-              shownState.unavailable.length,
-              shownState.unavailable.join(", "),
+              unavailable.length,
+              unavailable.join(", "),
             )}
+            actionLinks={
+              <AlertActionLink onClick={() => setModal("selected")}>{_("Manage my selection")}</AlertActionLink>
+            }
           />
         )}
         <div className="aps-summary" aria-label={_("Summary")}>
-          <span>
+          <Button variant="link" isInline onClick={() => setModal("selected")} className="aps-selected-link">
             {format(
               n_("%s package selected by you", "%s packages selected by you", selected.length),
               formatNumber(selected.length),
             )}
-          </span>
+          </Button>
+          {pendingCount > 0 && (
+            <span>
+              {format(n_("%s pending change", "%s pending changes", pendingCount), formatNumber(pendingCount))}
+            </span>
+          )}
           {usedSpace !== undefined && <span>{format(_("Agama used space %s"), formatSize(usedSpace * 1024))}</span>}
         </div>
         <FilterToolbar
@@ -163,10 +323,13 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
                     model={model}
                     name={pkg}
                     details={details}
-                    state={shownState?.state ?? new Uint8Array(0)}
+                    state={shownState?.state ?? NO_STATE}
                     selectedPatterns={selectedPatternSet}
                     systemPatterns={systemPatterns}
                     onClose={() => update({ pkg: undefined })}
+                    onToggle={onToggle}
+                    unavailableState={unavailableState}
+                    selectionDisabled={busy}
                   />
                 )}
               </DrawerPanelContent>
@@ -176,10 +339,11 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
               <PackageTable
                 model={model}
                 rows={rows}
-                state={shownState?.state ?? new Uint8Array(0)}
+                state={shownState?.state ?? NO_STATE}
                 selectedPatterns={selectedPatternSet}
                 openName={pkg}
-                onOpen={(name) => update({ pkg: name })}
+                onOpen={onOpen}
+                onToggle={onToggle}
                 resetKey={resetKey}
               />
               {!search.busy && shown?.total === 0 && (
@@ -189,11 +353,35 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
           </DrawerContent>
         </Drawer>
       </div>
+      <ActionBar selection={selection} onReview={() => setModal("review")} />
+      {modal === "review" && (
+        <ReviewModal
+          model={model}
+          draft={draft}
+          onUndo={selection.undoName}
+          busy={busy}
+          onClose={() => setModal(undefined)}
+          onApply={() => {
+            setModal(undefined);
+            void selection.run();
+          }}
+        />
+      )}
+      {modal === "selected" && (
+        <SelectedModal
+          model={model}
+          applied={selected}
+          draft={draft}
+          onToggle={onToggle}
+          busy={busy}
+          onClose={() => setModal(undefined)}
+        />
+      )}
       <AlertGroup isToast isLiveRegion>
         {toasts.map((t) => (
           <Alert
             key={t.key}
-            variant="info"
+            variant={t.variant}
             title={t.title}
             timeout={4000}
             onTimeout={() => setToasts((all) => all.filter((x) => x.key !== t.key))}

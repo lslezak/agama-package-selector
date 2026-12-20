@@ -2,7 +2,7 @@
 // and synchronous, so it is unit-tested directly.
 
 import { PackageFlag } from "@aps/shared";
-import { RowState } from "../model/rows.ts";
+import { isEffectivelySelected, RowState } from "../model/rows.ts";
 
 /** Columns the worker receives once per generation (structured clone). */
 export interface SearchData {
@@ -28,7 +28,7 @@ export interface SearchData {
   patternRows: Record<string, Uint32Array>;
 }
 
-export type StatusFilter = "selected" | "product" | "pattern" | "not-selected";
+export type StatusFilter = "selected" | "pending" | "product" | "pattern" | "not-selected";
 export type HideOption = "debug" | "devel" | "langdoc" | "multilib";
 export type SortOrder = "relevance" | "name" | "size" | "repo";
 
@@ -165,15 +165,19 @@ export class SearchEngine {
     let hideMask = 0;
     for (const h of q.hide) hideMask |= HIDE_BITS[h];
 
+    // Status filters are ORed. "selected" and "not-selected" are about the effective selection
+    // (applied plus the draft); the others are plain state bits.
     let statusMask = 0;
+    let selected = false;
     let notSelected = false;
     for (const s of q.status) {
-      if (s === "selected") statusMask |= RowState.SelectedByUser;
+      if (s === "selected") selected = true;
+      else if (s === "not-selected") notSelected = true;
+      else if (s === "pending") statusMask |= RowState.PendingAdd | RowState.PendingRemove;
       else if (s === "product") statusMask |= RowState.ProductMandatory | RowState.ProductOptional;
-      else if (s === "pattern") statusMask |= RowState.InSelectedPattern;
-      else notSelected = true;
+      else statusMask |= RowState.InSelectedPattern;
     }
-    const statusFilter = statusMask !== 0 || notSelected;
+    const statusFilter = statusMask !== 0 || selected || notSelected;
 
     const repoSet = q.repos.length ? new Set(q.repos) : undefined;
     const archSet = q.archs.length ? new Set(q.archs) : undefined;
@@ -185,7 +189,10 @@ export class SearchEngine {
     for (let r = 0; r < n; r++) {
       if (statusFilter) {
         const s = state[r]!;
-        if (!((s & statusMask) !== 0 || (notSelected && (s & RowState.SelectedByUser) === 0))) continue;
+        if ((s & statusMask) === 0) {
+          const effective = isEffectivelySelected(s);
+          if (!((selected && effective) || (notSelected && !effective))) continue;
+        }
       }
       if (patternRows && !patternRows.has(r)) continue;
       if (repoSet || archSet) {

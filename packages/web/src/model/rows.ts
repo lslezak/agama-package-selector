@@ -3,6 +3,7 @@
 // Built once per generation. Per-row state that changes (selection, product, patterns) lives in
 // a separate Uint8Array (`RowState`), so that a state change never rebuilds the model.
 
+import type { Draft } from "./draft.ts";
 import {
   evrcmp,
   type Manifest,
@@ -35,13 +36,22 @@ export interface RowModel {
   patterns: PatternMap;
 }
 
-/** Bits of the per-row state (§8.3). Pending and installation-set bits come with M3/M4. */
+/** Bits of the per-row state (§8.3). Installation-set bits come with M4. */
 export const RowState = {
+  /** In config.software.packages (applied). */
   SelectedByUser: 1 << 0,
   ProductMandatory: 1 << 1,
   ProductOptional: 1 << 2,
   InSelectedPattern: 1 << 3,
+  /** Draft: to be added to software.packages. */
+  PendingAdd: 1 << 4,
+  /** Draft: to be removed from software.packages. */
+  PendingRemove: 1 << 5,
 } as const;
+
+/** Selected by the user once the draft is applied. */
+export const isEffectivelySelected = (s: number) =>
+  (s & RowState.PendingAdd) !== 0 || ((s & RowState.SelectedByUser) !== 0 && (s & RowState.PendingRemove) === 0);
 
 function mostCommonArch(index: PackageIndex): string {
   const counts = new Uint32Array(index.archs.length);
@@ -134,6 +144,8 @@ export interface StateInputs {
   product?: ProductInfo | undefined;
   /** Patterns in state "user" or "auto" in `proposal.software.patterns`. */
   selectedPatterns: readonly string[];
+  /** Pending changes (§8.6). */
+  draft?: Draft | undefined;
 }
 
 /** Computes the per-row state bits (§8.3). Names that are not in the index are returned apart. */
@@ -148,6 +160,8 @@ export function buildRowState(model: RowModel, inputs: StateInputs): { state: Ui
     }
   };
   mark(inputs.selected, RowState.SelectedByUser, unavailable);
+  mark(inputs.draft?.add ?? [], RowState.PendingAdd);
+  mark(inputs.draft?.remove ?? [], RowState.PendingRemove);
   mark(inputs.product?.mandatoryPackages ?? [], RowState.ProductMandatory);
   mark(inputs.product?.optionalPackages ?? [], RowState.ProductOptional);
   for (const pattern of inputs.selectedPatterns) {

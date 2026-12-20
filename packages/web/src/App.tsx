@@ -14,10 +14,10 @@ import { AppHeader } from "./components/AppHeader.tsx";
 import { LoginView } from "./components/LoginView.tsx";
 import { PackagesPage } from "./components/PackagesPage.tsx";
 import { ErrorView, InstallationNotice, Loading, UnsupportedAgama } from "./components/StateViews.tsx";
-import { useAgama } from "./hooks/useAgama.ts";
+import { agamaKeys, useAgama } from "./hooks/useAgama.ts";
 import { _ } from "./i18n.ts";
 
-const AUTH_KEY = ["auth"] as const;
+const AUTH_KEY = agamaKeys.auth;
 
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
