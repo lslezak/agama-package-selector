@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import { PackageFlag, shardOf, type DetailShard, type PackageDetail } from "@aps/shared";
+import { detach, flagsOf, GenerationBuilder } from "../src/generation.ts";
+import { parsePackage, type RawPackage } from "../src/primary-scanner.ts";
+import { packageXml, type FakePackage } from "./helpers.ts";
+
+const raw = (p: FakePackage): RawPackage => parsePackage(packageXml(p))!;
+
+describe("GenerationBuilder", () => {
+  it("sorts by name, repo priority, then edition (newest first)", () => {
+    const b = new GenerationBuilder();
+    b.add(0, 99, raw({ name: "b", ver: "1.0" }));
+    b.add(0, 99, raw({ name: "a", ver: "1.0" }));
+    b.add(1, 50, raw({ name: "a", ver: "0.9" }));
+    b.add(0, 99, raw({ name: "a", ver: "1.10" }));
+    b.add(0, 99, raw({ name: "a", ver: "1.9", epoch: "1" }));
+    const { index, nameCount, packageCount } = b.build();
+    expect(index.name).toEqual(["a", "a", "a", "a", "b"]);
+    expect(index.edition).toEqual(["0.9-1.1", "1:1.9-1.1", "1.10-1.1", "1.0-1.1", "1.0-1.1"]);
+    expect(index.repo).toEqual([1, 0, 0, 0, 0]);
+    expect(nameCount).toBe(2);
+    expect(packageCount).toBe(5);
+    expect(index.count).toBe(5);
+  });
+
+  it("interns archs and licenses", () => {
+    const b = new GenerationBuilder();
+    b.add(0, 99, raw({ name: "a", arch: "noarch", license: "MIT" }));
+    b.add(0, 99, raw({ name: "b", arch: "x86_64", license: "GPL-2.0-only" }));
+    b.add(0, 99, raw({ name: "c", arch: "noarch", license: "MIT" }));
+    const { index } = b.build();
+    expect(index.archs).toEqual(["noarch", "x86_64"]);
+    expect(index.arch).toEqual([0, 1, 0]);
+    expect(index.licenses).toEqual(["MIT", "GPL-2.0-only"]);
+    expect(index.license).toEqual([0, 1, 0]);
+  });
+
+  it("puts details into the right shards, in index order", () => {
+    const b = new GenerationBuilder();
+    const names = Array.from({ length: 300 }, (_, i) => `pkg-${i}`);
+    for (const n of names) b.add(0, 99, raw({ name: n, description: `about ${n}`, requires: ["dep"] }));
+    b.add(1, 99, raw({ name: "pkg-7", ver: "2.0", description: "newer" }));
+    const built = b.build();
+    let seen = 0;
+    for (let i = 0; i < 256; i++) {
+      const shard = JSON.parse(built.shard(i).toString("utf8")) as DetailShard;
+      for (const [name, details] of Object.entries(shard)) {
+        expect(shardOf(name)).toBe(i);
+        seen += details.length;
+      }
+    }
+    expect(seen).toBe(301);
+    const s7 = JSON.parse(built.shard(shardOf("pkg-7")).toString()) as DetailShard;
+    expect(s7["pkg-7"]!.map((d: PackageDetail) => d.edition)).toEqual(["2.0-1.1", "1.0-1.1"]);
+    expect(s7["pkg-7"]![1]).toMatchObject({ description: "about pkg-7", requires: ["dep"], repo: 0, arch: "x86_64" });
+  });
+
+  it("caps and deduplicates dependency lists; omits them without deps", () => {
+    const many = Array.from({ length: 300 }, (_, i) => `cap${i}`);
+    const p = raw({ name: "big", requires: [...many, "cap0"], provides: many });
+    const b1 = new GenerationBuilder();
+    b1.add(0, 99, p);
+    const d1 = (JSON.parse(b1.build().shard(shardOf("big")).toString()) as DetailShard)["big"]![0]!;
+    expect(d1.requires).toHaveLength(200);
+    expect(d1.provides).toHaveLength(50);
+    const b2 = new GenerationBuilder({ withDeps: false });
+    b2.add(0, 99, p);
+    const d2 = (JSON.parse(b2.build().shard(shardOf("big")).toString()) as DetailShard)["big"]![0]!;
+    expect(d2.requires).toBeUndefined();
+    expect(d2.provides).toBeUndefined();
+  });
+
+  it("builds the pattern map from the best pattern package", () => {
+    const b = new GenerationBuilder();
+    b.add(0, 99, raw({ name: "vim" }));
+    b.add(0, 99, raw({ name: "htop" }));
+    b.add(0, 99, raw({
+      name: "patterns-base-console",
+      provides: [["pattern()", "console"]],
+      requires: ["vim", "pattern() = base", "libc.so.6()(64bit)"],
+      recommends: ["htop", "missing-package"],
+    }));
+    b.add(1, 120, raw({ name: "patterns-base-console", ver: "9", provides: [["pattern()", "console"]], requires: ["htop"] }));
+    const { patterns, index } = b.build();
+    expect(patterns).toEqual({ console: { package: "patterns-base-console", requires: ["vim"], recommends: ["htop"] } });
+    expect(index.flags[index.name.indexOf("patterns-base-console")]! & PackageFlag.Pattern).toBeTruthy();
+  });
+});
+
+describe("flagsOf", () => {
+  it.each([
+    ["foo-debuginfo", PackageFlag.Debug],
+    ["foo-debugsource", PackageFlag.Debug],
+    ["libfoo-devel", PackageFlag.Devel],
+    ["libfoo-devel-static", PackageFlag.Devel],
+    ["foo-lang", PackageFlag.LangDoc],
+    ["foo-doc", PackageFlag.LangDoc],
+    ["libfoo1-32bit", PackageFlag.Multilib],
+    ["foo", 0],
+  ])("%s", (name, flag) => {
+    expect(flagsOf({ name, provides: [], patternName: undefined })).toBe(flag);
+  });
+});
+
+describe("detach", () => {
+  it("returns an equal string", () => {
+    const big = "x".repeat(1000) + "needle-with-a-long-name" + "y".repeat(1000);
+    const s = big.slice(1000, 1023);
+    expect(detach(s)).toBe("needle-with-a-long-name");
+    expect(detach("short")).toBe("short");
+  });
+});

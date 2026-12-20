@@ -1,0 +1,18 @@
+{
+  "name": "@aps/indexer",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "bin": {
+    "agama-package-selector-indexer": "./dist/indexer.mjs"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "bench": "node build.mjs && node bench/reindex.mjs"
+  },
+  "dependencies": {
+    "@aps/shared": "*",
+    "yaml": "^2.9.1"
+  }
+}
