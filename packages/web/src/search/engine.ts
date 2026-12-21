@@ -28,7 +28,7 @@ export interface SearchData {
   patternRows: Record<string, Uint32Array>;
 }
 
-export type StatusFilter = "selected" | "pending" | "product" | "pattern" | "not-selected";
+export type StatusFilter = "selected" | "pending" | "product" | "pattern" | "install" | "not-selected";
 export type HideOption = "debug" | "devel" | "langdoc" | "multilib";
 export type SortOrder = "relevance" | "name" | "size" | "repo";
 
@@ -175,6 +175,7 @@ export class SearchEngine {
       else if (s === "not-selected") notSelected = true;
       else if (s === "pending") statusMask |= RowState.PendingAdd | RowState.PendingRemove;
       else if (s === "product") statusMask |= RowState.ProductMandatory | RowState.ProductOptional;
+      else if (s === "install") statusMask |= RowState.WillInstall;
       else statusMask |= RowState.InSelectedPattern;
     }
     const statusFilter = statusMask !== 0 || selected || notSelected;

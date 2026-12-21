@@ -27,6 +27,17 @@ export interface AgamaStatus {
 
 export interface AgamaConfig {
   product?: { id?: string; mode?: string };
+  software?: { packages?: string[]; onlyRequired?: boolean };
+  [key: string]: unknown;
+}
+
+export interface AgamaProposal {
+  software?: {
+    /** KiB */
+    usedSpace?: number;
+    /** Pattern name → "user" | "auto" | "none" */
+    patterns?: Record<string, string>;
+  };
   [key: string]: unknown;
 }
 
@@ -86,6 +97,10 @@ export class AgamaClient {
 
   getConfig(signal?: AbortSignal): Promise<AgamaConfig> {
     return this.get<AgamaConfig>("/config", signal);
+  }
+
+  getProposal(signal?: AbortSignal): Promise<AgamaProposal> {
+    return this.get<AgamaProposal>("/proposal", signal);
   }
 
   get wsUrl(): string {

@@ -3,7 +3,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fnv1a32, shardName, type DaemonStatus, type PackageDetail } from "@aps/shared";
+import { fnv1a32, shardName, type DaemonStatus, type InstallEstimate, type PackageDetail } from "@aps/shared";
 import { App, createQueryClient } from "../src/App.tsx";
 import { makeGeneration, type Pkg } from "./fixtures.ts";
 
@@ -33,6 +33,8 @@ interface Server {
   patches: unknown[];
   /** Answer of the next PATCH /api/config (then reset to 200). */
   patchStatus: number;
+  /** Installation sets by id (§5.7). */
+  estimates: Record<string, InstallEstimate>;
 }
 
 let server: Server;
@@ -122,6 +124,8 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
   if (data === "manifest.json") return json(manifest);
   if (data === manifest.files.index) return json(index);
   if (data === manifest.files.patterns) return json({});
+  const e = /^estimate-([0-9a-z]+)\.json$/.exec(data);
+  if (e && server.estimates[e[1]!]) return json(server.estimates[e[1]!]);
   const m = /details\/([0-9a-f]{2})\.json$/.exec(data);
   if (m) return json(detailShard(m[1]!));
   return new Response("", { status: 404 });
@@ -162,6 +166,7 @@ beforeEach(() => {
     issues: [],
     patches: [],
     patchStatus: 200,
+    estimates: {},
   };
   sessionStorage.clear();
   FakeWebSocket.instances = [];
@@ -469,5 +474,88 @@ describe("selection (§8.6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show the issues" }));
     expect(screen.getByText("Cannot select foo")).toBeTruthy();
     expect(screen.queryByText("Define a user")).toBeNull();
+  });
+});
+
+function installSet(id: string, over: Partial<InstallEstimate> = {}): InstallEstimate {
+  return {
+    formatVersion: 1,
+    id,
+    source: "agama-testcase",
+    generation: "g1",
+    computedAt: "now",
+    durationMs: 1,
+    result: "ok",
+    packages: [
+      { name: "vim", edition: "1.0-1", arch: "x86_64", repo: "oss" },
+      { name: "htop", edition: "1.0-1", arch: "x86_64", repo: "oss" },
+    ],
+    patterns: ["base"],
+    products: ["openSUSE"],
+    ...over,
+  };
+}
+
+describe("installation set (§8.5, M4)", () => {
+  it("labels the rows, sums the sizes and filters by the set", async () => {
+    server.estimates.e1 = installSet("e1");
+    server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
+    renderApp();
+    await waitForTable();
+    // 633,856 + 1,000 bytes from the index.
+    const link = await screen.findByRole("button", { name: "Will be installed: 2 packages / 620 KiB" });
+    await searchFor("htop", ["htop"]);
+    expect(within(dataRows()[0] as HTMLElement).getByText("Will be installed")).toBeTruthy();
+    fireEvent.click(dataRows()[0]!.querySelectorAll("td")[1]!);
+    await screen.findByText("Will be installed as a dependency; it cannot be deselected here.");
+    // vim is selected by the user: no second label.
+    await searchFor("vim", ["vim"]);
+    expect(within(dataRows()[0] as HTMLElement).queryByText("Will be installed")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Search packages"), { target: { value: "" } });
+    fireEvent.click(link);
+    await waitFor(() => expect(rowNames()).toEqual(["htop", "vim"]));
+    expect(location.hash).toContain("status=install");
+  });
+
+  it("marks an estimate and its conflicts", async () => {
+    server.estimates.z1 = installSet("z1", {
+      source: "zypper-dry-run",
+      result: "conflict",
+      problems: ["postfix conflicts with exim"],
+      installedSize: 3 * 1024 * 1024,
+      agamaUsedSpaceKiB: 3000,
+      inputs: { patterns: [], packages: ["vim", "nope"], skippedUnknown: ["nope"], onlyRequired: false },
+    });
+    server.daemon = {
+      ...server.daemon!,
+      estimateId: "z1",
+      estimateState: "conflict",
+      estimateSource: "zypper-dry-run",
+    };
+    renderApp();
+    await waitForTable();
+    await screen.findByRole("button", { name: "Estimated: 2 packages / 3 MiB (+2 % vs Agama)" });
+    expect(screen.getByText("without nope")).toBeTruthy();
+    fireEvent.click(screen.getByText("Dependency conflicts (estimate)"));
+    await screen.findByText("postfix conflicts with exim");
+    await searchFor("htop", ["htop"]);
+    expect(within(dataRows()[0] as HTMLElement).getByText("Estimated install")).toBeTruthy();
+  });
+
+  it("follows a new set after a proposal", async () => {
+    server.estimates.e1 = installSet("e1");
+    server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
+    renderApp();
+    await screen.findByRole("button", { name: /Will be installed: 2 packages/ });
+    server.estimates.e2 = installSet("e2", {
+      packages: [...installSet("e2").packages, { name: "pkg-00001", edition: "1.0-1", arch: "x86_64", repo: "oss" }],
+    });
+    act(() => FakeWebSocket.instances[0]!.emit({ type: "ProposalChanged", scope: "software" }));
+    await new Promise((r) => setTimeout(r, 300));
+    server.daemon = { ...server.daemon!, estimateId: "e2" };
+    const t0 = Date.now();
+    await screen.findByRole("button", { name: /Will be installed: 3 packages/ }, { timeout: 2000 });
+    // The fast follow-up polling (250 ms) finds it well within the 1 s budget.
+    expect(Date.now() - t0).toBeLessThan(900);
   });
 });

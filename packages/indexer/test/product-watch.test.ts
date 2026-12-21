@@ -57,6 +57,7 @@ describe("product", () => {
       optionalPackages: ["os-prober"],
       mandatoryPatterns: ["enhanced_base"],
       optionalPatterns: [],
+      kernel: "kernel-default",
     });
     expect(await loadProduct(dir, "Missing")).toBeUndefined();
   });

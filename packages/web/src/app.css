@@ -27,6 +27,7 @@ body,
 .aps-summary {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--pf-t--global--spacer--lg);
   color: var(--pf-t--global--text--color--subtle);
 }
@@ -192,4 +193,16 @@ body,
 
 .aps-name-list td:last-child .pf-v6-c-button {
   white-space: nowrap;
+}
+
+/* Installation set in the summary bar (§8.5). */
+.aps-install-set {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--xs);
+}
+
+.aps-pre {
+  white-space: pre-wrap;
+  font-size: var(--pf-t--global--font--size--sm);
 }

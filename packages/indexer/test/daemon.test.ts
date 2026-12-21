@@ -3,10 +3,10 @@
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { DaemonStatus, Manifest } from "@aps/shared";
+import type { DaemonStatus, InstallEstimate, Manifest } from "@aps/shared";
 import { FakeRoot, pkgs, readGz, sleep, tempDir, waitFor } from "./helpers.ts";
 import { MockAgama } from "./mock-agama.ts";
 
@@ -23,7 +23,43 @@ afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
 });
 
-async function setup(options: { stage?: string; env?: Record<string, string>; args?: string[] } = {}) {
+/**
+ * A zypper stand-in: logs its arguments, reports names starting with "unknown-" as not found
+ * (exit 104), "postfix" + "exim" and "hwdriver" + "no-hw" as conflicts (exit 4), and otherwise
+ * installs what it was asked for plus one dependency. `inr` proposes a hardware driver, its
+ * dependency and a package that only another package supplements.
+ */
+const FAKE_ZYPPER = `
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+fs.appendFileSync(process.env.FAKE_ZYPPER_LOG, JSON.stringify(args) + "\\n");
+const names = args.slice(args.indexOf("--auto-agree-with-licenses") + 1).filter((a) => !a.startsWith("--"));
+const out = (body) => process.stdout.write("<?xml version='1.0'?>\\n<stream>\\n" + body + "</stream>\\n");
+const solvable = (n) => {
+  const [type, name] = n.includes(":") ? n.split(":") : ["package", n];
+  return '<solvable type="' + type + '" name="' + name + '" edition="1.0-1.1" arch="x86_64" repository="oss" summary="s"/>\\n';
+};
+if (args.includes("inr")) {
+  out('<install-summary download-size="1" space-usage-installed="1">\\n<to-install>\\n' +
+    ["hwdriver", "libhwdep", "wrongpreset"].map(solvable).join("") + "</to-install>\\n</install-summary>\\n");
+  process.exit(0);
+}
+const unknown = names.filter((n) => n.includes("unknown-"));
+if (unknown.length) {
+  out(unknown.map((n) => '<message type="error">No provider of &apos;' + n + '&apos; found.</message>\\n').join(""));
+  process.exit(104);
+}
+const conflict = (a, b) => {
+  out('<prompt id="1">\\n<description>Problem: 1: Detailed information: \\n- ' + a + ' conflicts with ' + b + '-1.0-1.1.x86_64\\n Solution 1: do not install ' + a + '\\n</description>\\n</prompt>\\n');
+  process.exit(4);
+};
+if (names.includes("postfix") && names.includes("exim")) conflict("postfix", "exim");
+if (names.includes("no-hw") && names.includes("hwdriver")) conflict("no-hw", "hwdriver");
+out('<install-summary download-size="' + names.length * 1000 + '" space-usage-installed="' + names.length * 4000 + '">\\n<to-install>\\n' +
+  [...names, "libdep"].map(solvable).join("") + "</to-install>\\n</install-summary>\\n");
+`;
+
+async function setup(options: { stage?: string; env?: Record<string, string>; args?: string[]; exact?: boolean } = {}) {
   const dir = await tempDir();
   const root = await FakeRoot.create(dir);
   const out = path.join(dir, "run/data");
@@ -40,6 +76,13 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
   await agama.start();
   const tokenFile = path.join(dir, "token");
   await writeFile(tokenFile, `${agama.token}\n`);
+  // Installation set (§6.4): boot options, Agama's testcase directory and a fake zypper.
+  const cmdlineFile = path.join(dir, "agama.conf");
+  await writeFile(cmdlineFile, options.exact ? "inst.solver_testcase=1\n" : "live.password=x\n");
+  const testcaseDir = path.join(dir, "testcase");
+  const zypperLog = path.join(dir, "zypper.log");
+  const fakeZypper = path.join(dir, "zypper");
+  await writeFile(fakeZypper, `#!${process.execPath}\n${FAKE_ZYPPER}`, { mode: 0o755 });
   cleanups.push(async () => {
     await agama.close();
     await rm(dir, { recursive: true, force: true });
@@ -63,12 +106,19 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
         tokenFile,
         "--products-dir",
         products,
+        "--cmdline-file",
+        cmdlineFile,
+        "--testcase-dir",
+        testcaseDir,
         "--arch",
         "x86_64",
         "--debug",
         ...(options.args ?? []),
       ],
-      { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...options.env } },
+      {
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, APS_TEST_ZYPPER: fakeZypper, FAKE_ZYPPER_LOG: zypperLog, ...options.env },
+      },
     );
     for (const s of [child.stdout!, child.stderr!]) {
       s.setEncoding("utf8");
@@ -94,7 +144,32 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
   const status = () => readGz<DaemonStatus>(path.join(out, "status.json.gz"));
   const published = (r: Running) => r.output.filter((l) => l.startsWith("published generation"));
   const checks = (r: Running) => r.output.filter((l) => l.includes("fingerprint check #")).length;
-  return { dir, root, out, webUi, agama, start, manifest, status, published, checks };
+  const estimate = async () => {
+    const s = await status();
+    return s.estimateId ? readGz<InstallEstimate>(path.join(out, `estimate-${s.estimateId}.json.gz`)) : undefined;
+  };
+  const zypperRuns = async () =>
+    existsSync(zypperLog)
+      ? (await readFile(zypperLog, "utf8"))
+          .trim()
+          .split("\n")
+          .map((l) => JSON.parse(l) as string[])
+      : [];
+  return {
+    dir,
+    root,
+    out,
+    webUi,
+    agama,
+    start,
+    manifest,
+    status,
+    published,
+    checks,
+    estimate,
+    zypperRuns,
+    testcaseDir,
+  };
 }
 
 describe("daemon", () => {
@@ -318,5 +393,179 @@ describe("daemon", () => {
     expect((await t.manifest()).packageCount).toBe(3);
     expect((await t.status()).state).toBe("ready");
     expect(t.agama.requests).toEqual([]);
+  });
+});
+
+describe("installation set (§6.4)", () => {
+  const taskFinished = { type: "TaskFinished", task: { id: 2, name: "software_config", scope: "software" } };
+  const taskStarted = { type: "TaskStarted", task: { id: 2, name: "software_config", scope: "software" } };
+
+  it("estimates with zypper and skips names it does not find", async () => {
+    const t = await setup();
+    t.agama.config = { product: { id: "Tumbleweed" }, software: { packages: ["htop", "unknown-x"] } };
+    await t.root.addRepo("oss", pkgs("a", 5));
+    t.start();
+    const e = await waitFor(() => t.estimate(), 10_000, "estimate");
+    expect(e.source).toBe("zypper-dry-run");
+    expect(e.result).toBe("ok");
+    expect(e.inputs).toEqual({
+      product: "openSUSE",
+      patterns: ["selinux"],
+      packages: ["NetworkManager", "htop", "kernel-default", "unknown-x"],
+      skippedUnknown: ["unknown-x"],
+      systemSupplements: [],
+      onlyRequired: false,
+    });
+    expect(e.packages.map((p) => p.name)).toEqual(["NetworkManager", "htop", "kernel-default", "libdep"]);
+    expect(e.patterns).toEqual(["selinux"]);
+    expect(e.products).toEqual(["openSUSE"]);
+    expect(e.downloadSize).toBe(5000);
+    expect(e.agamaUsedSpaceKiB).toBe(1000);
+    expect(await t.status()).toMatchObject({ state: "ready", estimateState: "ok", estimateSource: "zypper-dry-run" });
+    const [inr, ...runs] = await t.zypperRuns();
+    expect(inr).toContain("inr");
+    expect(runs).toHaveLength(2);
+    expect(runs[0]).toContain("unknown-x");
+    expect(runs[1]).not.toContain("unknown-x");
+    expect(runs[1]!.slice(0, 2)).toEqual(["--root", t.root.root]);
+  });
+
+  it("follows the proposal, reports conflicts and reuses known results", async () => {
+    const t = await setup();
+    await t.root.addRepo("oss", pkgs("a", 5));
+    t.start();
+    const first = await waitFor(() => t.estimate(), 10_000, "estimate");
+    await waitFor(() => t.agama.connections > 0, 5000, "WebSocket");
+
+    t.agama.config = { product: { id: "Tumbleweed" }, software: { packages: ["postfix", "exim"] } };
+    t.agama.send(taskFinished);
+    const conflict = await waitFor(async () => {
+      const e = await t.estimate();
+      return e && e.id !== first.id && e;
+    });
+    expect(conflict.result).toBe("conflict");
+    expect(conflict.problems).toEqual(["postfix conflicts with exim-1.0-1.1.x86_64"]);
+    expect((await t.status()).estimateState).toBe("conflict");
+
+    // Back to the first selection: the kept file is used again, zypper does not run.
+    const runs = (await t.zypperRuns()).length;
+    t.agama.config = { product: { id: "Tumbleweed" } };
+    t.agama.send({ type: "ProposalChanged", scope: "software" });
+    await waitFor(async () => (await t.status()).estimateId === first.id, 5000, "reused estimate");
+    expect((await t.zypperRuns()).length).toBe(runs);
+  });
+
+  it("adds what zypper inr selects for the system, unless it conflicts", async () => {
+    const t = await setup();
+    t.agama.config = { product: { id: "Tumbleweed" }, software: { packages: ["htop"] } };
+    await t.root.addRepo("oss", [
+      ...pkgs("a", 2),
+      { name: "hwdriver", supplements: ["modalias(pci:v000080EEd0000CAFEsv*sd*bc*sc*i*)"] },
+      { name: "libhwdep" },
+      { name: "wrongpreset", supplements: ["(systemd and branding-MicroOS)"] },
+    ]);
+    const d = t.start();
+    const e1 = await waitFor(() => t.estimate(), 10_000, "estimate");
+    expect(e1.inputs?.systemSupplements).toEqual(["hwdriver"]);
+    expect(e1.packages.map((p) => p.name)).toEqual(["NetworkManager", "htop", "kernel-default", "hwdriver", "libdep"]);
+    await waitFor(() => t.agama.connections > 0, 5000, "WebSocket");
+
+    // A selection that conflicts with the driver: the driver is left out, as Agama would.
+    t.agama.config = { product: { id: "Tumbleweed" }, software: { packages: ["no-hw"] } };
+    t.agama.send(taskFinished);
+    const e2 = await waitFor(async () => {
+      const e = await t.estimate();
+      return e && e.id !== e1.id && e;
+    });
+    expect(e2.result).toBe("ok");
+    expect(e2.inputs?.systemSupplements).toEqual([]);
+    expect(e2.packages.map((p) => p.name)).not.toContain("hwdriver");
+    expect(d.output.some((l) => l.includes("without hwdriver"))).toBe(true);
+
+    // Only required packages: no supplements (and no inr run needed).
+    t.agama.config = { product: { id: "Tumbleweed" }, software: { packages: ["htop"], onlyRequired: true } };
+    t.agama.send(taskFinished);
+    const e3 = await waitFor(async () => {
+      const e = await t.estimate();
+      return e && e.inputs?.onlyRequired && e;
+    });
+    expect(e3.inputs?.systemSupplements).toEqual([]);
+    // inr runs once per generation.
+    expect((await t.zypperRuns()).filter((r) => r.includes("inr"))).toHaveLength(1);
+  });
+
+  it("waits while Agama is busy with software", async () => {
+    const t = await setup();
+    await t.root.addRepo("oss", pkgs("a", 5));
+    t.start();
+    await waitFor(() => t.estimate(), 10_000, "estimate");
+    await waitFor(() => t.agama.connections > 0, 5000, "WebSocket");
+    const runs = (await t.zypperRuns()).length;
+    t.agama.status.tasks = [{ id: 3, name: "software_config", description: "", scope: "software" }];
+    t.agama.config = { product: { id: "Tumbleweed" }, software: { packages: ["vim"] } };
+    t.agama.send({ type: "ProposalChanged", scope: "software" });
+    await sleep(1000);
+    expect((await t.zypperRuns()).length).toBe(runs);
+    t.agama.status.tasks = [];
+    t.agama.send(taskFinished);
+    await waitFor(async () => (await t.estimate())?.inputs?.packages.includes("vim"), 5000, "estimate with vim");
+  });
+
+  it("does not estimate while waiting for repositories", async () => {
+    const t = await setup();
+    t.start();
+    await waitFor(async () => (await t.status()).state === "waiting-for-repos", 10_000, "waiting state");
+    await waitFor(() => t.agama.connections > 0, 5000, "WebSocket");
+    t.agama.send(taskFinished);
+    await sleep(1500);
+    expect((await t.status()).state).toBe("waiting-for-repos");
+    expect(await t.zypperRuns()).toEqual([]);
+  });
+
+  it("uses Agama's solver testcase in exact mode", async () => {
+    const t = await setup({ exact: true });
+    await mkdir(t.testcaseDir);
+    const result = (pkgs: string[]) =>
+      writeFile(
+        path.join(t.testcaseDir, "solver.result"),
+        [
+          "install pattern:base-1-1.1.x86_64@oss",
+          "install product:openSUSE-20261219-0.x86_64@oss",
+          ...pkgs.map((p) => `install ${p}-1.0-1.1.x86_64@oss`),
+        ].join("\n") + "\n",
+      );
+    await result(["a0", "a1"]);
+    await t.root.addRepo("oss", pkgs("a", 5));
+    t.start();
+    const e1 = await waitFor(() => t.estimate(), 10_000, "estimate");
+    expect(e1).toMatchObject({ source: "agama-testcase", result: "ok", patterns: ["base"], products: ["openSUSE"] });
+    expect(e1.packages.map((p) => p.name)).toEqual(["a0", "a1"]);
+    expect(e1.inputs).toBeUndefined();
+    expect(await t.status()).toMatchObject({ estimateSource: "agama-testcase", estimateState: "ok" });
+    await waitFor(() => t.agama.connections > 0, 5000, "WebSocket");
+
+    // A proposal: Agama writes the new result before TaskFinished (§2.13).
+    t.agama.send(taskStarted);
+    await sleep(50);
+    await result(["a0", "a1", "a2"]);
+    const t0 = Date.now();
+    t.agama.send(taskFinished);
+    const e2 = await waitFor(async () => {
+      const e = await t.estimate();
+      return e && e.id !== e1.id && e;
+    });
+    expect(Date.now() - t0).toBeLessThan(500);
+    expect(e2.packages.map((p) => p.name)).toEqual(["a0", "a1", "a2"]);
+    expect(await t.zypperRuns()).toEqual([]);
+  });
+
+  it("falls back to zypper when no new testcase appears after a proposal", async () => {
+    const t = await setup({ exact: true, env: { APS_TEST_TESTCASE_WAIT_MS: "500" } });
+    await t.root.addRepo("oss", pkgs("a", 5));
+    const d = t.start();
+    // No testcase at all (no proposal yet, or Agama failed to write it).
+    const e = await waitFor(() => t.estimate(), 10_000, "estimate");
+    expect(e.source).toBe("zypper-dry-run");
+    expect(d.output.some((l) => l.includes("estimating with zypper"))).toBe(true);
   });
 });

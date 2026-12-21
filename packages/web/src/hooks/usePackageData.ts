@@ -9,6 +9,7 @@ import {
   DataNotFoundError,
   DetailCache,
   fetchDaemonStatus,
+  fetchEstimate,
   fetchGeneration,
   fetchManifest,
   fetchProduct,
@@ -30,6 +31,12 @@ export const POLL = {
    * when Agama sends no further events (§8.7).
    */
   afterEvent: 30_000,
+  /**
+   * Right after such an event, poll faster: a new installation set is published within a few
+   * hundred ms of the end of the proposal, and the page should show it within 1 s (§9).
+   */
+  afterEventFast: 5000,
+  fast: 250,
 };
 
 export function statusPollInterval(
@@ -40,6 +47,7 @@ export function statusPollInterval(
   lastSoftwareEvent?: number,
 ): number {
   if (error instanceof DataNotFoundError) return POLL.missing;
+  if (lastSoftwareEvent !== undefined && now - lastSoftwareEvent < POLL.afterEventFast) return POLL.fast;
   if (lastSoftwareEvent !== undefined && now - lastSoftwareEvent < POLL.afterEvent) return POLL.notReady;
   if (!status || status.state === "ready" || status.state === "error") return POLL.safety;
   if (notReadySince !== undefined && now - notReadySince > POLL.notReadyMax) return POLL.safety;
@@ -104,6 +112,19 @@ export function usePackageData() {
     placeholderData: keepPreviousData,
   });
 
+  // The installation set (§5.7, §8.7): fetched when status.json names a new one; the previous one
+  // stays on screen until then.
+  const estimateId = status.data?.estimateId;
+  const estimate = useQuery({
+    queryKey: ["data", "estimate", estimateId],
+    queryFn: () => fetchEstimate(estimateId!),
+    enabled: !!estimateId,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+
   // A data file vanished while configuring: the daemon is replacing or restarting (§8.8).
   const dataError = manifest.error ?? model.error ?? product.error;
   useEffect(() => {
@@ -117,7 +138,7 @@ export function usePackageData() {
     [generation],
   );
 
-  return { status, manifest, model, product, details };
+  return { status, manifest, model, product, details, estimate };
 }
 
 export type PackageData = ReturnType<typeof usePackageData>;

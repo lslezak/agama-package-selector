@@ -18,7 +18,7 @@ export interface DaemonStatus {
   generation?: string;
   estimateId?: string;
   estimateState?: "disabled" | "pending" | "ok" | "failed" | "conflict";
-  estimateSource?: "agama-testcase" | "zypper-dry-run";
+  estimateSource?: EstimateSource;
   bootstrapEntryRemoved?: boolean;
   /** ISO 8601 */
   updatedAt: string;
@@ -149,6 +149,68 @@ export interface ProductInfo {
   optionalPackages: string[];
   mandatoryPatterns: string[];
   optionalPatterns: string[];
+  /** The kernel package Agama always selects (products.d `software.kernel`, default kernel-default). */
+  kernel?: string;
+}
+
+export type EstimateSource = "agama-testcase" | "zypper-dry-run";
+
+/** One package of the installation set: the variant Agama (or zypper) chose. */
+export interface EstimatePackage {
+  name: string;
+  /** "[epoch:]version-release" */
+  edition: string;
+  arch: string;
+  /** Repository alias (RepoInfo.alias). */
+  repo: string;
+}
+
+/**
+ * `estimate-<id>.json` (§5.7): the installation set, exact (Agama's solver testcase) or estimated
+ * (zypper dry-run).
+ */
+export interface InstallEstimate {
+  formatVersion: typeof FORMAT_VERSION;
+  id: string;
+  source: EstimateSource;
+  /** Index generation that was current when it was computed. */
+  generation: string;
+  computedAt: string;
+  durationMs: number;
+  result: "ok" | "conflict" | "failed";
+  /** On a conflict: one text per problem. */
+  problems?: string[];
+  message?: string;
+  /** zypper only: what was passed to the solver. */
+  inputs?: {
+    product?: string;
+    patterns: string[];
+    packages: string[];
+    /** Names zypper did not find (not passed in the final run). */
+    skippedUnknown: string[];
+    /**
+     * Packages `zypper inr` selects for this system's hardware, file systems and languages, as
+     * passed in the final run (left out when they conflicted with the selection, §6.4.1).
+     */
+    systemSupplements?: string[];
+    onlyRequired: boolean;
+  };
+  packages: EstimatePackage[];
+  /** Pattern names in the transaction. */
+  patterns: string[];
+  /** Product names in the transaction. */
+  products: string[];
+  /** Bytes; zypper only (the page sums the index sizes in exact mode). */
+  downloadSize?: number;
+  /** Bytes; zypper only. */
+  installedSize?: number;
+  /** proposal.software.usedSpace at computation time (KiB), for comparison. */
+  agamaUsedSpaceKiB?: number;
+}
+
+/** File name of an installation set, relative to the data directory (without .gz). */
+export function estimateFileName(id: string): string {
+  return `estimate-${id}.json`;
 }
 
 /** Shard file name for a package name: two lowercase hex digits (§5.4). */

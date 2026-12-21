@@ -19,7 +19,7 @@ import {
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { PackageDetail } from "@aps/shared";
+import type { EstimateSource, PackageDetail } from "@aps/shared";
 import type { AgamaPattern } from "../api/agama.ts";
 import type { DetailCache } from "../data/loader.ts";
 import { formatDate, formatSize, paragraphs, repoLabel, safeHttpUrl } from "../format.ts";
@@ -42,6 +42,7 @@ interface Props {
   unavailableState?: number | undefined;
   /** No selection changes while an apply runs. */
   selectionDisabled?: boolean | undefined;
+  installSource?: EstimateSource | undefined;
 }
 
 function DependencyList({ title, items }: { title: string; items: string[] | undefined }) {
@@ -73,6 +74,7 @@ export function DetailsPanel({
   onToggle,
   unavailableState,
   selectionDisabled,
+  installSource,
 }: Props) {
   const row = model.rowOfName.get(name);
   const detailQuery = useQuery({
@@ -125,7 +127,7 @@ export function DetailsPanel({
   const first = model.rowFirst[row]!;
   const count = model.rowVariantCount[row]!;
   const variants = Array.from({ length: count }, (_v, i) => first + i);
-  const labels = rowLabels(model, row, state[row] ?? 0, selectedPatterns);
+  const labels = rowLabels(model, row, state[row] ?? 0, selectedPatterns, installSource);
   const detailList: PackageDetail[] = detailQuery.data ?? [];
   const bestDetail = detailList[best - first];
   const url = safeHttpUrl(bestDetail?.url);
@@ -152,6 +154,7 @@ export function DetailsPanel({
           patterns={patterns.filter((p) => selectedPatterns.has(p))}
           onToggle={onToggle}
           disabled={selectionDisabled}
+          installSource={installSource}
         />
 
         <Title headingLevel="h3" size="md">

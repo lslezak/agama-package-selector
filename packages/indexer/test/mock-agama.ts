@@ -14,6 +14,7 @@ export class MockAgama {
   token = "test-token";
   status: MockStatus = { stage: "configuring", tasks: [], progresses: [] };
   config: Record<string, unknown> = { product: { id: "Tumbleweed" } };
+  proposal: Record<string, unknown> = { software: { usedSpace: 1000, patterns: { selinux: "user", kde: "none" } } };
   /** Refuse WebSocket upgrades (simulates a down WebSocket). */
   refuseWs = false;
   readonly requests: string[] = [];
@@ -38,6 +39,7 @@ export class MockAgama {
       };
       if (req.method === "GET" && req.url === "/api/status") return json(this.status);
       if (req.method === "GET" && req.url === "/api/config") return json(this.config);
+      if (req.method === "GET" && req.url === "/api/proposal") return json(this.proposal);
       res.writeHead(404).end();
     });
     this.server.on("upgrade", (req, socket, head) => {

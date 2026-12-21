@@ -32,6 +32,7 @@ interface Option<T extends string> {
 export const STATUS_OPTIONS: Option<StatusFilter>[] = [
   { value: "selected", label: _("Selected by me") },
   { value: "pending", label: _("Pending changes") },
+  { value: "install", label: _("In the installation set") },
   { value: "product", label: _("Product packages") },
   { value: "pattern", label: _("In a selected pattern") },
   { value: "not-selected", label: _("Not selected by me") },
@@ -153,13 +154,24 @@ interface Props {
   update: (u: Partial<ViewState>) => void;
   model: RowModel;
   systemPatterns: Map<string, AgamaPattern>;
+  /** Patterns of the installation set (§5.7), marked in the pattern filter. */
+  installedPatterns: ReadonlySet<string>;
   shown: number;
   busy: boolean;
   /** Query text of the shown result (for tests: data-query). */
   resultText: string;
 }
 
-export function FilterToolbar({ view, update, model, systemPatterns, shown, busy, resultText }: Props) {
+export function FilterToolbar({
+  view,
+  update,
+  model,
+  systemPatterns,
+  installedPatterns,
+  shown,
+  busy,
+  resultText,
+}: Props) {
   const repoOptions = useMemo<Option<string>[]>(
     () =>
       model.repos
@@ -180,8 +192,12 @@ export function FilterToolbar({ view, update, model, systemPatterns, shown, busy
     const order = (p: string) => Number(systemPatterns.get(p)?.order ?? 99999);
     return names
       .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
-      .map((p) => ({ value: p, label: systemPatterns.get(p)?.summary ?? p, description: p }));
-  }, [model.patternRows, systemPatterns]);
+      .map((p) => ({
+        value: p,
+        label: systemPatterns.get(p)?.summary ?? p,
+        description: installedPatterns.has(p) ? format(_("%s · will be installed"), p) : p,
+      }));
+  }, [model.patternRows, systemPatterns, installedPatterns]);
 
   const labelOf = <T extends string>(options: Option<T>[], v: string) => options.find((o) => o.value === v)?.label ?? v;
   const hideIsDefault = view.hide.join(",") === DEFAULT_VIEW.hide.join(",");

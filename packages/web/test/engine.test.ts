@@ -98,8 +98,10 @@ describe("SearchEngine", () => {
         optionalPatterns: [],
       },
       selectedPatterns: ["console"],
+      installSet: ["vim", "libfoo1"],
     });
     engine.setState(state);
+    expect(q({ status: ["install"] })).toEqual(["libfoo1", "vim"]);
     expect(q({ status: ["selected"] })).toEqual(["vim"]);
     expect(q({ status: ["product"] })).toEqual(["btop"]);
     expect(q({ status: ["pattern"] })).toEqual(["htop", "vim"]);

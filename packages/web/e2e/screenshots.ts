@@ -31,6 +31,17 @@ try {
       !document.body.textContent.includes("0 packages selected"),
     { timeout: 20_000 },
   );
+  // The installation set of this selection (the estimate names the skipped unknown package).
+  await page
+    .waitForFunction(
+      () => {
+        const set = document.querySelector(".aps-install-set");
+        const text = set?.textContent ?? "";
+        return !set?.querySelector(".pf-v6-c-spinner") && (text.includes("without") || text.startsWith("Will be"));
+      },
+      { timeout: 30_000 },
+    )
+    .catch(() => console.log("the installation set did not settle"));
   await page.screenshot({ path: `${OUT}/aps-1-details.png` });
 
   // Pending changes (§8.5): the action bar, the review modal and the quick view.

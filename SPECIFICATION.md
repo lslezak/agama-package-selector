@@ -1,6 +1,6 @@
 # Agama Package Selector – Specification
 
-Status: **Draft for review** (decisions D1–D8 in §16) · Date: 2026-12-20 · Scope: design; milestone M0 (spikes) is done (§2.8), nothing else is implemented yet.
+Status: **In implementation** (decisions D1–D8 in §16) · Date: 2026-12-20 · Milestones M0–M4 are done (§15); the packaging (M5) and the Agama UI integration (M5a) are next.
 
 A standalone web UI for selecting individual RPM packages to install with the
 [Agama](https://github.com/agama-project/agama) installer. It is a static page served by the
@@ -501,6 +501,72 @@ password and a storage section that reuses the disk:
   time (the current generation plus the kept previous one, after the `extra-repo` check), and the
   `/run` usage dropped by 24 MiB, exactly the data size ("shared" dropped by 15 MiB).
 
+### 2.13 Milestone M4 findings (2026-12-20)
+
+Measured with `npm run e2e -- --host <vm> install-set` (§14) on the same VM, Tumbleweed default
+selection, in both modes. Exact mode was switched on without a reboot (below).
+
+* **Switching modes without a reboot:** append `inst.solver_testcase=1` to
+  `/run/agama/cmdline.d/agama.conf` (or remove it), then
+  `systemctl restart agama.service agama-web-server.service`. The restart resets Agama's config,
+  so the product has to be selected again (`PUT /api/config {"product":{"id":"Tumbleweed"}}`).
+  The daemon follows through its WebSocket reconnect: "waiting for repositories", reindex, then
+  the installation set.
+* **`solver.result` is written before the proposal ends.** The final file appears about 6 ms
+  *before* `ProposalChanged{software}` and `TaskFinished{software_config}`, not 2 s after the
+  solver run as assumed in M0. With the boot option, `software_config` takes about 1.9 s. So the
+  daemon needs no stability wait: when `TaskFinished` arrives, the file is complete. A file is
+  taken as the result of the current proposal if its mtime is at most 1 s older than the
+  proposal's `TaskStarted{software_config}` (§6.4.0).
+* **Exact mode:** parsing and publishing take **2 ms** (877 packages, 7 patterns, 1 product;
+  9 KiB gzipped). The page shows the new set **306–372 ms** after `TaskFinished` (budget 1 s,
+  three runs of 4 selections each). Most of that time is the page's 250 ms status polling (§8.7)
+  and loading the estimate file.
+* **zypper mode:** one dry-run takes 0.55–1.0 s. The page shows the new set **608–1371 ms**
+  after `TaskFinished` (budget 3 s, five runs of 4–5 selections each). Each round runs zypper
+  once: the check cycles through more selections than the two kept estimates (§6.4), so none is
+  reused. The occasional 1.3 s rounds were not investigated further; they stay well within the
+  budget.
+* **Unknown names:** `zypper install` with a name it cannot find exits with **104**, prints
+  `<message type="error">No provider of 'x' found.</message>`, and lists **nothing** to install.
+  The daemon reruns zypper without those names (at most 3 reruns) and lists them in
+  `inputs.skippedUnknown`. This replaces the planned check against the index: it also covers
+  capabilities (`/usr/bin/foo`, `perl(Foo)`) that are not package names.
+* **How far off the estimate is.** With the default selection, a plain `zypper install` of
+  Agama's inputs lists **657 packages**; Agama's exact set has **877** ("−25 % vs Agama" for the
+  used space). Every one of the 657 is in the exact set. The missing packages fall into two
+  groups:
+  * **Hardware and file system supplements** (`virtualbox-guest-tools` with its GTK/X/Mesa
+    stack, `open-vm-tools`, `fuse3`, …). Agama solves in "install new recommends" mode
+    (`setIgnoreAlreadyRecommended(false)` in `zypp-agama` `run_solver`), so libsolv also honours
+    supplements on the system itself: `modalias(…)`, `filesystem(…)`, `locale(…)`. zypper forces
+    the opposite for `install`, has no option to change it, and `zypper inr` accepts no package
+    names. `zypper shell` does not help either: it resets all selections after every `install`
+    command. The image has no other solver front end (no `testsolv`, no bindings).
+  * **Storage and boot loader** packages that Agama's other services add internally and do not
+    expose through the API: `btrfsprogs`, `snapper`, `sdbootutil`, `systemd-boot`,
+    `efibootmgr`, `tpm2.0-tools` and their dependencies (about 40 packages).
+* **Closing the first gap.** `zypper inr --dry-run --no-recommends` on the empty target (0.41 s)
+  lists what the system's hardware, file systems and languages supplement, with dependencies
+  (114 packages):
+  * Passing all inr-only packages to the install run conflicts (exit 4): they include
+    alternatives that inr chose separately (`busybox`, the SLE and Aeon `systemd-presets`).
+    A plain union of both results reached 830 of 871 packages but had 11 such wrong packages.
+  * Passing only the packages whose **own** supplements are a system namespace (7 on the VM:
+    `fuse3`, `open-vm-tools`, `patterns-glibc-hwcaps-x86_64_v3`, `sg3_utils`, `util-linux`,
+    `virtualbox-guest-tools`, `virtualbox-kmp-default`) gives **836 packages, all in the exact
+    set, none wrong**, in one install run (0.58 s); the install run picks their dependencies and
+    the second-order supplements consistently. The page shows "−9 % vs Agama".
+  * The inr result depends only on the machine and the repositories, so it is computed once per
+    generation (0.6–1.4 s) and adds nothing to later estimates (§6.4.1).
+* **Memory:** the daemon's `RssAnon` went 35 → 41.8 → 41.2 → 38.0 MB over 30 zypper rounds (no
+  growth), and was **39 MB** 75 s after the last one, close to the 40 MB budget of §9 (M1 measured
+  28 MB without estimates). The unit's `memory.peak` was 195 MB, below the reindex budget
+  (the zypper child is part of the unit).
+* **Default selection labels:** patterns that are in the installation set but not in
+  `proposal.software.patterns` (for example patterns pulled in by other patterns) are also shown
+  as selected in the pattern filter (§8.5).
+
 ---
 
 ## 3. Options
@@ -835,28 +901,33 @@ the generation.
 ```ts
 interface InstallEstimate {
   formatVersion: 1;
-  id: string;                    // zypper: sha256 prefix of the inputs (§6.4.1);
-                                 // testcase: sha256 prefix of solver.result content + generation (§6.4.0)
+  id: string;                    // sha256 prefix (16 hex digits) of source + generation + the inputs
+                                 // (zypper, §6.4.1) or the solver.result content (testcase, §6.4.0)
   source: "agama-testcase" | "zypper-dry-run";   // exact (inst.solver_testcase=1) vs. estimate
-  generation: string;            // index generation it was computed against
+  generation: string;            // index generation that was current when it was computed
   computedAt: string;
   durationMs: number;
   result: "ok" | "conflict" | "failed";
   problems?: string[];           // on conflict: zypper "Problem:" texts, or solver.result "problem … info" texts
-  message?: string;
-  inputs: {
-    product?: string; patterns: string[]; packages: string[];
-    skippedUnknown: string[];    // names not found in the index, not passed to zypper
+  message?: string;              // on failure: zypper's error messages
+  inputs?: {                     // zypper only
+    product?: string; patterns: string[];
+    packages: string[];          // everything requested, including the skipped names
+    skippedUnknown: string[];    // names zypper did not find; not passed in the final run
+    systemSupplements?: string[]; // what zypper inr selects for the hardware etc. (§6.4.1), as passed in the final run
     onlyRequired: boolean;
   };
   packages: { name: string; edition: string; arch: string; repo: string /* alias */ }[];
-  patterns?: string[];           // pattern names in the transaction (solver.result "pattern:" lines, zypper type="pattern")
-  products?: string[];           // product names in the transaction
-  downloadSize: number;          // bytes, from <install-summary>
-  installedSize: number;         // bytes
+  patterns: string[];            // pattern names in the transaction (solver.result "pattern:" lines, zypper type="pattern")
+  products: string[];            // product names in the transaction
+  downloadSize?: number;         // bytes, from <install-summary>; zypper only
+  installedSize?: number;        // bytes; zypper only
   agamaUsedSpaceKiB?: number;    // proposal.software.usedSpace at computation time, for comparison
 }
 ```
+
+In exact mode the file carries no sizes: the page sums the sizes of the listed variants from its
+own index (§8.5), so the daemon needs no index to publish it.
 
 ---
 
@@ -956,8 +1027,11 @@ interface InstallEstimate {
   Test hook: the environment variable `APS_TEST_NO_WATCH=1` disables the layer 2 watches, so
   that the integration tests can check the safety poll alone.
 
-  **Not implemented yet** (later milestones): the installation set (M4), the UI extension
-  (M5a) and the bootstrap entry removal (§6.7, M5). Their flags are accepted. The daemon logs one
+  Test hooks of the installation set (§6.4): `APS_TEST_ZYPPER` replaces the `zypper` command,
+  and `APS_TEST_TESTCASE_WAIT_MS` shortens the 10 s wait for `solver.result`.
+
+  **Not implemented yet** (later milestones): the UI extension (M5a) and the bootstrap entry
+  removal (§6.7, M5). Their flags are accepted. The daemon logs one
   line at startup naming what is missing, and `--remove-ui-extension` only logs and exits.
 
 ### 6.2 Change detection
@@ -996,8 +1070,9 @@ interface InstallEstimate {
     in JavaScript, and that implementation has had correctness bugs. Only a handful of
     non-recursive watches are needed.
 * **Other triggers:**
-  * `ProposalChanged{software}` and `ConfigChanged{software}` queue `estimate` (and `product`
-    when `product.id` changed). These need no file watching.
+  * `TaskFinished{software_config}` and `ProposalChanged{software}` queue `estimate` (both
+    arrive at the end of every software proposal, which every software config change causes).
+    A published reindex queues `estimate` as well. These need no file watching.
   * The `index.html` marker (§6.6) uses the same `PathWatcher` on the `web_ui` directory (an RPM
     update replaces `index.html` by rename) plus the 60 s safety poll.
 * **Quiet period**: `reindex` and `estimate` run only while Agama is idle for the software scope,
@@ -1056,15 +1131,27 @@ interface InstallEstimate {
 * In exact mode, if no new `solver.result` appears within 10 s after a software proposal finished
   (for example because Agama failed to write it), compute a zypper estimate for that proposal and
   log a warning. Exact mode is tried again on the next proposal.
-* `status.json` reports the source in use, so the page can label the set (§8.5).
+* `status.json` reports the source in use, so the page can label the set (§8.5), together with
+  `estimateId` and `estimateState` (`pending` while zypper runs, then the result, or `disabled`
+  with `--no-estimate`). While zypper runs, a `ready` state becomes `estimating` and goes back to
+  `ready` afterwards; other states (an error, waiting for repositories) are left alone.
+* **Triggers:** the end of every software proposal and every published reindex (§6.2). The job
+  runs in the daemon process itself (it needs no index and little memory), in the serial queue
+  after `reindex` and `product`, and only while Agama is idle. It is skipped while the daemon
+  waits for repositories, because the published generation is stale then.
+* Old estimate files are deleted after each publish; the current one and the newest other one
+  are kept, so undoing a change re-publishes a kept file without running zypper again.
 
 #### 6.4.0 Exact mode (preferred): Agama's solver testcase
 
 1. After `ProposalChanged{software}` / `TaskFinished{software_config}`, and only once Agama is
-   idle (§6.2), stat `/run/agama/testcase/solver.result`. A changed mtime or size means a new
-   result. Agama writes the testcase about 2 s after the solver run, so wait until the size is
-   stable for 500 ms. During a proposal the directory is deleted and re-created (§2.8.5), so a
-   missing file while Agama is busy is not an error.
+   idle (§6.2), read `/run/agama/testcase/solver.result`. Agama writes the final file a few
+   milliseconds *before* those events (§2.13), so no stability wait is needed. The file belongs
+   to the current proposal if its mtime is at most 1 s older than the last
+   `TaskStarted{software_config}`; an older file (or none) arms the 10 s zypper fallback of §6.4.
+   During a proposal the directory is deleted and re-created (§2.8.5), so a missing file while
+   Agama is busy is not an error. The id is a hash of the content, so an unchanged result is not
+   published again.
 2. Parse each `install <name>-<edition>.<arch>@<alias>` line:
    * the alias is after the last `@`;
    * the arch is after the last `.` of what remains;
@@ -1073,13 +1160,13 @@ interface InstallEstimate {
    * the name is the rest.
    Names with a `pattern:` or `product:` prefix go to `patterns`/`products` instead of
    `packages`. Other prefixes (for example `patch:`) are ignored.
-   Cross-check each entry against the index; a mismatch is logged and counted.
    * `problem <id> info <text>` lines (after a failed solve, §2.8.5) set `result: "conflict"`;
      each `info` text becomes one entry in `problems`. `problem <id> solution …` lines are
      ignored (Agama does not offer solutions). The `install` lines are still published: they are
      the transaction without the conflicting requests, and the page labels them as such.
-   * Other line types (for example `erase`) are logged and ignored.
-3. Sizes come from the index (sum of `installSize` and `downloadSize`). `agamaUsedSpaceKiB` comes
+   * Other line types (for example `erase`) are counted, logged at debug level and ignored.
+3. The file carries no sizes: the page sums `installSize` and `downloadSize` of the matching
+   variants from its index (§8.5), and reports entries it cannot match. `agamaUsedSpaceKiB` comes
    from the proposal.
 4. Publish with `source: "agama-testcase"`. The page shows **"Will be installed"** instead of
    "Estimated".
@@ -1091,17 +1178,28 @@ uses the zypper result, which reports the same conflict.
 
 #### 6.4.1 Fallback: zypper dry-run estimate (used when exact mode is not available)
 
-1. Read `GET /api/config`, `GET /api/extended_config` (for `software.onlyRequired`) and
-   `GET /api/proposal`.
-2. Build the inputs:
-   * `product:<base_product>` (from the product file, §5.6), the mandatory and optional packages of the
-     product, and the mandatory patterns;
-   * the patterns whose proposal state is `user` or `auto`, passed as `pattern:<name>`;
-   * the names from `config.software.packages`.
-   * Names that are not in the index go to `skippedUnknown`; zypper would otherwise fail or skip
-     them.
-3. `id = sha256(generation + canonical JSON of the inputs)`. If an estimate with this id already
-   exists, only `status.json` is updated.
+1. Read `GET /api/config` (`software.packages`, `software.onlyRequired`) and `GET /api/proposal`
+   (the pattern states and `usedSpace`).
+2. Build the inputs, mirroring what Agama asks its solver for (`agama-software` `state.rs`):
+   * `product:<base_product>` (from the product file, §5.6);
+   * the product's mandatory and optional patterns, plus the patterns whose proposal state is
+     `user` or `auto`, passed as `pattern:<name>`;
+   * the product's mandatory and optional packages, the kernel (`software.kernel` of the product
+     file, default `kernel-default`), and the names from `config.software.packages`;
+   * the **system supplements** (`inputs.systemSupplements`), unless `onlyRequired` is set
+     (libsolv then ignores supplements in Agama as well). They stand in for Agama's "install new
+     recommends" solver mode, which `zypper install` cannot use (§2.13):
+     * run `zypper … -x inr --dry-run --no-recommends` once per generation and keep the result
+       in memory;
+     * of the listed packages, keep those with a `supplements` entry that starts with
+       `modalias(`, `filesystem(` or `locale(`, read from the generation's detail shards (§5.4).
+       Their dependencies are left to the install run, which picks alternatives consistently
+       with the rest of the selection;
+     * if inr fails, the estimate goes on without them and a warning is logged.
+   All lists are deduplicated and sorted.
+3. `id = sha256("zypper-dry-run" + generation + JSON of the inputs)`. If that is the current
+   estimate, nothing happens; if a kept file has this id, it is re-published (only `status.json`
+   changes) and zypper does not run.
 4. Run:
 
    ```sh
@@ -1114,13 +1212,29 @@ uses the zypper result, which reports the same conflict.
    the `<install-summary>` attributes. A conflict is exit code 4 with a `<prompt>` element
    instead of the install list (§2.8.3): it sets `result: "conflict"`, and the text of each
    `<description>` that starts with `Problem:` becomes one entry in `problems` (the "Solution n"
-   lines are dropped). Other non-zero exits set `result: "failed"`.
-5. Write `estimate-<id>.json` atomically, update `status.json`, and delete old estimates (keep
-   the last 2).
-6. **Known differences from Agama's real solution:** locale-dependent packages (Agama calls
-   `select_locale`), products of registration add-ons, the special handling of removed patterns,
-   and the solver workaround for release packages. The page labels the result *"Estimated"* and
-   shows the deviation between `installedSize` and Agama's `usedSpace`.
+   lines are dropped). Other non-zero exits set `result: "failed"`, with zypper's error messages
+   in `message`.
+   * **Unknown names:** exit code 104 with `No provider of 'x' found.` and an empty install list
+     (§2.13). zypper is run again without those names (at most 3 reruns), and they are listed in
+     `inputs.skippedUnknown`; `inputs.packages` keeps everything that was requested.
+   * **Conflicting system supplements:** for Agama a supplement is only a weak dependency, so a
+     conflict that names one of them is not reported. zypper is run again without the named
+     ones (within the same 3 reruns), and `inputs.systemSupplements` lists only what the final
+     run got.
+   * The environment is `ZYPP_READONLY_HACK=1 ZYPP_LOGFILE=/dev/null LC_ALL=C.UTF-8`; a timeout
+     kills zypper with SIGKILL, and an abort (Agama becomes busy) stops it as well.
+5. Write `estimate-<id>.json` atomically, update `status.json`, and delete old estimates (§6.4).
+6. **Known differences from Agama's real solution:** zypper sees only what the API exposes. The
+   default Tumbleweed selection gives 836 packages against Agama's 877, all of them in the exact
+   set (§2.13). Missing are:
+   * resolvables that Agama's storage, boot loader, security and other services add internally
+     (`btrfsprogs`, `snapper`, `sdbootutil`, `systemd-boot`, `efibootmgr`, …);
+   * packages for the installation language: Agama requests the locale in memory
+     (`select_locale`), while zypper uses the target's requested locales;
+   * products of registration add-ons, the special handling of removed patterns, and the solver
+     workaround for release packages.
+   The page labels the result *"Estimated"*, shows the deviation between the installed size and
+   Agama's `usedSpace`, and explains the gap in a help popover (§8.5).
 
 ### 6.5 Robustness
 
@@ -1474,7 +1588,7 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   | `pendingAdd` / `pendingRemove` | local draft (§8.6) |
   | `productMandatory` / `productOptional` | product file (§5.6) |
   | `inSelectedPattern` (requires/recommends) | patterns.json + `proposal.software.patterns` in `user`/`auto` state |
-  | `willInstall` (exact) / `estimatedInstall` | installation-set file (`source` decides the label) |
+  | `willInstall` | installation-set file (§5.7); its `source` decides the label (exact or estimated) |
   | `unavailable` | in the config, but not in the index |
 
 ### 8.4 Search and filtering (Web Worker)
@@ -1492,8 +1606,8 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   hide toggles never hide an exact name match: typing `foo-devel` shows it even with `-devel`
   hidden.
 * Filters, applied as bitmask and set checks in the same pass:
-  * Status: selected by me / product package / in a selected pattern / not selected by me
-    (ORed); pending (M3) and estimated install (M4) are added with the data they need.
+  * Status: selected by me / product package / in a selected pattern / not selected by me /
+    pending changes / in the installation set (ORed).
   * Repository (multi-select); architecture.
   * Pattern: packages required or recommended by pattern X.
   * Hide toggles: debuginfo/debugsource, `-devel`, `-lang`/`-doc`, multilib (`-32bit`). Debug
@@ -1551,8 +1665,25 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 * Labels: `Selected` (blue), `Pending add`/`Pending remove` (orange, outlined), `Product`
   (grey), `Pattern: kde` (grey), `Will be installed` (green, exact mode) or `Estimated install`
   (green, outlined), `Not found` (red).
-* The summary bar shows "Will be installed: 873 packages / x GiB" in exact mode. In estimate mode
-  it shows "Estimated: …", with a hint: "Boot with inst.solver_testcase=1 for the exact list".
+* `Will be installed` / `Estimated install` is shown only for packages that are not already
+  `Selected` or pending; the details panel says "Will be installed as a dependency; it cannot be
+  deselected here." (or "Estimated to be installed as a dependency; …").
+* **Installation set in the summary bar** (M4):
+  * Exact mode: "Will be installed: 873 packages / 2.5 GiB". Estimate mode: "Estimated: 836
+    packages / 2.4 GiB (−9 % vs Agama)", the deviation of the installed size from Agama's
+    `usedSpace`, plus a help button whose popover explains what the estimate includes (the
+    hardware and file system packages) and what it misses (storage and boot loader packages,
+    §6.4.1 item 6), and says "Boot with inst.solver_testcase=1 for the exact list."
+  * The text is a link that sets the Status filter to "In the installation set".
+  * Sizes: zypper's totals when the file has them; otherwise the sum over the index variants
+    with the same edition, arch and repository alias (the best variant when there is none).
+  * A spinner while the daemon computes a new set (the previous one stays visible), an orange
+    "Dependency conflicts" label with the problems in a popover (the set leaves out the
+    conflicting requests), "No installation set" with zypper's message when it failed, and
+    "without x, y" for names zypper did not find.
+* Patterns in the installation set count as selected for the `Pattern: …` labels, even when the
+  proposal does not list them (patterns pulled in by other patterns). The Pattern filter
+  describes such patterns as "… · will be installed".
 * **Theme follows Agama's own setting:** at startup (an inline script in `index.html`, before
   first paint) the page applies the same logic as Agama's `index.html`. It reads `localStorage`
   `agm-color-scheme` and `agm-contrast` (JSON strings: `"light"`/`"dark"`/`"system"`,
@@ -1608,6 +1739,10 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
     or labels of another generation in between. The details panel only uses the detail shards
     of the shown generation (variant indexes differ between generations).
 * When `estimateId` changes, fetch the estimate file and update the labels and the summary bar.
+  The previous set stays on screen until the new file is loaded.
+* For the first **5 s** after a software event, `status.json` is polled every **250 ms** (then
+  every 1 s up to 30 s, above): exact mode publishes the set a few milliseconds after
+  `TaskFinished`, and the 1 s budget of M4 leaves no room for a 1 s poll (§2.13).
 * **`StageChanged` away from `configuring`:** stop all polling, terminate the search worker, drop
   the row model and the loaded details (so the browser frees them as well), and show the
   "Not available during installation" notice. The daemon deletes the data at the same moment
@@ -1733,7 +1868,8 @@ WebSocket.
 | Daemon reindex, Tumbleweed (OSS + non-oss + update, about 53k variants) | ≤ 5 s, ≤ 300 MB peak RSS of the reindex child | Measured on the VM (M1): 2.0–2.3 s, 205–209 MB (§2.9). Leap 16.1 OSS (40k variants after the arch filter): 168 MB locally |
 | Daemon unit in total during a reindex (cgroup `memory.peak`: daemon, child and the tmpfs data) | ≤ 300 MB | Measured on the VM (M1): 219 MB over 6 reindexes |
 | Daemon reindex, synthetic 150k+ variants (headroom) | ≤ 10 s, ≤ 512 MB peak RSS of the reindex child; never near `MemoryMax=1G` | Measured locally (M1): 158,166 variants (the fixture in 3 repos), 3.8 s, 390 MB; the VM is about 2 × slower. Memory grows with the variant count, about 1.8 MB per 1,000 variants |
-| Daemon estimate | ≤ 2 s | Measured 0.45 s for a 315-package closure; a full desktop closure (about 1,500 packages) still has to be measured |
+| Installation set shown on the page after `TaskFinished{software_config}` | ≤ 1 s exact, ≤ 3 s estimate | Measured (M4): 306–372 ms exact (the daemon publishes in 2 ms), 608–1371 ms with zypper (§2.13) |
+| Daemon estimate (zypper) | ≤ 2 s | Measured: 0.55–1.0 s for the default Tumbleweed set (836 packages), 0.62 s for a 2,714-package desktop selection (§2.8.3). The first estimate of a generation also runs `zypper inr` (0.6–1.4 s, §6.4.1) |
 | Index transfer size | ≤ 2 MB gz | |
 | Page: first paint | ≤ 1 s | App bundle ≤ 600 KB gz. Measured (M2): 87–191 ms; bundle 163 KB JS + 90 KB CSS gz (§2.10) |
 | Page: index loaded and table interactive | ≤ 2 s on LAN | Measured (M2, from localhost on the VM): 319–575 ms |
@@ -1743,7 +1879,7 @@ WebSocket.
 | `data/` on tmpfs (`/run`) | ≤ 60 MB (2 generations) | §5; checked by the daemon |
 | Root (copy-on-write) growth caused by the daemon | 0 bytes after deployment, except the one-time `index.html` patch | §2.1, §5 |
 | RAM released after the stage leaves `configuring` | data deleted and daemon exited within 5 s | §6.8 |
-| Daemon memory when idle | ≤ 40 MB anonymous (`RssAnon`), no growth across reindexes | Measured (M1): 28 MB anonymous, unchanged after 6 reindexes; VmRSS 92 MB, of which 64 MB are file-backed pages of the Node binary and its libraries, which are shared and already in RAM on the live image (a bare `node` shows 54 MB RSS there). The reindex runs in a child process (§6.1) |
+| Daemon memory when idle | ≤ 40 MB anonymous (`RssAnon`), no growth across reindexes | Measured (M4, with estimates): 38–42 MB over 30 zypper rounds, 39 MB when idle (§2.13). Measured (M1): 28 MB anonymous, unchanged after 6 reindexes; VmRSS 92 MB, of which 64 MB are file-backed pages of the Node binary and its libraries, which are shared and already in RAM on the live image (a bare `node` shows 54 MB RSS there). The reindex runs in a child process (§6.1) |
 | Peak of repeated reindexes | each reindex within 5 % of the first one | Measured (M1): 205–209 MB over 6 reindexes; this is why reindexes run in a child process (§2.9) |
 
 Performance tests also run against a synthetic 150k-package index, generated by duplicating the
@@ -1836,6 +1972,10 @@ reboot (§7.3).
   (`filelists-ext`). The daemon gets an optional `--serve :9443` mode that serves the page and
   its query endpoints, and reverse-proxies `/api/*` and the WebSocket to `http://localhost`.
   The static data files stay the primary data path.
+* **Storage and boot loader packages in the estimate:** derive them from the storage proposal
+  (Btrfs → `btrfsprogs`, `snapper`; the boot loader → `systemd-boot`/`grub2`, `sdbootutil`, …)
+  to close the remaining gap of §6.4.1 item 6. This copies Agama internals and would need
+  updates when Agama changes, so it is left out for now.
 * **What-if with the exact testcase:** load `/run/agama/testcase/testcase.t` into a solver with
   one more `job install name X` and re-solve. This needs a libsolv `testsolv` binary, which is not
   in the image, so zypper dry-run is the practical path.
@@ -1927,6 +2067,15 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
   timeout), and the proposal wait.
 * **Integration tests (daemon):** a fake zypp root built from the fixture plus a mock Agama
   HTTP/WS server; checks generation changes, debounce and quiet-period behaviour.
+  * Installation set (M4), with a fake `zypper` script (`APS_TEST_ZYPPER`) and a temporary
+    testcase directory: the rerun without unknown names, a conflict and the reuse of a kept
+    file, the wait while Agama is busy, no estimate while waiting for repositories, exact mode
+    (published < 500 ms after `TaskFinished`), the fallback to zypper when no new
+    `solver.result` appears, and the system supplements (only system-level `supplements` are
+    passed, a conflicting one is left out, none with `onlyRequired`, `inr` once per generation).
+  * Parsers (unit tests): a real `solver.result` (877 packages, 7 patterns, 1 product), its
+    problem lines, zypper's XML output for success, a conflict and unknown names, the boot
+    option parsing, and the zypper inputs and arguments.
   * Change detection (§6.2), on a real filesystem (tmpfs in CI):
     * a libzypp-style directory swap (`rename` of a sibling temp dir onto `raw/<alias>`) with the
       WebSocket disconnected is detected through layer 2 within about 1 s;
@@ -1935,7 +2084,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     * a burst of 100 events causes exactly one fingerprint check;
     * with watches disabled, the 60 s poll still detects changes (with fake timers).
 * **Browser checks on the VM** (`npm run e2e -- --host <vm> [smoke] [select-apply]
-  [search-bench] [screenshots]`; the default is the first three): `e2e/*.ts` are bundled with `puppeteer-core`, copied over SSH and run on the
+  [search-bench] [install-set] [extra-repo] [screenshots]`; the default is the first four): `e2e/*.ts` are bundled with `puppeteer-core`, copied over SSH and run on the
   VM against its own Firefox and `https://localhost` (`AGAMA_PASSWORD`, default `agama`).
   * `smoke` (M2): login, data loading, virtualization, search ranking, hidden debug packages, the
     hash state and its restore after a reload, the details panel, keyboard navigation, scrolling
@@ -1946,6 +2095,11 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     the quick view and apply (the list is empty and the warning is gone), rebase after an external
     `PATCH`, a draft that survives a reload, Discard, and no console errors. The original config
     is restored with `PUT /api/config`.
+  * `install-set` (M4 gate): cycles through a few `software.packages` selections with `PATCH`
+    and measures the time from `TaskFinished{software_config}` (its own WebSocket) to the new
+    text of the summary bar's installation-set link. The budget follows the mode the VM runs in:
+    1 s exact, 3 s estimate. It also checks the "In the installation set" filter and the label of
+    `glibc`, and restores the config with `PUT`. `ROUNDS` sets the number of selections.
   * `screenshots`: the main states for visual review, including the action bar and both modals
     (it selects packages temporarily and restores the original config).
   * `install-release` (destructive, never in the default run): starts a real installation and
@@ -2002,7 +2156,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 | M1 ✓ | Daemon: repo discovery, streaming scanner, index/details/patterns/product writer, status, polling + WS, `--once`, tmpfs output + symlink, release on stage change (§6.8) | **Done 2026-12-20**, findings in §2.9. 209 tests pass; VM reindex 2.0–2.3 s, 205–209 MB peak. Release on a real installation measured with M3 (§2.12): data gone after 110 ms |
 | M2 ✓ | Page: login, data loading, virtualized table, search worker, filters, details drawer | **Done 2026-12-20**, findings in §2.10. Search p95 6–8 ms in the VM's Firefox; 246 tests pass; `smoke` passes on the VM |
 | M3 ✓ | Selection draft, review, apply/rebase, issues, used space, installation notice | **Done 2026-12-20**, findings in §2.11. `select-apply` passes on the VM (apply 0.4–0.9 s); 267 tests pass. `install-release` on a real installation passes the release checks (§2.12) |
-| M4 | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels | The set is shown ≤ 1 s after Agama finishes the proposal (exact mode) or ≤ 3 s after it (estimate) |
+| M4 ✓ | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels | **Done 2026-12-20**, findings in §2.13. `install-set` passes on the VM in both modes: 306–372 ms exact, 608–1371 ms estimate; the estimate finds 836 of 877 packages (−9 % vs Agama); 292 tests pass |
 | M5 | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet |
 | M5a | Agama UI integration: `ui-extension.js`, `index.html` patching in the daemon, anchor CI check | The card appears on a fresh VM, survives navigation and apply, and the extension produces no console errors |
 | M6 | Optional: IndexedDB cache, translations, non-rpm-md fallback, Software-page link (§8.9 item 8) | As needed |
@@ -2026,7 +2180,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 ### Open questions
 
-None. Implementation can continue with milestone M4.
+None. Implementation can continue with milestone M5.
 
 ---
 

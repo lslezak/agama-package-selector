@@ -29,6 +29,7 @@ import { serializeViewState } from "../model/view-state.ts";
 import { DetailsPanel } from "./DetailsPanel.tsx";
 import { FilterToolbar } from "./FilterToolbar.tsx";
 import { PackageTable } from "./PackageTable.tsx";
+import { InstallSetSummary } from "./InstallSetSummary.tsx";
 import { ReviewModal, SelectedModal } from "./SelectionModals.tsx";
 import { DataStatusBanner, ErrorView, Loading, NoDaemon, NoRepositories, ReloadBanner } from "./StateViews.tsx";
 
@@ -149,15 +150,27 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
   const product = data.product.data;
   const proposal = agama.proposal.data;
 
-  const selectedPatterns = useMemo(() => patternsOf(proposal), [proposal]);
+  const estimate = data.estimate.data;
+  const installSource = estimate?.result === "failed" ? undefined : estimate?.source;
+  // Patterns of the proposal plus those of the installation set (also the ones nobody selected,
+  // for example minimal_base), for the "Pattern: x" labels and the reasons (M4).
+  const selectedPatterns = useMemo(
+    () => [...new Set([...patternsOf(proposal), ...(estimate?.patterns ?? [])])],
+    [proposal, estimate],
+  );
+  const installedPatterns = useMemo(() => new Set(estimate?.patterns ?? []), [estimate]);
+  const installSet = useMemo(
+    () => (estimate && estimate.result !== "failed" ? estimate.packages.map((p) => p.name) : undefined),
+    [estimate],
+  );
   const selectedPatternSet = useMemo(() => new Set(selectedPatterns), [selectedPatterns]);
   const systemPatterns = useMemo(
     () => new Map<string, AgamaPattern>((agama.system.data?.software?.patterns ?? []).map((p) => [p.name, p])),
     [agama.system.data],
   );
   const stateInputs = useMemo(
-    () => ({ selected, product, selectedPatterns, draft }),
-    [selected, product, selectedPatterns, draft],
+    () => ({ selected, product, selectedPatterns, draft, installSet }),
+    [selected, product, selectedPatterns, draft, installSet],
   );
   // State for the newest model: the worker searches with it.
   const rowState = useMemo(() => (latest ? buildRowState(latest, stateInputs) : undefined), [latest, stateInputs]);
@@ -301,12 +314,20 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
             </span>
           )}
           {usedSpace !== undefined && <span>{format(_("Agama used space %s"), formatSize(usedSpace * 1024))}</span>}
+          <InstallSetSummary
+            model={model}
+            status={status}
+            estimate={estimate}
+            usedSpaceKiB={usedSpace}
+            onShow={() => update({ status: ["install"] })}
+          />
         </div>
         <FilterToolbar
           view={view}
           update={update}
           model={model}
           systemPatterns={systemPatterns}
+          installedPatterns={installedPatterns}
           shown={shown?.total ?? 0}
           busy={search.busy || shown?.rows !== search.rows}
           resultText={shown?.text ?? ""}
@@ -330,6 +351,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
                     onToggle={onToggle}
                     unavailableState={unavailableState}
                     selectionDisabled={busy}
+                    installSource={installSource}
                   />
                 )}
               </DrawerPanelContent>
@@ -341,6 +363,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
                 rows={rows}
                 state={shownState?.state ?? NO_STATE}
                 selectedPatterns={selectedPatternSet}
+                installSource={installSource}
                 openName={pkg}
                 onOpen={onOpen}
                 onToggle={onToggle}

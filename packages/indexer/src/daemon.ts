@@ -1,28 +1,47 @@
-// The long-running daemon (SPECIFICATION.md §6.1, §6.2, §6.5, §6.8).
+// The long-running daemon (SPECIFICATION.md §6.1, §6.2, §6.4, §6.5, §6.8).
 //
-// A serial job queue (reindex, product). Triggers never start a job directly; they call
+// A serial job queue (reindex, product, estimate). Triggers never start a job directly; they call
 // scheduleCheck(), which debounces, recomputes the repository fingerprint and queues a reindex
 // only if it changed. Jobs run only while Agama is not busy with software (quiet period). When
 // the stage leaves "configuring", the daemon deletes its data and exits (release).
 
 import { stat } from "node:fs/promises";
 import path from "node:path";
-import type { ProductInfo } from "@aps/shared";
+import { estimateFileName, FORMAT_VERSION, type InstallEstimate, type ProductInfo } from "@aps/shared";
 import { AgamaClient, EventStream, softwareBusy, type AgamaEvent, type AgamaStatus } from "./agama-client.ts";
 import type { Options } from "./cli.ts";
+import {
+  estimateIdOf,
+  exactModeEnabled,
+  inrArgs,
+  parseSolverResult,
+  parseZypperXml,
+  publishEstimate,
+  readSolverResult,
+  runZypper,
+  systemSupplementPackages,
+  zypperArgs,
+  zypperInputs,
+  type ZypperResult,
+} from "./estimate.ts";
 import { generationId, publishProduct } from "./indexer.ts";
 import { log } from "./log.ts";
 import { loadProduct } from "./product.ts";
 import { discoverRepos, rawDir, reposDir, type Discovery } from "./repos.ts";
 import { PathWatcher } from "./watch.ts";
 import { reindexInChild } from "./worker.ts";
-import { ensureDataSymlink, readManifest, releaseData, StatusWriter } from "./writer.ts";
+import { ensureDataSymlink, readJsonGz, readManifest, releaseData, StatusWriter } from "./writer.ts";
 
 export const DEBOUNCE_MS = 1000;
 /** Retry interval while Agama is busy or unreachable. */
 const BUSY_RETRY_MS = 2000;
+/** Exact mode: without a new solver.result this long after a proposal, use zypper once (§6.4). */
+export const TESTCASE_WAIT_MS = Number(process.env["APS_TEST_TESTCASE_WAIT_MS"] ?? 10_000);
+/** zypper reruns without the names it did not find. */
+const MAX_ZYPPER_RERUNS = 3;
 
-type Job = "reindex" | "product";
+type Job = "reindex" | "product" | "estimate";
+const JOB_ORDER: Job[] = ["reindex", "product", "estimate"];
 
 class AbortedByAgama extends Error {}
 
@@ -41,7 +60,12 @@ export class Daemon {
   private watchers: PathWatcher[] = [];
   private pollTimer: NodeJS.Timeout | undefined;
   private checkTimer: NodeJS.Timeout | undefined;
-  private retryTimer: NodeJS.Timeout | undefined;
+  private readonly retryTimers = new Map<Job, NodeJS.Timeout>();
+  /** Exact mode: the zypper fallback for a proposal without a new solver.result. */
+  private fallbackTimer: NodeJS.Timeout | undefined;
+  private fallbackDue = false;
+  /** When Agama last started a software proposal (Date.now()). */
+  private proposalStartedAt: number | undefined;
   private readonly queue = new Set<Job>();
   private running: Promise<void> | undefined;
   private jobAbort: AbortController | undefined;
@@ -51,6 +75,10 @@ export class Daemon {
   private indexedFingerprint: string | undefined;
   /** Product id/mode of the published product file. */
   private publishedProductKey: string | undefined;
+  /** Id of the installation set in status.json. */
+  private estimateId: string | undefined;
+  /** §6.4.1: what `zypper inr` selects for this system, per generation. */
+  private systemSupplements: { generation: string; names: string[] } | undefined;
   /** Number of fingerprint checks, for tests and debug logs. */
   checks = 0;
 
@@ -63,9 +91,13 @@ export class Daemon {
   }
 
   async run(): Promise<void> {
-    await this.status.update({ state: "starting", message: "Waiting for the Agama API" });
-    if (!this.opts.noUiExtension || this.opts.removeBootstrapEntry || !this.opts.noEstimate) {
-      log.info("not implemented yet: installation set (M4), UI extension (M5a), bootstrap entry removal");
+    await this.status.update({
+      state: "starting",
+      message: "Waiting for the Agama API",
+      ...(this.opts.noEstimate ? { estimateState: "disabled" as const } : {}),
+    });
+    if (!this.opts.noUiExtension || this.opts.removeBootstrapEntry) {
+      log.info("not implemented yet: UI extension (M5a), bootstrap entry removal");
     }
     try {
       await ensureDataSymlink(this.opts.webUi, this.opts.out);
@@ -153,13 +185,21 @@ export class Daemon {
         if (e.stage !== "configuring") void this.release(`stage ${e.stage}`);
         return;
       case "TaskStarted":
+        if (e.task?.name === "software_config") this.proposalStartedAt = Date.now();
         if (e.task?.name === "software_config" || e.task?.scope === "software") this.abortForAgama("task started");
         return;
       case "ProgressChanged":
         if (e.progress?.scope === "software") this.abortForAgama("software progress");
         return;
       case "TaskFinished":
-        if (e.task?.name === "software_config") this.scheduleCheck("event:TaskFinished");
+        if (e.task?.name === "software_config") {
+          // The installation set first: its latency is visible on the page (§9).
+          this.enqueue("estimate");
+          this.scheduleCheck("event:TaskFinished");
+        }
+        return;
+      case "ProposalChanged":
+        if (e.scope === "software") this.enqueue("estimate");
         return;
       case "SystemChanged":
       case "ProgressFinished":
@@ -210,8 +250,8 @@ export class Daemon {
     if (this.running) return;
     this.running = (async () => {
       while (this.queue.size > 0 && !this.released && !this.stopped) {
-        // Reindex first: it also publishes the product.
-        const job: Job = this.queue.has("reindex") ? "reindex" : "product";
+        // Reindex first: it also publishes the product; the estimate refers to the generation.
+        const job = JOB_ORDER.find((j) => this.queue.has(j))!;
         this.queue.delete(job);
         await this.runJob(job);
       }
@@ -244,7 +284,8 @@ export class Daemon {
     this.jobAbort = abort;
     try {
       if (job === "reindex") await this.reindexIfChanged(abort.signal);
-      else await this.updateProduct();
+      else if (job === "product") await this.updateProduct();
+      else await this.estimate(abort.signal);
     } catch (e) {
       if (abort.signal.aborted) {
         if (abort.signal.reason instanceof AbortedByAgama && !this.released) this.retryLater(job);
@@ -252,18 +293,27 @@ export class Daemon {
       }
       const message = e instanceof Error ? e.message : String(e);
       log.error(`${job} failed: ${message}`);
-      await this.status.update({ state: "error", message: `${job} failed: ${message}` });
+      if (job === "estimate") {
+        await this.status.update({
+          ...(this.status.current.state === "estimating" ? { state: "ready" as const } : {}),
+          estimateState: "failed",
+        });
+      } else await this.status.update({ state: "error", message: `${job} failed: ${message}` });
     } finally {
       if (this.jobAbort === abort) this.jobAbort = undefined;
     }
   }
 
   private retryLater(job: Job): void {
-    clearTimeout(this.retryTimer);
-    this.retryTimer = setTimeout(() => {
-      if (job === "reindex") this.scheduleCheck("retry");
-      else this.enqueue(job);
-    }, BUSY_RETRY_MS);
+    clearTimeout(this.retryTimers.get(job));
+    this.retryTimers.set(
+      job,
+      setTimeout(() => {
+        this.retryTimers.delete(job);
+        if (job === "reindex") this.scheduleCheck("retry");
+        else this.enqueue(job);
+      }, BUSY_RETRY_MS),
+    );
   }
 
   private async reindexIfChanged(signal: AbortSignal): Promise<void> {
@@ -312,6 +362,217 @@ export class Daemon {
         `${result.written ? "" : " (reused)"}${result.withDeps ? "" : ", without dependency lists"}, ${result.durationMs} ms`,
     );
     await this.status.update({ state: "ready", generation: m.generation });
+    // The installation set refers to the generation (and to the repositories zypper reads).
+    this.enqueue("estimate");
+  }
+
+  /** §6.4: the installation set, exact from Agama's testcase or estimated with zypper. */
+  private async estimate(signal: AbortSignal): Promise<void> {
+    if (this.opts.noEstimate) return;
+    // Without repositories (Agama restarted, product changed) the published generation is stale.
+    if (this.status.current.state === "waiting-for-repos") return;
+    const manifest = await readManifest(this.opts.out);
+    if (!manifest) return;
+    const generation = manifest.generation;
+
+    if (await exactModeEnabled(this.opts.cmdlineFile)) {
+      const testcase = await readSolverResult(this.opts.testcaseDir);
+      // Agama writes it during the proposal, before TaskFinished (§2.13).
+      const fresh =
+        testcase && (this.proposalStartedAt === undefined || testcase.mtimeMs >= this.proposalStartedAt - 1000);
+      if (testcase && fresh) {
+        this.clearFallback();
+        await this.publishExact(testcase.text, generation, signal);
+        return;
+      }
+      if (!this.fallbackDue) {
+        this.armFallback();
+        return;
+      }
+      this.fallbackDue = false;
+      log.warn(`no new ${this.opts.testcaseDir}/solver.result after the proposal; estimating with zypper`);
+    }
+    await this.publishZypper(generation, signal);
+  }
+
+  private armFallback(): void {
+    if (this.fallbackTimer) return;
+    this.fallbackTimer = setTimeout(() => {
+      this.fallbackTimer = undefined;
+      this.fallbackDue = true;
+      this.enqueue("estimate");
+    }, TESTCASE_WAIT_MS);
+  }
+
+  private clearFallback(): void {
+    clearTimeout(this.fallbackTimer);
+    this.fallbackTimer = undefined;
+    this.fallbackDue = false;
+  }
+
+  private async usedSpaceKiB(signal: AbortSignal): Promise<number | undefined> {
+    try {
+      return (await this.client.getProposal(signal)).software?.usedSpace;
+    } catch (e) {
+      log.debug(`GET /api/proposal: ${String(e)}`);
+      return undefined;
+    }
+  }
+
+  private async publishExact(text: string, generation: string, signal: AbortSignal): Promise<void> {
+    const id = estimateIdOf("agama-testcase", generation, text);
+    if (id === this.estimateId) return;
+    const t0 = Date.now();
+    const set = parseSolverResult(text);
+    if (set.ignored) log.debug(`solver.result: ${set.ignored} lines ignored`);
+    const usedSpace = await this.usedSpaceKiB(signal);
+    const estimate: InstallEstimate = {
+      formatVersion: FORMAT_VERSION,
+      id,
+      source: "agama-testcase",
+      generation,
+      computedAt: new Date().toISOString(),
+      durationMs: 0,
+      result: set.problems.length ? "conflict" : "ok",
+      ...(set.problems.length ? { problems: set.problems } : {}),
+      packages: set.packages,
+      patterns: set.patterns,
+      products: set.products,
+      ...(usedSpace !== undefined ? { agamaUsedSpaceKiB: usedSpace } : {}),
+    };
+    estimate.durationMs = Date.now() - t0;
+    await this.publish(estimate);
+  }
+
+  private async publishZypper(generation: string, signal: AbortSignal): Promise<void> {
+    const [config, proposal, product] = await Promise.all([
+      this.client.getConfig(signal),
+      this.client.getProposal(signal),
+      this.currentProduct(),
+    ]);
+    const states = proposal.software?.patterns ?? {};
+    const command = process.env["APS_TEST_ZYPPER"] ?? "zypper";
+    const onlyRequired = config.software?.onlyRequired ?? false;
+    const inputs = zypperInputs(
+      product?.info,
+      {
+        packages: config.software?.packages ?? [],
+        onlyRequired,
+        patterns: Object.keys(states).filter((p) => states[p] === "user" || states[p] === "auto"),
+      },
+      onlyRequired ? [] : await this.systemSupplementsOf(generation, command, signal),
+    );
+    const id = estimateIdOf("zypper-dry-run", generation, JSON.stringify(inputs));
+    if (id === this.estimateId) return;
+    const kept = await readJsonGz<InstallEstimate>(path.join(this.opts.out, estimateFileName(id))).catch(
+      () => undefined,
+    );
+    if (kept) {
+      // The same inputs as before (for example a selection that was undone): reuse the file.
+      this.estimateId = id;
+      await this.status.update({ estimateId: id, estimateState: kept.result, estimateSource: kept.source });
+      log.info(`installation set ${id} reused`);
+      return;
+    }
+
+    // "estimating" only replaces "ready": an error or another state stays visible.
+    const busyState = this.status.current.state === "ready" ? { state: "estimating" as const } : {};
+    await this.status.update({ ...busyState, estimateState: "pending" });
+    const t0 = Date.now();
+    const skip = new Set<string>();
+    const dropped = new Set<string>();
+    let result: ZypperResult;
+    for (let run = 0; ; run++) {
+      const args = zypperArgs(this.opts.root, inputs, new Set([...skip, ...dropped]));
+      const { code, stdout } = await runZypper(command, args, signal);
+      const parsed = parseZypperXml(stdout, code);
+      result = parsed;
+      if (run >= MAX_ZYPPER_RERUNS) break;
+      if (code === 104 && parsed.notFound.length) {
+        for (const name of parsed.notFound) skip.add(name);
+        continue;
+      }
+      // A system supplement is only a weak dependency for Agama: leave out the ones in conflicts.
+      const conflicting = inputs.systemSupplements.filter(
+        (n) => !dropped.has(n) && parsed.problems.some((p) => p.includes(n)),
+      );
+      if (code === 4 && conflicting.length) {
+        log.info(`installation set without ${conflicting.join(", ")} (conflicts with the selection)`);
+        for (const name of conflicting) dropped.add(name);
+        continue;
+      }
+      break;
+    }
+    const outcome =
+      result.exitCode === 0 ? "ok" : result.exitCode === 4 && result.problems.length ? "conflict" : "failed";
+    const estimate: InstallEstimate = {
+      formatVersion: FORMAT_VERSION,
+      id,
+      source: "zypper-dry-run",
+      generation,
+      computedAt: new Date().toISOString(),
+      durationMs: Date.now() - t0,
+      result: outcome,
+      ...(result.problems.length ? { problems: result.problems } : {}),
+      ...(outcome === "failed"
+        ? {
+            message:
+              [...result.errors, ...result.notFound.map((n) => `No provider of '${n}' found.`)].join("\n") ||
+              `zypper exited with ${result.exitCode}`,
+          }
+        : {}),
+      inputs: {
+        ...inputs,
+        systemSupplements: inputs.systemSupplements.filter((n) => !dropped.has(n)),
+        skippedUnknown: [...skip].sort(),
+      },
+      packages: result.packages,
+      patterns: result.patterns,
+      products: result.products,
+      ...(result.downloadSize !== undefined ? { downloadSize: result.downloadSize } : {}),
+      ...(result.installedSize !== undefined ? { installedSize: result.installedSize } : {}),
+      ...(proposal.software?.usedSpace !== undefined ? { agamaUsedSpaceKiB: proposal.software.usedSpace } : {}),
+    };
+    await this.publish(estimate);
+  }
+
+  /**
+   * §6.4.1: the packages `zypper inr` selects for the system's hardware, file systems and
+   * languages. They depend on the machine and the repositories only, so they are computed once per
+   * generation. Without them the estimate is still useful, so a failure only logs a warning.
+   */
+  private async systemSupplementsOf(generation: string, command: string, signal: AbortSignal): Promise<string[]> {
+    if (this.systemSupplements?.generation === generation) return this.systemSupplements.names;
+    const t0 = Date.now();
+    let names: string[] = [];
+    try {
+      const { code, stdout } = await runZypper(command, inrArgs(this.opts.root), signal);
+      const candidates = parseZypperXml(stdout, code).packages.map((p) => p.name);
+      if (code === 0)
+        names = await systemSupplementPackages(candidates, path.join(this.opts.out, generation, "details"));
+      else log.warn(`zypper inr exited with ${code}; estimating without hardware and language packages`);
+    } catch (e) {
+      if (signal.aborted) throw e;
+      log.warn(`zypper inr failed: ${(e as Error).message}; estimating without hardware and language packages`);
+    }
+    this.systemSupplements = { generation, names };
+    log.info(`system supplements: ${names.join(", ") || "none"} (${Date.now() - t0} ms)`);
+    return names;
+  }
+
+  private async publish(estimate: InstallEstimate): Promise<void> {
+    const bytes = await publishEstimate(this.opts.out, estimate);
+    this.estimateId = estimate.id;
+    await this.status.update({
+      ...(this.status.current.state === "estimating" ? { state: "ready" as const } : {}),
+      estimateId: estimate.id,
+      estimateState: estimate.result,
+      estimateSource: estimate.source,
+    });
+    log.info(
+      `published installation set ${estimate.id} (${estimate.source === "agama-testcase" ? "exact" : "zypper"}): ` +
+        `${estimate.packages.length} packages, ${estimate.result}, ${estimate.durationMs} ms, ${(bytes / 1024).toFixed(0)} KiB`,
+    );
   }
 
   /** True if `generation` was built from exactly these repositories by this version. */
@@ -353,9 +614,11 @@ export class Daemon {
 
   private shutdownTriggers(): void {
     clearTimeout(this.checkTimer);
-    clearTimeout(this.retryTimer);
+    for (const t of this.retryTimers.values()) clearTimeout(t);
+    this.retryTimers.clear();
+    clearTimeout(this.fallbackTimer);
     clearInterval(this.pollTimer);
-    this.checkTimer = this.retryTimer = this.pollTimer = undefined;
+    this.checkTimer = this.pollTimer = this.fallbackTimer = undefined;
     this.events?.close();
     for (const w of this.watchers) w.close();
     this.watchers = [];

@@ -8,6 +8,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { formatSize } from "../format.ts";
 import { _, format } from "../i18n.ts";
+import type { EstimateSource } from "@aps/shared";
 import { isEffectivelySelected, RowState, type RowModel } from "../model/rows.ts";
 
 export const ROW_HEIGHT = 36;
@@ -20,6 +21,8 @@ export interface PackageTableProps {
   state: Uint8Array;
   /** Selected patterns (proposal state "user"/"auto"), for the "Pattern: x" label. */
   selectedPatterns: ReadonlySet<string>;
+  /** Source of the installation set; it decides the install label (§8.5). */
+  installSource?: EstimateSource | undefined;
   /** Package shown in the details panel. */
   openName?: string | undefined;
   onOpen: (name: string) => void;
@@ -29,7 +32,13 @@ export interface PackageTableProps {
   resetKey: string;
 }
 
-export function rowLabels(model: RowModel, row: number, state: number, selectedPatterns: ReadonlySet<string>) {
+export function rowLabels(
+  model: RowModel,
+  row: number,
+  state: number,
+  selectedPatterns: ReadonlySet<string>,
+  installSource?: EstimateSource,
+) {
   const labels: { text: string; color: "blue" | "grey" | "orange" | "green" | "red"; variant?: "outline" }[] = [];
   if (state & RowState.PendingAdd) labels.push({ text: _("Pending add"), color: "orange", variant: "outline" });
   else if (state & RowState.PendingRemove)
@@ -41,6 +50,14 @@ export function rowLabels(model: RowModel, row: number, state: number, selectedP
     const pattern = model.patternsOfRow.get(row)?.find((p) => selectedPatterns.has(p));
     if (pattern) labels.push({ text: format(_("Pattern: %s"), pattern), color: "grey" });
   }
+  // Packages the user selected already say so; the install label marks the others (§8.5).
+  if (state & RowState.WillInstall && !(state & (RowState.SelectedByUser | RowState.PendingAdd))) {
+    labels.push(
+      installSource === "agama-testcase"
+        ? { text: _("Will be installed"), color: "green" }
+        : { text: _("Estimated install"), color: "green", variant: "outline" },
+    );
+  }
   return labels;
 }
 
@@ -50,6 +67,7 @@ interface RowProps {
   pos: number;
   state: number;
   selectedPatterns: ReadonlySet<string>;
+  installSource: EstimateSource | undefined;
   isOpen: boolean;
   isFocused: boolean;
   onOpen: (name: string) => void;
@@ -63,6 +81,7 @@ const PackageRow = memo(function PackageRow({
   pos,
   state,
   selectedPatterns,
+  installSource,
   isOpen,
   isFocused,
   onOpen,
@@ -73,7 +92,7 @@ const PackageRow = memo(function PackageRow({
   const v = model.rowBest[row]!;
   const name = index.name[v]!;
   const variants = model.rowVariantCount[row]!;
-  const labels = rowLabels(model, row, state, selectedPatterns);
+  const labels = rowLabels(model, row, state, selectedPatterns, installSource);
   return (
     <Tr
       isRowSelected={isOpen}
@@ -130,6 +149,7 @@ export function PackageTable({
   rows,
   state,
   selectedPatterns,
+  installSource,
   openName,
   onOpen,
   onToggle,
@@ -240,6 +260,7 @@ export function PackageTable({
                 pos={item.index}
                 state={state[row] ?? 0}
                 selectedPatterns={selectedPatterns}
+                installSource={installSource}
                 isOpen={name === openName}
                 isFocused={item.index === focusPos}
                 onOpen={onOpen}

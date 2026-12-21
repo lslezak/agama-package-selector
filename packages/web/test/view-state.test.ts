@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { paragraphs, repoLabel, formatSize, safeHttpUrl } from "../src/format.ts";
+import { format } from "../src/i18n.ts";
 import { DEFAULT_VIEW, parseViewState, serializeViewState, toSearchQuery } from "../src/model/view-state.ts";
 
 describe("view state in location.hash", () => {
@@ -39,6 +40,10 @@ describe("view state in location.hash", () => {
 });
 
 describe("formatting", () => {
+  it("fills printf-style placeholders", () => {
+    expect(format("%s: %d %% (%s)", "a", 5)).toBe("a: 5 % ()");
+  });
+
   it("formats sizes in binary units", () => {
     expect(formatSize(0)).toBe("0 B");
     expect(formatSize(633_856)).toBe("619 KiB");

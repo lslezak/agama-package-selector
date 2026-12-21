@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildRowModel, buildRowState, RowState } from "../src/model/rows.ts";
+import type { InstallEstimate } from "@aps/shared";
+import { buildRowModel, buildRowState, RowState, summarizeInstallSet } from "../src/model/rows.ts";
 import { makeGeneration, repo } from "./fixtures.ts";
 
 describe("buildRowModel", () => {
@@ -73,5 +74,55 @@ describe("buildRowState", () => {
     expect(state[1]).toBe(RowState.ProductMandatory);
     expect(state[2]).toBe(RowState.InSelectedPattern);
     expect(unavailable).toEqual(["nope"]);
+  });
+});
+
+describe("installation set", () => {
+  const { manifest, index } = makeGeneration(
+    [
+      { name: "a", installSize: 1000 },
+      { name: "b", installSize: 3000, edition: "2.0-1", repo: 1 },
+      { name: "b", installSize: 5000, edition: "1.0-1", repo: 0 },
+    ],
+    [repo(0, "oss"), repo(1, "update", 90)],
+  );
+  const m = buildRowModel(manifest, index, {});
+  const estimate = (over: Partial<InstallEstimate>): InstallEstimate => ({
+    formatVersion: 1,
+    id: "e1",
+    source: "agama-testcase",
+    generation: "g1",
+    computedAt: "now",
+    durationMs: 1,
+    result: "ok",
+    packages: [
+      { name: "a", edition: "1.0-1", arch: "x86_64", repo: "oss" },
+      // Not the best variant: Agama chose the one from oss.
+      { name: "b", edition: "1.0-1", arch: "x86_64", repo: "oss" },
+      { name: "gone", edition: "1-1", arch: "noarch", repo: "oss" },
+    ],
+    patterns: [],
+    products: [],
+    ...over,
+  });
+
+  it("marks the rows of the set", () => {
+    const { state } = buildRowState(m, { selected: [], selectedPatterns: [], installSet: ["a", "gone"] });
+    expect(state[0]).toBe(RowState.WillInstall);
+    expect(state[1]).toBe(0);
+  });
+
+  it("sums the sizes of the chosen variants (exact mode)", () => {
+    expect(summarizeInstallSet(m, estimate({}))).toEqual({
+      count: 3,
+      installSize: 6000,
+      downloadSize: Math.round(1000 / 3) + Math.round(5000 / 3),
+      missing: 1,
+    });
+  });
+
+  it("uses zypper's totals when it reported them", () => {
+    const s = summarizeInstallSet(m, estimate({ source: "zypper-dry-run", installedSize: 42, downloadSize: 7 }));
+    expect(s).toMatchObject({ installSize: 42, downloadSize: 7 });
   });
 });

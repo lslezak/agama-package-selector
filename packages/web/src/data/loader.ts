@@ -4,11 +4,13 @@
 
 import {
   DETAIL_SHARD_COUNT,
+  estimateFileName,
   FORMAT_VERSION,
   fnv1a32,
   shardName,
   type DaemonStatus,
   type DetailShard,
+  type InstallEstimate,
   type Manifest,
   type PackageDetail,
   type PackageIndex,
@@ -70,6 +72,10 @@ export async function fetchGeneration(manifest: Manifest): Promise<GenerationDat
   if (index.generation !== manifest.generation) throw new Error("The index does not match the manifest");
   return { manifest, index, patterns };
 }
+
+/** The installation set (§5.7); files are immutable per id. */
+export const fetchEstimate = async (id: string) =>
+  checkFormat(await fetchJson<InstallEstimate>(estimateFileName(id), false));
 
 /** The product file (§5.6); it can change without the generation changing. */
 export const fetchProduct = (file: string) => fetchJson<ProductInfo>(file, false);

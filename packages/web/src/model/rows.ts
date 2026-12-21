@@ -6,6 +6,7 @@
 import type { Draft } from "./draft.ts";
 import {
   evrcmp,
+  type InstallEstimate,
   type Manifest,
   type PackageIndex,
   type PatternMap,
@@ -36,7 +37,7 @@ export interface RowModel {
   patterns: PatternMap;
 }
 
-/** Bits of the per-row state (§8.3). Installation-set bits come with M4. */
+/** Bits of the per-row state (§8.3). */
 export const RowState = {
   /** In config.software.packages (applied). */
   SelectedByUser: 1 << 0,
@@ -47,6 +48,8 @@ export const RowState = {
   PendingAdd: 1 << 4,
   /** Draft: to be removed from software.packages. */
   PendingRemove: 1 << 5,
+  /** In the installation set (exact or estimated, see InstallEstimate.source). */
+  WillInstall: 1 << 6,
 } as const;
 
 /** Selected by the user once the draft is applied. */
@@ -146,6 +149,8 @@ export interface StateInputs {
   selectedPatterns: readonly string[];
   /** Pending changes (§8.6). */
   draft?: Draft | undefined;
+  /** Package names of the installation set (§5.7). */
+  installSet?: readonly string[] | undefined;
 }
 
 /** Computes the per-row state bits (§8.3). Names that are not in the index are returned apart. */
@@ -164,9 +169,59 @@ export function buildRowState(model: RowModel, inputs: StateInputs): { state: Ui
   mark(inputs.draft?.remove ?? [], RowState.PendingRemove);
   mark(inputs.product?.mandatoryPackages ?? [], RowState.ProductMandatory);
   mark(inputs.product?.optionalPackages ?? [], RowState.ProductOptional);
+  mark(inputs.installSet ?? [], RowState.WillInstall);
   for (const pattern of inputs.selectedPatterns) {
     const rows = model.patternRows.get(pattern);
     if (rows) for (const r of rows) state[r]! |= RowState.InSelectedPattern;
   }
   return { state, unavailable };
+}
+
+export interface InstallSetSummary {
+  count: number;
+  /** Bytes, summed from the index (exact mode) or taken from zypper. */
+  installSize: number;
+  downloadSize: number;
+  /** Packages of the set that are not in the shown index (another generation). */
+  missing: number;
+}
+
+/**
+ * Sizes of an installation set (§6.4.0 step 3): each package is matched to the variant with the
+ * same edition, arch and repository; if there is none (another generation), to the row's best
+ * variant. zypper's own totals are used when it reported them.
+ */
+export function summarizeInstallSet(model: RowModel, estimate: InstallEstimate): InstallSetSummary {
+  const { index } = model;
+  const aliasOf = new Map([...model.repoById].map(([id, r]) => [id, r.alias]));
+  let installSize = 0;
+  let downloadSize = 0;
+  let missing = 0;
+  for (const p of estimate.packages) {
+    const row = model.rowOfName.get(p.name);
+    if (row === undefined) {
+      missing++;
+      continue;
+    }
+    let variant = model.rowBest[row]!;
+    const first = model.rowFirst[row]!;
+    for (let v = first; v < first + model.rowVariantCount[row]!; v++) {
+      if (
+        index.edition[v] === p.edition &&
+        index.archs[index.arch[v]!] === p.arch &&
+        aliasOf.get(index.repo[v]!) === p.repo
+      ) {
+        variant = v;
+        break;
+      }
+    }
+    installSize += index.installSize[variant]!;
+    downloadSize += index.downloadSize[variant]!;
+  }
+  return {
+    count: estimate.packages.length,
+    installSize: estimate.installedSize ?? installSize,
+    downloadSize: estimate.downloadSize ?? downloadSize,
+    missing,
+  };
 }

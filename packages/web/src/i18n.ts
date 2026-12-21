@@ -8,5 +8,6 @@ export const n_ = (singular: string, plural: string, n: number): string => (n ==
 /** Replaces %s / %d placeholders in order. */
 export function format(text: string, ...args: (string | number)[]): string {
   let i = 0;
-  return text.replace(/%[sd]/g, () => String(args[i++] ?? ""));
+  // printf-style: %s and %d take the next argument, %% is a literal "%".
+  return text.replace(/%([sd%])/g, (_m, c: string) => (c === "%" ? "%" : String(args[i++] ?? "")));
 }

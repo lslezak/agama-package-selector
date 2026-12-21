@@ -19,6 +19,7 @@ interface SoftwareYaml {
   mandatory_patterns?: unknown;
   optional_patterns?: unknown;
   base_product?: unknown;
+  kernel?: unknown;
 }
 
 interface ProductYaml {
@@ -40,6 +41,7 @@ export function productFromYaml(doc: ProductYaml, mode?: string): ProductInfo | 
   const over = selected?.software ?? {};
   const list = (key: keyof SoftwareYaml) => [...strings(over[key]), ...strings(base[key])];
   const baseProduct = typeof over.base_product === "string" ? over.base_product : base.base_product;
+  const kernel = typeof over.kernel === "string" ? over.kernel : base.kernel;
   return {
     id: doc.id,
     ...(selected && typeof selected.id === "string" ? { mode: selected.id } : {}),
@@ -48,6 +50,7 @@ export function productFromYaml(doc: ProductYaml, mode?: string): ProductInfo | 
     optionalPackages: list("optional_packages"),
     mandatoryPatterns: list("mandatory_patterns"),
     optionalPatterns: list("optional_patterns"),
+    kernel: typeof kernel === "string" ? kernel : "kernel-default",
   };
 }
 

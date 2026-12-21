@@ -1,0 +1,60 @@
+<?xml version='1.0'?>
+<stream>
+<message type="info">Loading repository data...</message>
+<message type="info">Reading installed packages...</message>
+<message type="info">Resolving package dependencies...</message>
+<install-summary download-size="289821032" space-usage-diff="1060490081" space-usage-installed="1060490081" space-usage-removed="0" packages-to-change="622" need-restart="0" need-reboot="0">
+<to-install>
+<solvable type="package" name="aaa_base" edition="84.87+git20261216.dc344c1-1.1" arch="x86_64" repository="agama-0" summary="openSUSE Base Package">
+<description>This package installs several important configuration files and central
+scripts.</description></solvable>
+<solvable type="package" name="aaa_base-extras" edition="84.87+git20261216.dc344c1-1.1" arch="noarch" repository="agama-0" summary="SUSE Linux Base Package (recommended part)">
+<description>The parts of aaa_base that should be installed by default but are not
+strictly required to run a system. (bash completions and convenience hacks).</description></solvable>
+<solvable type="package" name="acl" edition="2.4.0-1.3" arch="x86_64" repository="agama-0" summary="Commands for Manipulating POSIX Access Control Lists">
+<description>getfacl and setfacl commands for retrieving and setting POSIX access
+control lists.</description></solvable>
+<solvable type="package" name="htop" edition="3.5.3-1.2" arch="x86_64" repository="agama-0" summary="An Interactive text-mode Process Viewer for Linux">
+<description>htop is an interactive text-mode process viewer for Linux. It aims to be a
+better &apos;top&apos; and requires ncurses.</description></solvable>
+<solvable type="pattern" name="base" edition="20241218-37.2" arch="x86_64" repository="agama-0" summary="Base System">
+<description>This is the base runtime system.  It contains only a basic multiuser booting system. For running on real hardware, you need to add additional packages and pattern to make this pattern useful on its own.</description></solvable>
+<solvable type="pattern" name="documentation" edition="20241218-37.2" arch="x86_64" repository="agama-0" summary="Help and Support Documentation">
+<description>Man tool and Man pages for various tools and POSIX API.</description></solvable>
+<solvable type="pattern" name="enhanced_base" edition="20241218-37.2" arch="x86_64" repository="agama-0" summary="Enhanced Base System">
+<description>This is the enhanced base runtime system with lots of convenience packages.</description></solvable>
+<solvable type="pattern" name="minimal_base" edition="20241218-37.2" arch="x86_64" repository="agama-0" summary="Minimal Appliance Base">
+<description>This is the minimal runtime system. It is really a minimal system. It is intended as base for Appliances.</description></solvable>
+<solvable type="pattern" name="selinux" edition="20241218-37.2" arch="x86_64" repository="agama-0" summary="SELinux Support">
+<description>Security-Enhanced Linux (SELinux) provides a mechanism for supporting access control security policies, including mandatory access controls (MAC).
+Its architecture strives to separate enforcement of security decisions from the security policy, and streamlines the amount of software involved with security policy enforcement.</description></solvable>
+<solvable type="pattern" name="sw_management" edition="20241218-37.2" arch="x86_64" repository="agama-0" summary="Software Management">
+<description>This pattern provides a graphical application and a command line tool for keeping your system up to date.</description></solvable>
+<solvable type="pattern" name="x86_64_v3" edition="20230201-3.8" arch="x86_64" repository="agama-0" summary="Install x86-64-v3 optimized libraries">
+<description>This package triggers the installation of x86-64-v3 optimized
+glibc HWCAPS overlay libraries.</description></solvable>
+<solvable type="product" name="openSUSE" edition="20261218-0" arch="x86_64" repository="agama-0" summary="openSUSE Tumbleweed">
+<description>openSUSE Tumbleweed is the rolling distribution by the openSUSE.org project.</description></solvable>
+</to-install>
+</install-summary>
+<prompt id="0">
+<text>Backend:  classic_rpmtrans --dry-run
+Continue?</text>
+<option default="1" value="y" desc="Yes, accept the summary and proceed with installation/removal of packages."/>
+<option value="n" desc="No, cancel the operation."/>
+<option value="v" desc="Toggle display of package versions."/>
+<option value="a" desc="Toggle display of package architectures."/>
+<option value="r" desc="Toggle display of repositories from which the packages will be installed."/>
+<option value="m" desc="Toggle display of package vendor names."/>
+<option value="d" desc="Toggle between showing all details and as few details as possible."/>
+<option value="g" desc="View the summary in pager."/>
+</prompt>
+<progress id="fileconflict-check" name="Checking for file conflicts:"/>
+<progress id="fileconflict-check" name="Checking for file conflicts:" value="0"/>
+<progress id="fileconflict-check" name="Checking for file conflicts: (1 skipped)" value="0"/>
+<progress id="fileconflict-check" name="Checking for file conflicts: (1 skipped)" done="1"/>
+<fileconflict-summary><message type="warning">622 packages had to be excluded from file conflicts check because they are not yet downloaded.</message>
+<message type="info">    Note: Checking for file conflicts requires not installed packages to be downloaded in advance in
+    order to access their file lists. See option &apos;--download-in-advance / --dry-run --download-only&apos;
+    in the zypper manual page for details.</message>
+</fileconflict-summary></stream>
