@@ -1,4 +1,4 @@
-// The anchor check (§14) against the Agama sources in agama/, when they are present.
+// The anchor check (§14) against the Agama sources in sources/agama/, when they are present.
 
 import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,10 +7,10 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error: plain JavaScript module without types
 import { ANCHORS, missingAnchors } from "../check-agama-anchors.mjs";
 
-const AGAMA = path.resolve(import.meta.dirname, "../../agama");
+const AGAMA = path.resolve(import.meta.dirname, "../../sources/agama");
 
 describe.runIf(existsSync(path.join(AGAMA, "web/src")))("Agama anchors", () => {
-  it("are all present in agama/", () => {
+  it("are all present in sources/agama/", () => {
     expect(missingAnchors(AGAMA)).toEqual([]);
   });
 

@@ -8,6 +8,7 @@ import path from "node:path";
 import { gzipSync } from "node:zlib";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { poCatalogPlugin } from "../../scripts/lib/i18n.mjs";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 const agama = `https://${process.env.AGAMA_HOST ?? "192.168.1.117"}`;
@@ -39,7 +40,7 @@ export default defineConfig(({ command }) => ({
   // Relative in the build, so the page works under /packages/ (and anywhere else); the dev
   // server serves it at /packages/ like Agama does, so that data/ resolves the same way.
   base: command === "build" ? "./" : "/packages/",
-  plugins: [react(), gzipAssets()],
+  plugins: [poCatalogPlugin() as Plugin, react(), gzipAssets()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 2000 },
   worker: { format: "es" },

@@ -38,6 +38,8 @@ export interface AgamaPattern {
 
 export interface AgamaSystem {
   software?: { patterns?: AgamaPattern[] };
+  /** The installer's own locale, which is Agama's UI language ("de_DE.UTF-8", §12a). */
+  l10n?: { locale?: string };
   products?: { id: string; name: string; [key: string]: unknown }[];
 }
 

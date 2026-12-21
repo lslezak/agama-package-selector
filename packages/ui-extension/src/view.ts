@@ -1,6 +1,6 @@
 // What the card says (§8.9, "Content"): a pure function of the collected state.
 
-import { _, format, n_ } from "./i18n.ts";
+import { _, format, n_, number } from "./i18n.ts";
 
 /** Names shown in the description; the rest is "…". */
 export const SHOWN_NAMES = 5;
@@ -39,14 +39,14 @@ export function cardView(s: CardState): CardView {
     value = _("No additional packages");
     lines.push({ text: _("Select individual packages") });
   } else {
-    value = format(n_("%s package selected", "%s packages selected", n), n);
+    value = format(n_("%s package selected", "%s packages selected", n), number(n));
     const names = s.selected.slice(0, SHOWN_NAMES).join(", ");
     lines.push({ text: n > SHOWN_NAMES ? `${names}, …` : names });
   }
   const warning = s.notFound > 0;
   if (warning) {
     lines.push({
-      text: format(n_("%s package not found", "%s packages not found", s.notFound), s.notFound),
+      text: format(n_("%s package not found", "%s packages not found", s.notFound), number(s.notFound)),
       bold: true,
     });
   }
@@ -56,10 +56,38 @@ export function cardView(s: CardState): CardView {
       const c = s.install.count;
       lines.push({
         text: s.install.exact
-          ? format(n_("%s package will be installed", "%s packages will be installed", c), c)
-          : format(n_("About %s package will be installed", "About %s packages will be installed", c), c),
+          ? format(n_("%s package will be installed", "%s packages will be installed", c), number(c))
+          : format(n_("About %s package will be installed", "About %s packages will be installed", c), number(c)),
       });
     }
   }
   return { value, lines, warning };
+}
+
+/** Names listed in the Software page section; the rest is "and n more". */
+export const SECTION_NAMES = 10;
+
+export interface SoftwareView {
+  /** "3 selected", next to the title; empty without a selection. */
+  count: string;
+  names: string[];
+  /** "and 5 more" */
+  more: string;
+  /** "1 package not found" */
+  notFound: string;
+}
+
+/** The "Individual packages" section on the Software page (§8.9 item 10). */
+export function softwareView(s: CardState): SoftwareView {
+  const selected = s.selected ?? [];
+  const n = selected.length;
+  const rest = n - SECTION_NAMES;
+  return {
+    count: n ? format(n_("%s selected", "%s selected", n), number(n)) : "",
+    names: selected.slice(0, SECTION_NAMES),
+    more: rest > 0 ? format(n_("and %s more", "and %s more", rest), number(rest)) : "",
+    notFound: s.notFound
+      ? format(n_("%s package not found", "%s packages not found", s.notFound), number(s.notFound))
+      : "",
+  };
 }

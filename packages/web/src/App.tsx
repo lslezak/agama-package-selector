@@ -8,14 +8,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { checkAuth, UnauthorizedError, UnsupportedApiError } from "./api/agama.ts";
 import { AppHeader } from "./components/AppHeader.tsx";
 import { LoginView } from "./components/LoginView.tsx";
 import { PackagesPage } from "./components/PackagesPage.tsx";
 import { ErrorView, InstallationNotice, Loading, UnsupportedAgama } from "./components/StateViews.tsx";
 import { agamaKeys, useAgama } from "./hooks/useAgama.ts";
-import { _ } from "./i18n.ts";
+import { _, setLocale } from "./i18n.ts";
 
 const AUTH_KEY = agamaKeys.auth;
 
@@ -39,8 +39,26 @@ export function createQueryClient(): QueryClient {
   return client;
 }
 
+/**
+ * Agama's UI language (§12a): loads its catalog and returns a key that changes with the shown
+ * language, or undefined until the first one is applied. English when Agama reports none.
+ */
+function useUiLanguage(locale: string | undefined, settled: boolean): string | undefined {
+  const [key, setKey] = useState<string>();
+  useEffect(() => {
+    if (locale === undefined && !settled) return;
+    let current = true;
+    void setLocale(locale ?? "en_US").then((k) => current && setKey(k));
+    return () => {
+      current = false;
+    };
+  }, [locale, settled]);
+  return key;
+}
+
 function Installer() {
   const agama = useAgama();
+  const language = useUiLanguage(agama.system.data?.l10n?.locale, agama.system.isSuccess || agama.system.isError);
   const products = agama.system.data?.products;
   const productId = agama.config.data?.product?.id;
   const productName = products?.find((p) => p.id === productId)?.name ?? productId;
@@ -51,13 +69,15 @@ function Installer() {
     body = <UnsupportedAgama message={agama.status.error.message} />;
   else if (agama.status.error)
     body = <ErrorView error={agama.status.error} onRetry={() => void agama.status.refetch()} />;
-  else if (!stage) body = <Loading />;
+  else if (!stage || !language) body = <Loading />;
   // Unmounting the packages page terminates the worker and drops the model (§8.7).
   else if (stage !== "configuring") body = <InstallationNotice />;
   else body = <PackagesPage agama={agama} />;
 
+  // A new language remounts the page with the new texts; the draft and the view state survive in
+  // the session storage and the location hash.
   return (
-    <div className="aps-app">
+    <div className="aps-app" key={language}>
       <AppHeader product={productName} connection={agama.connection} />
       {body}
     </div>

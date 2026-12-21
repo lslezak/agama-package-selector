@@ -48,6 +48,7 @@ const page = execFileSync(
     "-C",
     path.join(root, "packages/ui-extension/dist"),
     "ui-extension.js",
+    "ui-extension",
   ],
   {
     cwd: root,

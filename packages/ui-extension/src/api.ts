@@ -47,6 +47,13 @@ export async function selectedPackages(): Promise<string[] | undefined> {
   return Array.isArray(p) ? p.filter((x): x is string => typeof x === "string") : [];
 }
 
+/** The installer's locale, which is Agama's UI language ("de_DE.UTF-8", §12a). */
+export async function uiLocale(): Promise<string | undefined> {
+  const r = await getJson<{ l10n?: { locale?: unknown } }>("/api/system");
+  const locale = r?.body?.l10n?.locale;
+  return typeof locale === "string" ? locale : undefined;
+}
+
 /** Number of names Agama cannot find (§2.10: issues of class selectResolvable). */
 export async function notFoundCount(): Promise<number | undefined> {
   const r = await getJson<Issue[]>("/api/issues");

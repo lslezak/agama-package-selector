@@ -1,8 +1,4 @@
-agama/
-libzypp/
-libsolv/
-zypper/
-repodata/
+sources/
 **/dist/
 **/e2e-dist/
 package-lock.json

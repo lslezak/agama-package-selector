@@ -4,7 +4,7 @@
 //
 //   node bench/reindex.mjs [--root <zypp root> | --fixture <repodata dir>] [--runs N] [-- extra daemon args]
 //
-// Without --root, a fake root is built from a repodata directory (default: the repodata/ fixture)
+// Without --root, a fake root is built from a repodata directory (default: the sources/repodata/ fixture)
 // in a temporary directory. CI passes the current Tumbleweed metadata with --fixture.
 
 import { spawn } from "node:child_process";
@@ -24,7 +24,7 @@ const opt = (name, def) => {
   return i >= 0 ? own[i + 1] : def;
 };
 
-const fixture = path.resolve(opt("--fixture", path.resolve(here, "../../../repodata")));
+const fixture = path.resolve(opt("--fixture", path.resolve(here, "../../../sources/repodata")));
 const work = mkdtempSync(path.join(tmpdir(), "aps-bench-"));
 let root = opt("--root");
 if (!root) {

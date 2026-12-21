@@ -6,10 +6,11 @@ Agama's software selection. It also shows which packages the installation will c
 
 It runs inside the installer: a small daemon indexes the repositories into static files in
 `/run`, and Agama's own web server serves the page at `https://<installer>/packages/`. A
-**Packages** card on the installer's overview page shows the selection and links to the page.
+**Packages** card on the installer's overview page and an **Individual packages** section on its
+Software page show the selection and link to the page. Both follow the installer's language.
 The package selection is stored in Agama's normal config (`software.packages`). Agama's
 programs are not modified: the daemon only adds one script tag to Agama's `index.html`, which
-loads the card.
+loads the card and the section.
 
 Supported: openSUSE Tumbleweed; Leap 16.1 and SLE 16.1 or newer on a best-effort basis. The
 installer image must include Node.js 24 or newer (Tumbleweed and 16.1 images do).
@@ -74,6 +75,16 @@ npm run release                        # release files in dist/release/
 
 The design, the data formats and the measurements are described in
 [SPECIFICATION.md](SPECIFICATION.md).
+
+## Translations
+
+The texts are translated with gettext. `po/agama-package-selector.pot` is the template;
+translations go to `po/<language>.po` (`de.po`, `pt_BR.po`, `zh_CN.po`, …, named like Agama's
+locales without the region where it is not needed). Start a new language with
+`msginit -l <language> -i po/agama-package-selector.pot -o po/<language>.po`. After changing
+texts in the code, `npm run i18n` updates the template and merges it into the existing `.po`
+files (with `msgmerge`, when installed); the tests fail while the template is out of date. Fuzzy
+and untranslated messages are shown in English.
 
 ## Releasing a new version
 

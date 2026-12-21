@@ -85,6 +85,10 @@ const lib = path.join(staging, "usr/lib/agama-package-selector");
 cpSync(path.join(root, "packages/web/dist"), page, { recursive: true });
 // The summary-page card (§8.9), loaded by the tag the daemon adds to Agama's index.html (§6.6).
 cpSync(path.join(root, "packages/ui-extension/dist/ui-extension.js"), path.join(page, "ui-extension.js"));
+// Its translations (§12a), imported on demand from /packages/ui-extension/.
+cpSync(path.join(root, "packages/ui-extension/dist/ui-extension"), path.join(page, "ui-extension"), {
+  recursive: true,
+});
 rmSync(path.join(page, "data"), { recursive: true, force: true });
 symlinkSync("/run/agama-package-selector/data", path.join(page, "data"));
 mkdirSync(lib, { recursive: true });

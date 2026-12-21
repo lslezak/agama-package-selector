@@ -5,7 +5,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/", "**/e2e-dist/", "agama/", "libzypp/", "libsolv/", "zypper/", "repodata/", "spikes/"] },
+  { ignores: ["**/dist/", "**/e2e-dist/", "sources/", "spikes/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -15,7 +15,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["packages/web/**/*.{ts,tsx}"],
+    files: ["packages/web/**/*.{ts,tsx}", "packages/ui-extension/**/*.tsx"],
     plugins: { "react-hooks": reactHooks },
     rules: {
       "react-hooks/rules-of-hooks": "error",

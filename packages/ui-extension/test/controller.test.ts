@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonStatus, InstallEstimate } from "@aps/shared";
 import { CARD_ID } from "../src/card.ts";
 import { Controller, POLL_FAST_MS, REFRESH_DEBOUNCE_MS, type Guard } from "../src/controller.ts";
+import { setCatalogs, setLocale } from "../src/i18n.ts";
 import { MAX_BACKOFF_MS, MIN_BACKOFF_MS } from "../src/ws.ts";
-import { showOverview } from "./fixture.ts";
+import { SECTION_ID } from "../src/software.tsx";
+import { showOverview, showSoftwarePage } from "./fixture.ts";
 
 class FakeSocket {
   static all: FakeSocket[] = [];
@@ -40,6 +42,7 @@ class FakeSocket {
 class Server {
   loggedIn = true;
   stage = "configuring";
+  locale = "en_US.UTF-8";
   packages: string[] = [];
   issues: { scope: string; class: string }[] = [];
   status: Partial<DaemonStatus> | undefined = { state: "ready" };
@@ -56,6 +59,7 @@ class Server {
     if (url === "/api/auth") return this.loggedIn ? new Response("", { status: 200 }) : json({}, 401);
     if (!this.loggedIn) return json({}, 401);
     if (url === "/api/status") return json({ stage: this.stage, tasks: [], progresses: [] });
+    if (url === "/api/system") return json({ l10n: { locale: this.locale }, software: {} });
     if (url === "/api/config") return json({ software: { packages: this.packages } });
     if (url === "/api/issues") return json(this.issues);
     if (url === "/packages/data/status.json") return this.status ? json(this.status) : json({}, 404);
@@ -111,6 +115,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setCatalogs(undefined);
+  void setLocale("en_US");
   observer.disconnect();
   controller.disable();
   vi.unstubAllGlobals();
@@ -283,5 +289,58 @@ describe("Controller", () => {
     await settle();
     expect(texts()).toEqual(["1 package selected", "mc"]);
     expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it("follows Agama's UI language", async () => {
+    setCatalogs({
+      de: {
+        language: "de",
+        plural: (n) => +(n != 1),
+        messages: {
+          Packages: ["Pakete"],
+          "%s package selected": ["%s Paket ausgewählt", "%s Pakete ausgewählt"],
+          "%s package will be installed": ["%s Paket wird installiert", "%s Pakete werden installiert"],
+        },
+      },
+    });
+    server.locale = "de_DE.UTF-8";
+    server.packages = ["htop", "vim"];
+    server.status = { state: "ready", estimateId: "e1", estimateState: "ok" };
+    server.estimates.set("e1", { source: "agama-testcase", result: "ok", packages: new Array(1234).fill({}) });
+    start();
+    showOverview();
+    await settle();
+    expect(card()!.querySelector("h3")!.textContent!.trim()).toBe("Pakete");
+    expect(texts()).toEqual(["2 Pakete ausgewählt", "htop, vim", "1.234 Pakete werden installiert"]);
+    expect(server.count("/api/system")).toBe(1);
+
+    // The user switches Agama to English.
+    server.locale = "en_US.UTF-8";
+    FakeSocket.open[0]!.send({ type: "SystemChanged", scope: "l10n" });
+    await settle();
+    expect(card()!.querySelector("h3")!.textContent!.trim()).toBe("Packages");
+    expect(texts()).toEqual(["2 packages selected", "htop, vim", "1,234 packages will be installed"]);
+    // Other system changes do not fetch the large /api/system again.
+    FakeSocket.open[0]!.send({ type: "SystemChanged", scope: "software" });
+    await settle(1000);
+    expect(server.count("/api/system")).toBe(2);
+  });
+
+  it("shows the selection on the Software page and follows changes", async () => {
+    server.packages = ["htop"];
+    start();
+    showSoftwarePage();
+    await settle();
+    const items = () => [...document.querySelectorAll(`#${SECTION_ID} li`)].map((l) => l.textContent);
+    expect(items()).toEqual(["htop"]);
+    expect(FakeSocket.open).toHaveLength(1);
+    server.packages = ["htop", "vim"];
+    FakeSocket.open[0]!.send({ type: "ConfigChanged", scope: "software" });
+    await settle(REFRESH_DEBOUNCE_MS);
+    expect(items()).toEqual(["htop", "vim"]);
+    // From the Software page to the overview: the card shows the same selection.
+    showOverview();
+    await settle();
+    expect(texts().slice(0, 2)).toEqual(["2 packages selected", "htop, vim"]);
   });
 });

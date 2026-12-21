@@ -1,8 +1,8 @@
-// Number and size formatting for the page.
+// Number and size formatting for the page, in the UI language (§12a).
 
-const numberFormat = new Intl.NumberFormat("en-US");
+import { number } from "./i18n.ts";
 
-export const formatNumber = (n: number): string => numberFormat.format(n);
+export const formatNumber = (n: number): string => number(n);
 
 const UNITS = ["B", "KiB", "MiB", "GiB", "TiB"];
 
@@ -15,7 +15,7 @@ export function formatSize(bytes: number): string {
     u++;
   }
   const digits = u === 0 || v >= 100 ? 0 : 1;
-  return `${v.toFixed(digits).replace(/\.0$/, "")} ${UNITS[u]}`;
+  return `${number(v, { maximumFractionDigits: digits })} ${UNITS[u]}`;
 }
 
 export function formatDate(unixSeconds: number): string {

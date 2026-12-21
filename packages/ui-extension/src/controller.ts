@@ -4,7 +4,9 @@
 
 import * as api from "./api.ts";
 import { ensureCard, renderCard, CARD_ID } from "./card.ts";
-import { cardView, type CardState } from "./view.ts";
+import { ensureSoftwareSection, renderSoftwareSection, SECTION_ID } from "./software.tsx";
+import { setLocale } from "./i18n.ts";
+import { cardView, softwareView, type CardState } from "./view.ts";
 import { Events, type AgamaEvent } from "./ws.ts";
 
 /** Events are coalesced: Agama sends several per change (§2.3). */
@@ -48,7 +50,8 @@ export class Controller {
     this.guard = guard;
     this.events = new Events({
       onEvent: guard((e: AgamaEvent) => this.onEvent(e)),
-      onReconnect: guard(() => this.scheduleRefresh(0)),
+      // Events may have been missed meanwhile, a language change among them.
+      onReconnect: guard(() => this.reloadLanguage()),
       onLoggedOut: guard(() => this.deactivate()),
     });
     doc.addEventListener(
@@ -60,12 +63,19 @@ export class Controller {
   /** Called for every DOM mutation batch, so it has to be cheap. */
   onMutation(): void {
     if (this.disabled) return;
-    const r = ensureCard(this.doc);
-    if (!r?.inserted) return;
-    renderCard(r.card, cardView(this.state));
-    // The overview was (re-)entered: start, or bring the card up to date.
+    const card = ensureCard(this.doc);
+    if (card?.inserted) renderCard(card.card, cardView(this.state));
+    const section = ensureSoftwareSection(this.doc);
+    if (section?.inserted) renderSoftwareSection(section.section, softwareView(this.state));
+    if (!card?.inserted && !section?.inserted) return;
+    // The overview or the Software page was (re-)entered: start, or bring it up to date.
     if (!this.active) this.guard(() => this.start())();
     else this.scheduleRefresh(0);
+  }
+
+  /** The card or the Software page section is shown. */
+  private shown(): boolean {
+    return !!(this.doc.getElementById(CARD_ID) ?? this.doc.getElementById(SECTION_ID));
   }
 
   disable(): void {
@@ -83,13 +93,14 @@ export class Controller {
       if (ok === undefined) {
         // Agama is not reachable right now: try again while the card is shown.
         setTimeout(
-          this.guard(() => this.doc.getElementById(CARD_ID) && !this.active && this.start()),
+          this.guard(() => this.shown() && !this.active && this.start()),
           START_RETRY_MS,
         );
         return;
       }
       if (!ok) return;
       this.active = true;
+      await this.loadLanguage();
       await this.refresh();
       if (!this.inert && this.visible()) this.events.open();
     } finally {
@@ -118,12 +129,25 @@ export class Controller {
       this.pollTimer = undefined;
     } else {
       this.events.open();
-      this.scheduleRefresh(0);
+      this.guard(() => this.reloadLanguage())();
     }
+  }
+
+  /** Agama's UI language (§12a); /api/system is large, so only at the start and on changes. */
+  private async loadLanguage(): Promise<void> {
+    const locale = await api.uiLocale();
+    if (locale !== undefined) await setLocale(locale);
+  }
+
+  private async reloadLanguage(): Promise<void> {
+    await this.loadLanguage();
+    this.render();
+    this.scheduleRefresh(0);
   }
 
   private onEvent(e: AgamaEvent): void {
     if (e.type === "StageChanged") this.scheduleRefresh(0);
+    else if (e.type === "SystemChanged" && e.scope === "l10n") this.guard(() => this.reloadLanguage())();
     else if (e.scope === "software" && e.type && SOFTWARE_EVENTS.has(e.type)) {
       // The daemon publishes a new installation set shortly after the proposal (§6.4).
       this.fastUntil = Date.now() + FAST_POLL_WINDOW_MS;
@@ -228,5 +252,7 @@ export class Controller {
   private render(): void {
     const card = this.doc.getElementById(CARD_ID);
     if (card) renderCard(card, cardView(this.state));
+    const section = this.doc.getElementById(SECTION_ID);
+    if (section) renderSoftwareSection(section, softwareView(this.state));
   }
 }

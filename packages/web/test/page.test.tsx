@@ -5,6 +5,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fnv1a32, shardName, type DaemonStatus, type InstallEstimate, type PackageDetail } from "@aps/shared";
 import { App, createQueryClient } from "../src/App.tsx";
+import { setCatalogLoaders, setLocale } from "../src/i18n.ts";
+import { compileCatalog } from "../../../scripts/lib/i18n.mjs";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { makeGeneration, type Pkg } from "./fixtures.ts";
 
 const N = 5000;
@@ -35,6 +39,8 @@ interface Server {
   patchStatus: number;
   /** Installation sets by id (§5.7). */
   estimates: Record<string, InstallEstimate>;
+  /** The installer's locale, Agama's UI language (§12a). */
+  locale: string;
 }
 
 let server: Server;
@@ -111,7 +117,11 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
         return json({ software: { usedSpace: 2_726_297, patterns: {} } }, 200, v);
       case "system":
         return json(
-          { products: [{ id: "Tumbleweed", name: "openSUSE Tumbleweed" }], software: { patterns: [] } },
+          {
+            products: [{ id: "Tumbleweed", name: "openSUSE Tumbleweed" }],
+            software: { patterns: [] },
+            l10n: { locale: server.locale },
+          },
           200,
           v,
         );
@@ -167,6 +177,7 @@ beforeEach(() => {
     patches: [],
     patchStatus: 200,
     estimates: {},
+    locale: "en_US.UTF-8",
   };
   sessionStorage.clear();
   FakeWebSocket.instances = [];
@@ -202,8 +213,10 @@ beforeEach(() => {
   history.replaceState(null, "", "/");
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  setCatalogLoaders({});
+  await setLocale("en_US.UTF-8");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -557,5 +570,55 @@ describe("installation set (§8.5, M4)", () => {
     await screen.findByRole("button", { name: /Will be installed: 3 packages/ }, { timeout: 2000 });
     // The fast follow-up polling (250 ms) finds it well within the 1 s budget.
     expect(Date.now() - t0).toBeLessThan(900);
+  });
+});
+
+describe("translations (§12a)", () => {
+  const de = compileCatalog(
+    readFileSync(path.resolve(import.meta.dirname, "../../../scripts/test/fixtures/de.po"), "utf8"),
+    "de",
+  );
+
+  it("follows Agama's UI language and keeps the draft when it changes", async () => {
+    setCatalogLoaders({ de });
+    server.locale = "de_DE.UTF-8";
+    renderApp();
+    await waitForTable();
+    expect(screen.getByText("Paketauswahl")).toBeTruthy();
+    expect(screen.getByText("Zurück zum Installer")).toBeTruthy();
+    expect(screen.getByText(/4\.999 von 5\.000 Paketen/)).toBeTruthy();
+    // Not translated in the catalog: English.
+    expect(screen.getByLabelText("Search packages")).toBeTruthy();
+    expect(document.documentElement.lang).toBe("de-DE");
+
+    fireEvent.click(screen.getByLabelText("Select htop"));
+    server.locale = "en_US.UTF-8";
+    act(() => FakeWebSocket.instances.at(-1)!.emit({ type: "SystemChanged", scope: "l10n" }));
+    await screen.findByText("Package selection");
+    await waitForTable();
+    expect(screen.getByText(/4,999 of 5,000 packages/)).toBeTruthy();
+    expect(document.documentElement.lang).toBe("en-US");
+    // The page was remounted; the pending change is still there.
+    await screen.findByText("1 pending change");
+  });
+
+  it("stays English without a catalog for the language", async () => {
+    setCatalogLoaders({ de });
+    server.locale = "ja_JP.UTF-8";
+    renderApp();
+    await waitForTable();
+    expect(screen.getByText("Package selection")).toBeTruthy();
+    expect(screen.getByText(/4,999 of 5,000 packages/)).toBeTruthy();
+  });
+
+  it("does not remount for other system changes", async () => {
+    setCatalogLoaders({ de });
+    server.locale = "de_DE.UTF-8";
+    renderApp();
+    await waitForTable();
+    const table = screen.getByRole("grid");
+    act(() => FakeWebSocket.instances.at(-1)!.emit({ type: "SystemChanged", scope: "l10n" }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.getByRole("grid")).toBe(table);
   });
 });

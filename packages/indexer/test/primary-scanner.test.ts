@@ -14,7 +14,7 @@ import {
 } from "../src/primary-scanner.ts";
 import { packageXml, primaryXml, tempDir, type FakePackage } from "./helpers.ts";
 
-const FIXTURE = path.resolve(import.meta.dirname, "../../../repodata");
+const FIXTURE = path.resolve(import.meta.dirname, "../../../sources/repodata");
 const fixtureFile = (suffix: string) => {
   // The fixture is not in git (§14); the tests that need it are skipped without it.
   const f = existsSync(FIXTURE) ? readdirSync(FIXTURE).find((n) => n.endsWith(suffix)) : undefined;

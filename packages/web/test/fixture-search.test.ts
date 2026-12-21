@@ -13,7 +13,7 @@ import { buildRowModel, type RowModel } from "../src/model/rows.ts";
 import { buildSearchData } from "../src/search/data.ts";
 import { DEFAULT_HIDE, SearchEngine, type SearchQuery } from "../src/search/engine.ts";
 
-const FIXTURE = path.resolve(import.meta.dirname, "../../../repodata");
+const FIXTURE = path.resolve(import.meta.dirname, "../../../sources/repodata");
 // The fixture is not in git (§14): without it, this file is skipped.
 const HAS_FIXTURE = existsSync(FIXTURE);
 let dir: string;

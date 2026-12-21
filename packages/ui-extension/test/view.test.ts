@@ -1,7 +1,7 @@
 // The card's texts and plurals (§8.9, "Content"; §14).
 
 import { describe, expect, it } from "vitest";
-import { format, n_ } from "../src/i18n.ts";
+import { format, n_, number } from "../src/i18n.ts";
 import { cardView } from "../src/view.ts";
 
 const texts = (s: Parameters<typeof cardView>[0]) => {
@@ -14,7 +14,7 @@ describe("i18n", () => {
     expect(n_("one", "other", 1)).toBe("one");
     expect(n_("one", "other", 0)).toBe("other");
     expect(n_("one", "other", 2)).toBe("other");
-    expect(format("%s of %s", 1234, "x")).toBe("1,234 of x");
+    expect(format("%s of %s", number(1234), "x")).toBe("1,234 of x");
   });
 });
 

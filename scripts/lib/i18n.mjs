@@ -1,0 +1,274 @@
+// Translations (SPECIFICATION.md §12a): message extraction from the TypeScript sources into a
+// gettext template, PO parsing, and compiling PO files into the catalogs the page and the card
+// load.
+//
+// Marked strings: _("text"), n_("singular", "plural", n), and N_("text") for a string that is
+// translated later with _() (a constant defined at module level, before a catalog is loaded).
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import ts from "typescript";
+
+export const DOMAIN = "agama-package-selector";
+const MARKERS = new Set(["_", "n_", "N_"]);
+
+/** printf-style placeholders the format() helpers understand: %s, %d, %1$s, %%. */
+const C_FORMAT = /%(\d+\$)?[sd]/;
+
+/**
+ * Finds the marked strings in TypeScript sources.
+ * @param {string[]} files absolute paths
+ * @param {string} root paths in references are relative to it
+ * @returns {{ messages: Map<string, {msgid: string, plural?: string, refs: string[], comments: string[]}>,
+ *   moduleLevel: string[], problems: string[] }}
+ */
+export function extractMessages(files, root) {
+  const messages = new Map();
+  const moduleLevel = [];
+  const problems = [];
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+    const rel = path.relative(root, file).split(path.sep).join("/");
+    const visit = (node) => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && MARKERS.has(node.expression.text)) {
+        const name = node.expression.text;
+        const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+        const where = `${rel}:${line}`;
+        const literal = (a) =>
+          a && (ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a)) ? a.text : undefined;
+        const arity = { _: 1, N_: 1, n_: 3 }[name];
+        if (node.arguments.length !== arity) problems.push(`${where}: ${name}() takes ${arity} argument(s)`);
+        const msgid = literal(node.arguments[0]);
+        const plural = name === "n_" ? literal(node.arguments[1]) : undefined;
+        if (msgid === undefined || (name === "n_" && plural === undefined)) {
+          // _(variable) translates a string marked with N_() elsewhere.
+          if (name !== "_" || node.arguments.length !== 1) problems.push(`${where}: ${name}() needs string literals`);
+        } else {
+          if (msgid === "") problems.push(`${where}: empty message`);
+          if (name !== "N_" && !insideFunction(node)) moduleLevel.push(`${where}: ${name}(${JSON.stringify(msgid)})`);
+          const m = messages.get(msgid);
+          if (m && (m.plural ?? null) !== (plural ?? null))
+            problems.push(`${where}: "${msgid}" is used both with and without a plural form`);
+          const entry = m ?? { msgid, plural, refs: [], comments: [] };
+          // File names only: line numbers would change the template with every edit.
+          if (!entry.refs.includes(rel)) entry.refs.push(rel);
+          const comment = translatorComment(source, node);
+          if (comment && !entry.comments.includes(comment)) entry.comments.push(comment);
+          messages.set(msgid, entry);
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  return { messages, moduleLevel, problems };
+}
+
+function insideFunction(node) {
+  for (let n = node.parent; n; n = n.parent) {
+    if (ts.isFunctionLike(n) || ts.isClassStaticBlockDeclaration(n)) return true;
+    // A class field initializer runs per instance, not at module load.
+    if (ts.isPropertyDeclaration(n) && !n.modifiers?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword)) return true;
+  }
+  return false;
+}
+
+/** A "// TRANSLATORS: …" comment on the lines before the call's statement. */
+function translatorComment(source, node) {
+  let stmt = node;
+  while (stmt.parent && !ts.isSourceFile(stmt.parent) && !ts.isBlock(stmt.parent) && !ts.isJsxElement(stmt.parent)) {
+    const ranges = ts.getLeadingCommentRanges(source.text, stmt.getFullStart());
+    if (ranges?.length) break;
+    stmt = stmt.parent;
+  }
+  for (const n of [node, stmt]) {
+    const ranges = ts.getLeadingCommentRanges(source.text, n.getFullStart()) ?? [];
+    for (const r of ranges) {
+      const c = source.text
+        .slice(r.pos, r.end)
+        .replace(/^\/\/\s?|^\/\*+\s?|\s*\*+\/$/g, "")
+        .trim();
+      if (c.startsWith("TRANSLATORS:")) return c;
+    }
+  }
+  return undefined;
+}
+
+const poString = (s) =>
+  `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\t/g, "\\t")}"`;
+
+/** The gettext template, sorted by msgid so that it only changes when the messages do. */
+export function potText(messages) {
+  const out = [
+    "# Translations of the Agama package selector.",
+    "# This file is generated by `npm run i18n`; do not edit it.",
+    "#",
+    'msgid ""',
+    'msgstr ""',
+    '"Project-Id-Version: agama-package-selector\\n"',
+    '"MIME-Version: 1.0\\n"',
+    '"Content-Type: text/plain; charset=UTF-8\\n"',
+    '"Content-Transfer-Encoding: 8bit\\n"',
+    "",
+  ];
+  const sorted = [...messages.values()].sort((a, b) => (a.msgid < b.msgid ? -1 : a.msgid > b.msgid ? 1 : 0));
+  for (const m of sorted) {
+    for (const c of m.comments) out.push(`#. ${c}`);
+    out.push(`#: ${m.refs.join(" ")}`);
+    if (C_FORMAT.test(m.msgid) || (m.plural && C_FORMAT.test(m.plural))) out.push("#, c-format");
+    out.push(`msgid ${poString(m.msgid)}`);
+    if (m.plural !== undefined) {
+      out.push(`msgid_plural ${poString(m.plural)}`, 'msgstr[0] ""', 'msgstr[1] ""');
+    } else out.push('msgstr ""');
+    out.push("");
+  }
+  return out.join("\n");
+}
+
+/**
+ * Parses a PO file. Fuzzy and obsolete entries are skipped, so are untranslated ones.
+ * @returns {{ headers: Record<string, string>, entries: Map<string, {plural?: string, msgstr: string[]}> }}
+ */
+export function parsePo(text) {
+  const entries = new Map();
+  let headers = {};
+  let cur;
+  let field;
+  const flush = () => {
+    // Comments without an entry, and obsolete (#~) entries, are not read.
+    if (!cur || !cur.hasMsgid || cur.obsolete) {
+      cur = undefined;
+      field = undefined;
+      return;
+    }
+    if (cur.msgid === "" && cur.plural === undefined) headers = parseHeaders(cur.msgstr[0] ?? "");
+    else if (!cur.fuzzy && !cur.obsolete && cur.msgstr.some((s) => s !== ""))
+      entries.set(cur.msgid, { plural: cur.plural, msgstr: cur.msgstr });
+    cur = undefined;
+    field = undefined;
+  };
+  const start = () => {
+    if (!cur || field === "msgstr") {
+      flush();
+      cur = { msgid: "", msgstr: [], fuzzy: false, obsolete: false };
+    }
+  };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === "") {
+      flush();
+      continue;
+    }
+    if (line.startsWith("#~")) {
+      start();
+      cur.obsolete = true;
+      continue;
+    }
+    if (line.startsWith("#,")) {
+      start();
+      if (/\bfuzzy\b/.test(line)) cur.fuzzy = true;
+      continue;
+    }
+    if (line.startsWith("#")) {
+      start();
+      continue;
+    }
+    let m;
+    if ((m = /^msgctxt\s+(".*")$/.exec(line))) {
+      start();
+      cur.context = unquote(m[1]);
+      field = "msgctxt";
+    } else if ((m = /^msgid\s+(".*")$/.exec(line))) {
+      start();
+      cur.msgid = unquote(m[1]);
+      cur.hasMsgid = true;
+      field = "msgid";
+    } else if ((m = /^msgid_plural\s+(".*")$/.exec(line))) {
+      cur.plural = unquote(m[1]);
+      field = "msgid_plural";
+    } else if ((m = /^msgstr(?:\[(\d+)\])?\s+(".*")$/.exec(line))) {
+      const i = Number(m[1] ?? 0);
+      cur.msgstr[i] = unquote(m[2]);
+      field = "msgstr";
+      cur.index = i;
+    } else if (line.startsWith('"') && cur) {
+      const s = unquote(line);
+      if (field === "msgid") cur.msgid += s;
+      else if (field === "msgid_plural") cur.plural += s;
+      else if (field === "msgstr") cur.msgstr[cur.index] += s;
+    } else throw new Error(`cannot parse PO line: ${raw}`);
+  }
+  flush();
+  return { headers, entries };
+}
+
+function unquote(s) {
+  if (!/^".*"$/.test(s)) throw new Error(`not a PO string: ${s}`);
+  return s.slice(1, -1).replace(/\\(.)/g, (_m, c) => ({ n: "\n", t: "\t", r: "\r" })[c] ?? c);
+}
+
+function parseHeaders(text) {
+  const h = {};
+  for (const line of text.split("\n")) {
+    const i = line.indexOf(":");
+    if (i > 0) h[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+  }
+  return h;
+}
+
+/**
+ * The plural expression of a Plural-Forms header as JavaScript source: `(n) => <index>`. Only the
+ * C operators gettext allows are accepted, so the expression is safe to put into code.
+ */
+export function pluralFunction(header) {
+  const m = /nplurals\s*=\s*(\d+)\s*;\s*plural\s*=\s*([^;]+);?/.exec(header ?? "");
+  if (!m) return { nplurals: 2, source: "(n) => (n != 1 ? 1 : 0)" };
+  const expr = m[2].trim();
+  if (!/^[n\d\s()?:!=<>&|%+-]+$/.test(expr)) throw new Error(`unsupported plural expression: ${expr}`);
+  const source = `(n) => +(${expr})`;
+  // Check it compiles and gives valid indexes.
+  const fn = new Function(`return ${source}`)();
+  const nplurals = Number(m[1]);
+  for (let n = 0; n < 1000; n++) {
+    const i = fn(n);
+    if (!(i >= 0 && i < nplurals)) throw new Error(`plural expression ${expr} gives ${i} for ${n}`);
+  }
+  return { nplurals, source };
+}
+
+/**
+ * A catalog as JavaScript source: `{ language, plural: (n) => index, messages: { msgid: [msgstr…] } }`.
+ * @param {string} poText
+ * @param {string} language the catalog name ("de", "pt_BR")
+ * @param {Set<string>} [only] keep only these msgids (the card bundles its own strings only)
+ */
+export function catalogSource(poText, language, only) {
+  const { headers, entries } = parsePo(poText);
+  const { source } = pluralFunction(headers["plural-forms"]);
+  const messages = {};
+  for (const [msgid, e] of [...entries].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (only && !only.has(msgid)) continue;
+    messages[msgid] = e.msgstr;
+  }
+  return `{ language: ${JSON.stringify(language)}, plural: ${source}, messages: ${JSON.stringify(messages)} }`;
+}
+
+/** A catalog object from a PO file (tests and tools; the builds embed catalogSource()). */
+export function compileCatalog(poText, language, only) {
+  return new Function(`return ${catalogSource(poText, language, only)}`)();
+}
+
+/** Vite plugin: `import(".../po/de.po")` gives the compiled catalog (the page, §12a). */
+export function poCatalogPlugin() {
+  return {
+    name: "aps-po-catalogs",
+    enforce: "pre",
+    transform(code, id) {
+      const file = id.split("?")[0];
+      if (!file.endsWith(".po")) return undefined;
+      return { code: `export default ${catalogSource(code, path.basename(file, ".po"))};`, map: null };
+    },
+  };
+}

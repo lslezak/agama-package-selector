@@ -30,6 +30,8 @@ export function keysForEvent(e: AgamaEvent): (readonly string[])[] {
     case "ProposalChanged":
       return scope === "software" ? [agamaKeys.proposal, daemonStatusKey] : [];
     case "SystemChanged":
+      // l10n: the UI language changed (§12a).
+      if (scope === "l10n") return [agamaKeys.system];
       return scope === "software" || scope === "product" ? [agamaKeys.system, daemonStatusKey] : [];
     case "ProgressFinished":
       return scope === "software" ? [daemonStatusKey] : [];

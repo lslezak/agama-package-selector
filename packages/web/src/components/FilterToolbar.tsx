@@ -29,7 +29,8 @@ interface Option<T extends string> {
   description?: string | undefined;
 }
 
-export const STATUS_OPTIONS: Option<StatusFilter>[] = [
+// Functions, not constants: the texts are translated when they are rendered (§12a).
+const statusOptions = (): Option<StatusFilter>[] => [
   { value: "selected", label: _("Selected by me") },
   { value: "pending", label: _("Pending changes") },
   { value: "install", label: _("In the installation set") },
@@ -38,14 +39,14 @@ export const STATUS_OPTIONS: Option<StatusFilter>[] = [
   { value: "not-selected", label: _("Not selected by me") },
 ];
 
-export const HIDE_OPTIONS: Option<HideOption>[] = [
+const hideOptions = (): Option<HideOption>[] => [
   { value: "debug", label: _("Debug packages"), description: _("-debuginfo, -debugsource") },
   { value: "devel", label: _("Development packages"), description: _("-devel") },
   { value: "langdoc", label: _("Translations and documentation"), description: _("-lang, -doc") },
   { value: "multilib", label: _("Multilib packages"), description: _("-32bit, -64bit") },
 ];
 
-export const SORT_OPTIONS: Option<SortOrder>[] = [
+const sortOptions = (): Option<SortOrder>[] => [
   { value: "relevance", label: _("Best match") },
   { value: "name", label: _("Name") },
   { value: "size", label: _("Size") },
@@ -221,7 +222,7 @@ export function FilterToolbar({
           <ToolbarGroup variant="filter-group">
             <ToolbarFilter
               categoryName={_("Status")}
-              labels={view.status.map((s) => ({ key: s, node: labelOf(STATUS_OPTIONS, s) }))}
+              labels={view.status.map((s) => ({ key: s, node: labelOf(statusOptions(), s) }))}
               deleteLabel={(_c, l) =>
                 update({ status: view.status.filter((s) => s !== (typeof l === "string" ? l : l.key)) })
               }
@@ -229,7 +230,7 @@ export function FilterToolbar({
             >
               <MultiSelect
                 label={_("Status")}
-                options={STATUS_OPTIONS}
+                options={statusOptions()}
                 selected={view.status}
                 onChange={(status) => update({ status })}
               />
@@ -279,7 +280,7 @@ export function FilterToolbar({
             </ToolbarFilter>
             <ToolbarFilter
               categoryName={_("Hidden")}
-              labels={hideIsDefault ? [] : view.hide.map((h) => ({ key: h, node: labelOf(HIDE_OPTIONS, h) }))}
+              labels={hideIsDefault ? [] : view.hide.map((h) => ({ key: h, node: labelOf(hideOptions(), h) }))}
               deleteLabel={(_c, l) =>
                 update({ hide: view.hide.filter((h) => h !== (typeof l === "string" ? l : l.key)) })
               }
@@ -287,7 +288,7 @@ export function FilterToolbar({
             >
               <MultiSelect
                 label={_("Hide")}
-                options={HIDE_OPTIONS}
+                options={hideOptions()}
                 selected={view.hide}
                 onChange={(hide) => update({ hide })}
               />
@@ -297,7 +298,7 @@ export function FilterToolbar({
         <ToolbarItem>
           <SingleSelect
             label={_("Sort")}
-            options={SORT_OPTIONS}
+            options={sortOptions()}
             value={view.sort}
             onChange={(sort) => update({ sort: sort ?? "relevance" })}
           />

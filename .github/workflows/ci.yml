@@ -28,7 +28,7 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
-      # The repodata/ fixture is not in git: the tests that need it are skipped (§14).
+      # The sources/repodata/ fixture is not in git: the tests that need it are skipped (§14).
       - run: npm test
       - run: npm run build
 

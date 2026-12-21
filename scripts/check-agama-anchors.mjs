@@ -5,7 +5,8 @@
 //
 //   node scripts/check-agama-anchors.mjs <agama checkout>
 //
-// Keep it in step with ANCHORS in packages/ui-extension/src/card.ts and with §6.6.
+// Keep it in step with ANCHORS in packages/ui-extension/src/card.ts, SOFTWARE_ANCHORS in
+// packages/ui-extension/src/software.tsx, and §6.6.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -23,6 +24,16 @@ export const ANCHORS = [
   ["components/core/Summary.tsx", "<Skeleton", "the loading skeleton the card waits for"],
   ["components/core/Summary.tsx", "textColorStatusWarning", "the warning look of a card with issues"],
   ["index.html", "</head>", "where the daemon adds the script tag (§6.6)"],
+  // The Software page section (§8.9 item 10); keep in step with SOFTWARE_ANCHORS in
+  // packages/ui-extension/src/software.tsx.
+  ["components/software/SoftwarePage.tsx", "selectionPath={PATHS.patternsSelection}", "the Additional patterns link"],
+  ["components/software/SoftwarePage.tsx", "<Grid hasGutter>", "the grid of the Software page's sections"],
+  ["components/software/SoftwarePage.tsx", "<GridItem lg={6}>", "the grid items the section joins"],
+  [
+    "routes/paths.ts",
+    'patternsSelection: "/software/patterns/select"',
+    'the patterns link (href "#/software/patterns/select")',
+  ],
 ];
 
 /** Returns the anchors that are missing, as messages. */

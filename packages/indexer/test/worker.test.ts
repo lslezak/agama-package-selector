@@ -10,7 +10,7 @@ import { FakeRoot, pkgs, readGz, sleep, tempDir } from "./helpers.ts";
 
 // The worker is the bundle (built by global-setup), as on the live system.
 const BUNDLE = path.resolve(import.meta.dirname, "../dist/indexer.mjs");
-const FIXTURE = path.resolve(import.meta.dirname, "../../../repodata");
+const FIXTURE = path.resolve(import.meta.dirname, "../../../sources/repodata");
 
 async function setup() {
   const dir = await tempDir();
@@ -72,7 +72,7 @@ describe("reindexInChild", () => {
     ).rejects.toThrow(/could be indexed|no repository/i);
   });
 
-  // Needs a primary large enough to abort in the middle: the repodata/ fixture (not in git, §14).
+  // Needs a primary large enough to abort in the middle: the sources/repodata/ fixture (not in git, §14).
   it.runIf(existsSync(FIXTURE))("stops the worker on abort and leaves no partial generation", async () => {
     const { root, out } = await setup();
     await root.writeRepoFile("oss");

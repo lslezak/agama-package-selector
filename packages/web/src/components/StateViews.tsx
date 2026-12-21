@@ -53,15 +53,17 @@ function FullPage({
   );
 }
 
-const backLink = (
-  <Button component="a" href={INSTALLER_URL} variant="primary">
-    {_("Back to installer")}
-  </Button>
-);
+function BackLink() {
+  return (
+    <Button component="a" href={INSTALLER_URL} variant="primary">
+      {_("Back to installer")}
+    </Button>
+  );
+}
 
 export function UnsupportedAgama({ message }: { message: string }) {
   return (
-    <FullPage title={_("Unsupported Agama version")} icon={ExclamationCircleIcon} actions={backLink}>
+    <FullPage title={_("Unsupported Agama version")} icon={ExclamationCircleIcon} actions={<BackLink />}>
       {message}. {_("This page needs the Agama API version 2.")}
     </FullPage>
   );
@@ -72,7 +74,11 @@ export function InstallationNotice() {
   const [discarded] = useState(() => changeCount(loadDraft()));
   useEffect(() => saveDraft(EMPTY_DRAFT), []);
   return (
-    <FullPage title={_("Package selection is not available during installation")} icon={LockIcon} actions={backLink}>
+    <FullPage
+      title={_("Package selection is not available during installation")}
+      icon={LockIcon}
+      actions={<BackLink />}
+    >
       <p>{_("The installation has started, so the software selection cannot be changed anymore.")}</p>
       {discarded > 0 && (
         <p className="pf-v6-u-mt-sm">
@@ -92,7 +98,7 @@ export function InstallationNotice() {
 
 export function NoDaemon() {
   return (
-    <FullPage title={_("The package data service is not running")} icon={CubesIcon} actions={backLink}>
+    <FullPage title={_("The package data service is not running")} icon={CubesIcon} actions={<BackLink />}>
       <p>
         {_(
           "The package list is provided by the agama-package-selector service on the installer system. Check its state with:",
@@ -108,7 +114,7 @@ export function NoDaemon() {
 
 export function NoRepositories({ status }: { status: DaemonStatus }) {
   return (
-    <FullPage title={_("Select a product in the installer first")} icon={CubesIcon} actions={backLink}>
+    <FullPage title={_("Select a product in the installer first")} icon={CubesIcon} actions={<BackLink />}>
       {status.message ?? _("There are no repositories with package data yet.")}
     </FullPage>
   );
@@ -126,12 +132,13 @@ export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => 
   );
 }
 
-const STATE_TEXT: Record<string, string> = {
-  starting: _("The package data service is starting…"),
-  "waiting-for-repos": _("Waiting for the installer to load the repositories…"),
-  indexing: _("Reading the package lists of the repositories…"),
-  estimating: _("Computing the installation set…"),
-};
+const stateText = (state: string): string | undefined =>
+  ({
+    starting: _("The package data service is starting…"),
+    "waiting-for-repos": _("Waiting for the installer to load the repositories…"),
+    indexing: _("Reading the package lists of the repositories…"),
+    estimating: _("Computing the installation set…"),
+  })[state];
 
 /** Non-blocking banner about the daemon's state (§8.2, §8.8). */
 export function DataStatusBanner({ status, hasData }: { status: DaemonStatus; hasData: boolean }) {
@@ -143,7 +150,7 @@ export function DataStatusBanner({ status, hasData }: { status: DaemonStatus; ha
       </Alert>
     );
   }
-  const text = STATE_TEXT[status.state];
+  const text = stateText(status.state);
   if (!text || (status.state === "estimating" && hasData)) return null;
   return <Alert variant="info" isInline customIcon={<Spinner size="md" />} title={text} />;
 }

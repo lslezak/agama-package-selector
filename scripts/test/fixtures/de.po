@@ -1,0 +1,64 @@
+# Test fixture for the translation tests (§12a, §14): a few real messages of the page and the
+# card, plus the cases the PO parser must handle. Not a shipped translation.
+msgid ""
+msgstr ""
+"Project-Id-Version: agama-package-selector\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Back to installer"
+msgstr "Zurück zum Installer"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Package selection"
+msgstr "Paketauswahl"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s of %s packages"
+msgstr "%1$s von %2$s Paketen"
+
+#: packages/ui-extension/src/card.ts
+msgid "Packages"
+msgstr "Pakete"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package selected"
+msgid_plural "%s packages selected"
+msgstr[0] "%s Paket ausgewählt"
+msgstr[1] "%s Pakete ausgewählt"
+
+#: packages/ui-extension/src/view.ts
+msgid "No additional packages"
+msgstr "Keine zusätzlichen "
+"Pakete"
+
+#: packages/ui-extension/src/view.ts
+msgid "Select individual packages"
+msgstr "Einzelne Pakete auswählen"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package will be installed"
+msgid_plural "%s packages will be installed"
+msgstr[0] "%s Paket wird installiert"
+msgstr[1] "%s Pakete werden installiert"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, fuzzy
+msgid "Name"
+msgstr "Name (unsicher)"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Size"
+msgstr ""
+
+msgid "Quotes \"and\"\nnew lines"
+msgstr "Anführungszeichen „und“\nZeilen"
+
+#~ msgid "Old message"
+#~ msgstr "Alte Meldung"

@@ -4,12 +4,14 @@
 // branding. It is a foreign sibling inside a React-managed grid: the extension only ever changes
 // its own node, never one owned by React.
 
+import { _, N_ } from "./i18n.ts";
 import { ICONS, VIEW_BOX, type IconName } from "./icons.ts";
 import type { CardView } from "./view.ts";
 
 export const CARD_ID = "aps-packages-summary";
 export const PAGE_URL = "/packages/";
-export const TITLE = "Packages";
+/** Translated when rendered: the language can change while the card is shown (§12a). */
+export const TITLE = N_("Packages");
 
 /** Agama's internal class names (checked in CI against the Agama sources, §14). */
 export const ANCHORS = {
@@ -35,6 +37,7 @@ export function softwareCard(doc: Document): HTMLElement | null {
 
 /** Parts of the card that render() fills, found once when the card is built. */
 interface Parts {
+  title: Element;
   icon: SVGSVGElement;
   value: HTMLElement;
   column: HTMLElement;
@@ -99,7 +102,7 @@ function build(doc: Document, software: HTMLElement): HTMLElement | undefined {
 
   link.setAttribute("href", PAGE_URL);
   const label = link.querySelector(".pf-v6-c-button__text") ?? link;
-  label.textContent = TITLE;
+  label.textContent = _(TITLE);
 
   // The value box and a description line copied without their content (Agama's Summary).
   const valueBox = column.firstElementChild?.cloneNode(false) as HTMLElement | undefined;
@@ -113,7 +116,7 @@ function build(doc: Document, software: HTMLElement): HTMLElement | undefined {
   if (!lineTemplate) line.className = DEFAULT_LINE_CLASS;
   line.classList.remove(BOLD_CLASS);
 
-  parts.set(card, { icon, value, column, line });
+  parts.set(card, { title: label, icon, value, column, line });
   return card;
 }
 
@@ -127,6 +130,8 @@ export function renderCard(card: HTMLElement, view: CardView): void {
   const p = parts.get(card);
   if (!p) return;
   setIcon(p.icon, view.warning ? "warning" : "package_2", view.warning);
+  const title = _(TITLE);
+  if (p.title.textContent !== title) p.title.textContent = title;
   if (p.value.textContent !== view.value) p.value.textContent = view.value;
   p.value.className = view.warning ? BOLD_CLASS : "";
   // Rebuild the lines only when they changed: every DOM change wakes the MutationObserver.
