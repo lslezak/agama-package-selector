@@ -15,6 +15,10 @@ export class MockAgama {
   status: MockStatus = { stage: "configuring", tasks: [], progresses: [] };
   config: Record<string, unknown> = { product: { id: "Tumbleweed" } };
   proposal: Record<string, unknown> = { software: { usedSpace: 1000, patterns: { selinux: "user", kde: "none" } } };
+  /** Config writes (PUT/PATCH), in order, with their bodies. */
+  readonly writes: { method: string; body: unknown }[] = [];
+  /** Called after each config write; a test can change the config again (a lost race). */
+  afterWrite: (() => void) | undefined;
   /** Refuse WebSocket upgrades (simulates a down WebSocket). */
   refuseWs = false;
   readonly requests: string[] = [];
@@ -40,6 +44,19 @@ export class MockAgama {
       if (req.method === "GET" && req.url === "/api/status") return json(this.status);
       if (req.method === "GET" && req.url === "/api/config") return json(this.config);
       if (req.method === "GET" && req.url === "/api/proposal") return json(this.proposal);
+      if ((req.method === "PUT" || req.method === "PATCH") && req.url === "/api/config") {
+        let body = "";
+        req.on("data", (c: Buffer) => (body += c.toString()));
+        req.on("end", () => {
+          const parsed = JSON.parse(body) as Record<string, unknown>;
+          this.writes.push({ method: req.method!, body: parsed });
+          // Agama: PATCH merges objects and replaces arrays; PUT replaces the whole config.
+          this.config = req.method === "PUT" ? parsed : merge(this.config, parsed["update"] as Record<string, unknown>);
+          this.afterWrite?.();
+          res.writeHead(200).end();
+        });
+        return;
+      }
       res.writeHead(404).end();
     });
     this.server.on("upgrade", (req, socket, head) => {
@@ -79,4 +96,15 @@ export class MockAgama {
     this.server?.closeAllConnections();
     await new Promise<void>((resolve) => (this.server ? this.server.close(() => resolve()) : resolve()));
   }
+}
+
+function merge(base: Record<string, unknown>, update: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(update)) {
+    const old = out[k];
+    const isObject = (x: unknown): x is Record<string, unknown> =>
+      typeof x === "object" && x !== null && !Array.isArray(x);
+    out[k] = isObject(old) && isObject(v) ? merge(old, v) : v;
+  }
+  return out;
 }

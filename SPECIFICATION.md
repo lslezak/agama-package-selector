@@ -1,6 +1,6 @@
 # Agama Package Selector – Specification
 
-Status: **In implementation** (decisions D1–D8 in §16) · Date: 2026-12-20 · Milestones M0–M4 are done (§15); the packaging (M5) and the Agama UI integration (M5a) are next.
+Status: **In implementation** (decisions D1–D8 in §16) · Date: 2026-12-21 · Milestones M0–M4 are done and M5 is implemented, except for its real-boot checks (§15); the Agama UI integration (M5a) is next.
 
 A standalone web UI for selecting individual RPM packages to install with the
 [Agama](https://github.com/agama-project/agama) installer. It is a static page served by the
@@ -567,6 +567,40 @@ selection, in both modes. Exact mode was switched on without a reboot (below).
   `proposal.software.patterns` (for example patterns pulled in by other patterns) are also shown
   as selected in the pattern filter (§8.5).
 
+### 2.14 Milestone M5 findings (2026-12-21)
+
+Checked on the same VM with a release built by `npm run release -- --base-url
+http://localhost:8080/` and served to the VM through an SSH reverse tunnel. The development
+container cannot accept connections from the LAN (rootless podman), so the files were not served
+from a separate LAN host.
+
+* **Profile snippet** (`agama config load http://localhost:8080/profile-snippet.json`, after
+  removing every installed file): the command returned after 1.66 s, and the entry was gone from
+  the config 2.2 s after the start. `bootstrap.sh` printed the URL of the page, stderr only had
+  `systemd-run`'s "Running as unit" line, and the config showed the user's own settings
+  unchanged. The inline variant (`profile-snippet-inline.json`) works the same way. All browser
+  checks (smoke, select-apply, search-bench, install-set) passed on the bootstrapped system.
+* **`agama config load` replaces arrays:** it sends a `PATCH`, so the snippet replaces an
+  existing `scripts.pre` list. Profiles with their own pre-scripts have to merge the entry
+  (README, `deploy/LOCAL-HOSTING.md`).
+* **No `ConfigChanged` for files:** in Agama's sources only the network and software services
+  send `ConfigChanged`. Every config apply, however, runs the `pre_scripts` task, so the daemon
+  checks for the bootstrap entry after `TaskFinished{pre_scripts}` (§6.7).
+* **DUD RPM:** the steps of `agama-dud-apply.sh` (`agama download`, `file` → "RPM v3.0 bin
+  noarch", `rpm2cpio | cpio`, `cp -a` into the root) followed by `systemctl daemon-reload`
+  give a unit with `WantedBy=multi-user.target` from the shipped `.wants/` symlink;
+  `systemctl list-dependencies multi-user.target` lists it, so it starts at boot.
+  `systemctl is-enabled` still says `disabled`, because it only looks at links in `/etc`. The
+  unit started and published the data. The VM's `rpm` accepts the package (`rpm -K`, and
+  `rpm -i --test` with the `nodejs >= 24` dependency).
+* **Not yet checked:** a real boot with `inst.dud=` (it needs the VM's boot menu), and the
+  GitHub release and GitHub Pages URLs (they need a published release; the release workflow
+  itself has not run yet).
+* **Clock skew:** the VM's clock was 9 hours behind (not synchronised), so `tar` warned about
+  every file "in the future". `bootstrap.sh` extracts with `--touch`.
+* **Startup at boot:** the static unit can start before Agama's API is up. The daemon's backoff
+  while it waits for the API is now at most 5 s instead of 30 s (§6.1).
+
 ---
 
 ## 3. Options
@@ -1030,9 +1064,11 @@ own index (§8.5), so the daemon needs no index to publish it.
   Test hooks of the installation set (§6.4): `APS_TEST_ZYPPER` replaces the `zypper` command,
   and `APS_TEST_TESTCASE_WAIT_MS` shortens the 10 s wait for `solver.result`.
 
-  **Not implemented yet** (later milestones): the UI extension (M5a) and the bootstrap entry
-  removal (§6.7, M5). Their flags are accepted. The daemon logs one
-  line at startup naming what is missing, and `--remove-ui-extension` only logs and exits.
+  **Not implemented yet:** the UI extension (M5a). Its flags are accepted; the daemon logs one
+  line at startup, and `--remove-ui-extension` only logs and exits.
+
+  While Agama's API is not reachable at startup (for example at boot, §7.2), the daemon retries
+  with a backoff of 1 s doubling up to 5 s.
 
 ### 6.2 Change detection
 
@@ -1286,9 +1322,11 @@ deployments add no entry and do not pass the flag.
 * **Not done by the script itself:** the pre-script runs inside the `pre_scripts` task of a
   config apply. Changing the config from there would start a second apply while the first one is
   still running.
-* **When:** after startup, as soon as Agama is idle (no tasks or progresses in `GET /api/status`;
-  the bootstrap's own config apply has finished), and again after every
-  `ConfigChanged{files}` event, in case a profile re-adds the entry.
+* **When:** after startup, as soon as Agama is idle (no tasks or progresses in `GET /api/status`,
+  polled every second; the bootstrap's own config apply has finished), and again after every
+  `TaskFinished{pre_scripts}` event, in case a profile re-adds the entry: every config apply runs
+  the `pre_scripts` task, while Agama sends no `ConfigChanged` event for files and scripts
+  (§2.14).
 * **How:**
   1. `GET /api/config`.
   2. If `scripts.pre` has no entry with that `name`, stop.
@@ -1297,9 +1335,9 @@ deployments add no entry and do not pass the flag.
      If `scripts` becomes empty (no `pre`, `postPartitioning`, `post` or `init` left), a PATCH
      cannot remove the key (`null` is rejected, and `[]` leaves `"pre":[]`), so send `PUT` with
      the full config without `scripts`.
-  4. Re-read the config to verify. If something else changed it between the GET and the
-     PUT/PATCH (the stored config differs from the expected result in anything besides the
-     entry), log a warning and retry from step 1, at most 3 times.
+  4. Re-read the config to verify that the entry is gone. If something else added it again in
+     the meantime, log a warning and retry from step 1, at most 3 attempts in all; then the
+     entry stays and a warning is logged.
 * **Side effects:**
   * Like any config change, this triggers one config apply (about 1.3 s).
   * The removed script does not run again, because its `.stdout` marker stays in
@@ -1307,6 +1345,7 @@ deployments add no entry and do not pass the flag.
   * The daemon keeps running.
   * Scripts of the user (other names) are never touched.
 * The result is logged, and `status.json` gets `bootstrapEntryRemoved: true`.
+* Implemented in `packages/indexer/src/bootstrap-entry.ts`; measured in §2.14.
 
 ### 6.8 Releasing the data when the installation starts
 
@@ -1352,13 +1391,15 @@ Releases are published as **GitHub releases** of
 [`lslezak/agama-package-selector`](https://github.com/lslezak/agama-package-selector) (§7.4).
 For networks without internet access, the same files can be built and hosted locally (§7.5).
 
-Recommended boot command line (latest release):
+Recommended boot command line (latest release, from GitHub Pages, §7.4):
 
 ```
-inst.dud=https://github.com/lslezak/agama-package-selector/releases/latest/download/agama-package-selector.rpm inst.solver_testcase=1
+inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm inst.solver_testcase=1
 ```
 
-To pin a version, use `…/releases/download/v<version>/agama-package-selector.rpm`.
+The same file is `…/releases/latest/download/agama-package-selector.rpm` of the GitHub release,
+which is twice as long to type. To pin a version, use
+`https://github.com/lslezak/agama-package-selector/releases/download/v<version>/agama-package-selector.rpm`.
 `inst.solver_testcase=1` is optional. Without it, the daemon falls back to the zypper estimate
 automatically (§6.4).
 
@@ -1379,14 +1420,23 @@ release (`…/releases/download/v<version>/agama-package-selector.tar.zst`, or t
 of §7.5) and the tarball's SHA-256. Even when it is fetched through `latest`, it therefore always
 installs the matching tarball. It runs these steps:
 
-1. If `systemctl is-active agama-package-selector` → print "already running" and `exit 0`.
-2. `curl --fail --max-time 60 -o /tmp/aps.tar.zst <url>`, then verify the SHA-256.
-3. Extract to `/usr/share/agama/web_ui/packages/` (page, including the `data` symlink to
-   `/run/agama-package-selector/data`, §4.1) and `/usr/lib/agama-package-selector/` (daemon).
-   Remove the old page files first. The tarball is extracted to the root once; nothing the daemon
-   generates is written there (§5).
+1. If `systemctl is-active agama-package-selector` → print "already running" and `exit 0`. If
+   the DUD RPM installed the static unit (§7.2), `systemctl start` it instead of installing
+   anything.
+2. Download the tarball into a temporary directory: `curl --fail --location --max-time 60` for
+   `http(s)://` URLs, `agama download` for the other schemes (`usb:`, `label:`, `tftp:`, …).
+   Verify the SHA-256; on a mismatch nothing is installed.
+3. Remove the old `/usr/share/agama/web_ui/packages/` and `/usr/lib/agama-package-selector/`,
+   then extract the tarball to `/` (`tar --zstd -x --no-overwrite-dir --no-same-owner
+   --touch`): the page, including the `data` symlink to `/run/agama-package-selector/data`
+   (§4.1), and the daemon with a copy of the unit file in `/usr/lib/agama-package-selector/`.
+   The unit file is not placed in `/usr/lib/systemd/system/`, because `systemd-run` cannot
+   create a transient unit of the same name as a unit file. The tarball is extracted to the
+   root once; nothing the daemon generates is written there (§5).
 4. `systemd-run …` (§6.1), with `--remove-bootstrap-entry=agama-package-selector` added to the
-   daemon's arguments (§6.7).
+   daemon's arguments (§6.7). The command is generated at build time from the `[Service]`
+   section of `deploy/agama-package-selector.service` (`scripts/lib/unit.mjs`), so the unit file,
+   the bootstrap and the development deployment cannot drift apart.
 5. Print the URL `https://<host>/packages/`.
 6. **Always `exit 0`.** A failure is only logged to stdout, because a non-zero exit would open a
    blocking retry question in the Agama UI (§2.7). The output can be found in
@@ -1394,8 +1444,15 @@ installs the matching tarball. It runs these steps:
 
 Total runtime should stay under 2 s on a LAN, since the script blocks the config pipeline once.
 
-There is also an inline variant (`content` instead of `url`), for air-gapped setups where the
-tarball is fetched from `usb:` or `label:` URLs.
+There is also an inline variant, `profile-snippet-inline.json` (`content` instead of `url`),
+for air-gapped setups where the tarball is fetched from `usb:` or `label:` URLs.
+
+`agama config load <url>` sends the snippet as a `PATCH`, which replaces an existing
+`scripts.pre` list (arrays are not merged); profiles with pre-scripts of their own merge the
+entry instead.
+
+The test hook `APS_BOOTSTRAP_ROOT` makes the script install below another directory (the
+packaging tests run it with stubbed `systemctl`, `curl` and `systemd-run`, §14).
 
 **The entry does not stay in the config.** Once Agama is idle, the daemon removes it (§6.7), so
 profiles exported later (`agama config show`, the UI's profile download) do not contain it. The
@@ -1427,15 +1484,20 @@ How the DUD mechanism treats it (`live/live-root/usr/lib/dracut/modules.d/99agam
   certificates.
 
 The config is left untouched; nothing is added to the profile. The RPM declares
-`Requires: nodejs(engine) >= 24` for regular installs; DUD ignores dependencies, so the daemon
-checks the version itself (§6.1).
+`Requires: nodejs >= 24` for regular installs (the `nodejs26` package provides `nodejs =
+26.x`; there is no `nodejs(engine)` provide); DUD ignores dependencies, so the daemon checks the
+version itself (§6.1). The spec disables the automatic dependency generators and the
+`__os_install_post` scripts, so the payload is exactly the staging tree. `systemctl is-enabled`
+reports the unit as `disabled`, because it only looks at links in `/etc`; the vendor `.wants/`
+link starts it all the same (§2.14).
 
 ### 7.3 Development deployment
 
 `npm run deploy -- --host 192.168.1.117` (`scripts/deploy-dev.mjs`) builds everything, then
 streams tarballs over `ssh root@<host>`: the page into `web_ui/packages/` (the `data` symlink is
 kept) and the daemon into `/usr/lib/agama-package-selector/`. It then stops the unit and starts it
-again with the §6.1 `systemd-run` command. `--no-build` skips the build. Every deploy rewrites files on the root, and that RAM is not freed
+again with the §6.1 `systemd-run` command (generated from the unit file, §7.1), or restarts the
+static unit if the DUD RPM installed one. `--no-build` skips the build. Every deploy rewrites files on the root, and that RAM is not freed
 until a reboot (§2.1), so reboot the test VM before memory measurements.
 
 `npm run dev` starts the Vite dev server with a proxy for `/api` (including `ws: true`) and for `/packages/data` to `https://$AGAMA_HOST` (`secure: false`).
@@ -1451,31 +1513,58 @@ Every release has the same set of assets. The file names carry no version, so th
 | `agama-package-selector.tar.zst` | Page + `indexer.mjs` + unit file (for `bootstrap.sh` and manual installs) |
 | `bootstrap.sh` | Pre-script (§7.1) with the tarball URL and SHA-256 of this release embedded |
 | `profile-snippet.json` | The `scripts.pre` snippet pointing to this release's `bootstrap.sh` |
+| `profile-snippet-inline.json` | The same snippet with the script itself as `content` (air-gapped setups, §7.1) |
 | `SHA256SUMS` | Checksums of all the assets above |
 
-`npm run release -- [--base-url <url>] [--version <x.y.z>] [--no-rpm]` builds them into
-`dist/release/`:
+`npm run release -- [--base-url <url>] [--version <x.y.z>] [--no-rpm] [--skip-checks]`
+(`scripts/release.mjs`, after `npm ci`) builds them into `dist/release/`:
 
-1. `npm ci`, lint, unit tests, `npm run build` (web: Vite + `.gz` siblings; indexer: esbuild).
-2. Assemble the staging tree (`usr/share/agama/web_ui/packages/…`, `usr/lib/agama-package-selector/…`,
-   `usr/lib/systemd/system/…`), then create `agama-package-selector.tar.zst` from it.
-3. Generate `bootstrap.sh` and `profile-snippet.json` from `deploy/*.in`, using `--base-url`.
-   The default base URL is `https://github.com/lslezak/agama-package-selector/releases/download/v<version>/`.
+1. Lint and unit tests (unless `--skip-checks`), then `npm run build` (web: Vite + `.gz`
+   siblings; indexer: esbuild). The version in `package.json` must match the workspaces' and
+   `--version`.
+2. Assemble the staging tree `dist/release-staging/`: `usr/share/agama/web_ui/packages/…` (with
+   the `data` symlink) and `usr/lib/agama-package-selector/` (`indexer.mjs`, the unit file,
+   `LICENSE`, `THIRD-PARTY-NOTICES.txt`). Create `agama-package-selector.tar.zst` from it:
+   sorted, numeric root ownership, the commit time as mtime (`SOURCE_DATE_EPOCH`), compressed
+   with Node's zstd, so the tarball is reproducible.
+3. Generate `bootstrap.sh` and the profile snippets from `deploy/*.in`
+   (`scripts/lib/assets.mjs`), using `--base-url`. The default base URL is
+   `https://github.com/lslezak/agama-package-selector/releases/download/v<version>/`.
 4. Build the RPM with `rpmbuild -bb deploy/agama-package-selector.spec`. The spec only repackages
-   the staging tree: there is no npm and no network access inside rpmbuild, and `BuildArch:
-   noarch`. `rpmbuild` (package `rpm-build`) must be installed. Otherwise use
-   `deploy/build-rpm-container.sh`, which runs the step in a
-   `registry.opensuse.org/opensuse/tumbleweed` container with podman or docker, or pass `--no-rpm`.
+   the staging tree and adds the unit in `/usr/lib/systemd/system/` with its `.wants/` symlink:
+   there is no npm and no network access inside rpmbuild, and `BuildArch: noarch`. `rpmbuild`
+   (package `rpm-build`) must be installed. Otherwise use `deploy/build-rpm-container.sh`, which
+   runs the step in a `registry.opensuse.org/opensuse/tumbleweed` container with podman or
+   docker, or pass `--no-rpm`.
 5. Write `SHA256SUMS`.
 
 **GitHub Actions** (`.github/workflows/`):
 
-* `ci.yml` (push, pull request): lint, unit and component tests, build, and a reindex run with
-  `indexer --once` against the `repodata/` fixture.
+* `ci.yml` (push to `main`, pull request): lint, unit and component tests, build, a reindex with
+  `indexer --once` (`bench/reindex.mjs --fixture`) of the current Tumbleweed OSS metadata
+  downloaded from `download.opensuse.org`, and a release build without the RPM. The `repodata/`
+  fixture is not in git; the tests that need it are skipped (§14).
 * `release.yml` (tag `v*`): runs `npm run release -- --version ${tag#v}` in a
-  `opensuse/tumbleweed` container job (rpm-build and Node from the distribution), then creates the
-  GitHub release with `gh release create` and uploads the assets. The tag version must match
-  `package.json`, otherwise the job fails.
+  `opensuse/tumbleweed` container job (`rpm-build`, `nodejs-default`, `npm-default`, `gh` from the
+  distribution), then creates the GitHub release with `gh release create` and uploads the assets.
+  The tag version must match `package.json`, otherwise the job fails. A tag with a `-`
+  (`v1.2.0-rc1`) is published as a prerelease.
+* **GitHub Pages** (`https://lslezak.github.io/agama-package-selector/`), for a URL that is short
+  enough to type at the boot prompt: the release build also writes `dist/pages/` (only for GitHub
+  release builds, without `--base-url`), and the `pages` job of `release.yml` deploys it with
+  `actions/upload-pages-artifact` and `actions/deploy-pages` after the release was created. It
+  holds the latest final release only (prereleases are skipped, like `releases/latest`):
+
+  | File | Content |
+  |---|---|
+  | `aps.rpm` | `agama-package-selector.rpm` |
+  | `profile.json` | `profile-snippet.json` (it points to the release's versioned `bootstrap.sh`) |
+  | `index.html` | The boot option and the profile command (`deploy/pages-index.html.in`) |
+
+  One-time repository settings: Pages source "GitHub Actions", and a `v*` tag rule for the
+  `github-pages` environment, which by default only allows the default branch
+  (`deploy/RELEASING.md`). GitHub Pages caches files for up to 10 minutes, so a new release can
+  take that long to appear there.
 * The e2e tests against a real Agama VM (§14) are not run in CI. They are part of the manual
   release checklist in `deploy/RELEASING.md`.
 
@@ -1484,7 +1573,7 @@ Every release has the same set of assets. The file names carry no version, so th
 For installer machines without internet access, or for testing unreleased builds. The steps are
 documented in `deploy/LOCAL-HOSTING.md`:
 
-1. **Build** on any machine with Node ≥ 22 (and, for the RPM, `rpm-build` or podman/docker):
+1. **Build** on any machine with Node ≥ 24 (and, for the RPM, `rpm-build` or podman/docker):
 
    ```sh
    git clone https://github.com/lslezak/agama-package-selector.git
@@ -2007,15 +2096,19 @@ reboot (§7.3).
 ## 13. Repository layout and build
 
 ```
-/SPECIFICATION.md
-/package.json                 npm workspaces; scripts: build, dev, test, lint (tsc, ESLint,
-                              Prettier check), format, bench, deploy, e2e
+/SPECIFICATION.md, /README.md
+/package.json                 npm workspaces, the release version; scripts: build, dev, test,
+                              lint (tsc, ESLint, Prettier check), format, bench, deploy, e2e,
+                              release
 /eslint.config.mjs, /.prettierrc.json
 /scripts/deploy-dev.mjs       development deployment (§7.3)
+/scripts/release.mjs          release build (§7.4); lib/{unit,assets,notices}.mjs: the
+                              systemd-run command from the unit file, the tarball and the
+                              templates, THIRD-PARTY-NOTICES.txt; test/ (Vitest)
 /packages/shared/             data-format types (§5), rpmvercmp, fnv1a, URL sanitiser
 /packages/indexer/            daemon: src/{main,cli,daemon,worker,indexer,watch,agama-client,
                               repos,primary-scanner,generation,arch,writer,estimate,product,
-                              log}.ts; test/; bench/ (reindex.mjs: `--once` time and peak
+                              bootstrap-entry,log}.ts; test/; bench/ (reindex.mjs: `--once` time and peak
                               RSS; repeat.ts: memory over repeated reindexes);
                               esbuild → dist/indexer.mjs
 /packages/web/                Vite + React + PatternFly app: src/{api,data,model,search,hooks,
@@ -2023,20 +2116,25 @@ reboot (§7.3).
                               e2e/ (browser checks run on the VM, run-vm.mjs)
 /packages/ui-extension/       Agama summary-page card (§8.9): src/{main,card,i18n,ws}.ts;
                               esbuild → dist/ui-extension.js (IIFE); test/; prototype/
-/deploy/                      bootstrap.sh.in, profile-snippet.json.in, systemd unit,
+/deploy/                      agama-package-selector.service (the systemd unit),
+                              bootstrap.sh.in, profile-snippet.json.in, pages-index.html.in,
                               agama-package-selector.spec (DUD RPM), build-rpm-container.sh,
-                              dev-deploy script, RELEASING.md, LOCAL-HOSTING.md
+                              RELEASING.md, LOCAL-HOSTING.md
 /.github/workflows/           ci.yml, release.yml
-/repodata/                    existing Tumbleweed OSS rpm-md fixture (52,722 packages)
+/repodata/                    Tumbleweed OSS rpm-md fixture (52,722 packages); not in git (279 MB),
+                              the tests that need it are skipped without it
 /spikes/m0/                   M0 spike scripts (§2.8); not part of the build
 /agama, /libzypp, /libsolv, /zypper   reference sources (not part of the build)
 ```
 
 **License:** GPL-2.0-only, the same as the repository's `LICENSE` and the RPM `License:` tag.
 Bundled third-party code is listed in a generated `THIRD-PARTY-NOTICES.txt` that ships in the
-tarball and the RPM (`%license`). It covers React, PatternFly, TanStack (MIT), `yaml` (ISC), and
-the Material Symbols icon (Apache-2.0). The generator collects the licenses from the esbuild and
-Vite metafiles.
+tarball and the RPM (in `/usr/lib/agama-package-selector/`, next to `LICENSE`). It lists the
+runtime dependency closure of the page and the daemon (26 packages: React, PatternFly, TanStack,
+… under MIT, `yaml` under ISC, `tslib` under 0BSD) with their license texts, plus the Red Hat
+fonts that PatternFly bundles (OFL-1.1). The closure covers everything the bundlers can include;
+a package that is only partly bundled is still listed whole. The Material Symbols icon
+(Apache-2.0) is added with the UI extension (M5a).
 
 Release artifacts and their build are described in §7.4. Local hosting is described in §7.5.
 `/deploy/` additionally holds `RELEASING.md`, `LOCAL-HOSTING.md` and
@@ -2110,10 +2208,20 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     "Package list updated" toast, the kept search, a name that only the new repository has, and
     the repository filter, then restores the config and waits for the generation without it.
 * **Bootstrap entry removal (§6.7):**
-  * Integration tests against the mock Agama server: entry alone (PUT without `scripts`), entry
-    plus other pre-scripts (PATCH with the remaining ones), a lost race with retries, and an entry
-    re-added by a profile load.
-  * e2e on the VM: after a bootstrap deployment, `agama config show` contains no `scripts` key.
+  * Integration tests against the mock Agama server (which now accepts `PUT`/`PATCH` with
+    Agama's merge rules): the entry alone (PUT without `scripts`, only once Agama is idle), the
+    entry next to the user's scripts (PATCH with the remaining ones, `post` kept), an entry
+    re-added by a profile (`TaskFinished{pre_scripts}`), a lost race with retries and giving up
+    after three attempts, and no writes without the flag.
+  * On the VM (manually, §2.14): after `agama config load …/profile-snippet.json`,
+    `agama config show` contains no `scripts` key.
+* **Packaging (`scripts/test/packaging.test.ts`):** the `systemd-run` command carries every
+  `[Service]` setting of the unit file; `bootstrap.sh` run against a temporary root
+  (`APS_BOOTSTRAP_ROOT`) with stubbed `systemctl`, `curl`, `systemd-run` and `hostname`: it
+  installs the verified tarball (old files removed, the `data` symlink kept) and starts the daemon
+  with the removal flag; a wrong checksum or a failed download installs nothing and still exits
+  with 0; a running daemon is left alone, and a DUD-installed unit is started; the profile
+  snippets; and the third-party notices.
 * **UI extension:**
   * Unit tests (Vitest + jsdom) with a DOM fixture copied from Agama's rendered overview: the card
     is inserted once after Software, re-inserted after the grid is re-created, does nothing
@@ -2157,7 +2265,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 | M2 ✓ | Page: login, data loading, virtualized table, search worker, filters, details drawer | **Done 2026-12-20**, findings in §2.10. Search p95 6–8 ms in the VM's Firefox; 246 tests pass; `smoke` passes on the VM |
 | M3 ✓ | Selection draft, review, apply/rebase, issues, used space, installation notice | **Done 2026-12-20**, findings in §2.11. `select-apply` passes on the VM (apply 0.4–0.9 s); 267 tests pass. `install-release` on a real installation passes the release checks (§2.12) |
 | M4 ✓ | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels | **Done 2026-12-20**, findings in §2.13. `install-set` passes on the VM in both modes: 306–372 ms exact, 608–1371 ms estimate; the estimate finds 836 of 877 packages (−9 % vs Agama); 292 tests pass |
-| M5 | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet |
+| M5 (✓ except the boot checks) | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet. **2026-12-21**, findings in §2.14: the profile snippet (URL and inline) works on the VM, the DUD payload applied with the DUD script's steps starts at boot as a `multi-user.target` dependency; 303 tests pass. Still to do: a real boot with `inst.dud=`, and the first run of the release workflow (GitHub release and GitHub Pages URLs) |
 | M5a | Agama UI integration: `ui-extension.js`, `index.html` patching in the daemon, anchor CI check | The card appears on a fresh VM, survives navigation and apply, and the extension produces no console errors |
 | M6 | Optional: IndexedDB cache, translations, non-rpm-md fallback, Software-page link (§8.9 item 8) | As needed |
 
@@ -2169,7 +2277,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 | # | Question | Decision |
 |---|---|---|
-| D1 | Hosting of release artifacts | **GitHub releases** of `lslezak/agama-package-selector`, with stable asset names (§7.4). Building and hosting in a local network is documented (§7.5). |
+| D1 | Hosting of release artifacts | **GitHub releases** of `lslezak/agama-package-selector`, with stable asset names (§7.4), plus the latest RPM and profile snippet on **GitHub Pages** under short URLs for the boot prompt (2026-12-21). Building and hosting in a local network is documented (§7.5). |
 | D2 | Source of the installation set | **`inst.solver_testcase=1` (exact) whenever it is present, otherwise the zypper dry-run fallback** (§6.4). The choice is automatic; no configuration is needed. |
 | D3 | Target products | **Tumbleweed** for now. **Leap 16.1 and newer / SLE 16.1 and newer** on a best-effort basis; Leap 16.0 / SLE 16.0 are not supported (§1, §2.8.2). |
 | D4 | `inst.cors` | Not needed: the page is served from Agama's own static directory, so it is same-origin. |
@@ -2180,7 +2288,8 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 ### Open questions
 
-None. Implementation can continue with milestone M5.
+None. Before M5 is closed: a real boot of the VM with `inst.dud=` from a LAN server and from a
+GitHub release (§2.14). Implementation can continue with M5a (the summary-page card).
 
 ---
 

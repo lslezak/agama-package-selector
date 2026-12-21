@@ -569,3 +569,77 @@ describe("installation set (§6.4)", () => {
     expect(d.output.some((l) => l.includes("estimating with zypper"))).toBe(true);
   });
 });
+
+describe("bootstrap entry removal (§6.7)", () => {
+  const entry = { name: "agama-package-selector", url: "http://lan/bootstrap.sh" };
+  const other = { name: "mine.sh", content: "#!/bin/sh\necho hi\n" };
+  const flag = ["--remove-bootstrap-entry=agama-package-selector"];
+  const removed = async (t: Awaited<ReturnType<typeof setup>>) =>
+    waitFor(async () => (await t.status()).bootstrapEntryRemoved, 10_000, "entry removed");
+
+  it("removes the entry alone with a PUT, once Agama is idle", async () => {
+    const t = await setup({ args: flag });
+    t.agama.config = { product: { id: "Tumbleweed" }, scripts: { pre: [entry] } };
+    // The config apply that runs the bootstrap script is still going on.
+    t.agama.status.tasks = [{ id: 1, name: "pre_scripts", description: "", scope: "files" }];
+    await t.root.addRepo("oss", pkgs("a", 2));
+    const d = t.start();
+    await waitFor(() => t.status().catch(() => undefined), 10_000, "status");
+    await sleep(1500);
+    expect(t.agama.writes).toEqual([]);
+    t.agama.status.tasks = [];
+    await removed(t);
+    expect(t.agama.writes).toEqual([{ method: "PUT", body: { product: { id: "Tumbleweed" } } }]);
+    expect(t.agama.config).toEqual({ product: { id: "Tumbleweed" } });
+    expect(d.output.some((l) => l.includes('removed the bootstrap entry "agama-package-selector"'))).toBe(true);
+  });
+
+  it("keeps the user's scripts and removes an entry added again by a profile", async () => {
+    const t = await setup({ args: flag });
+    t.agama.config = { product: { id: "Tumbleweed" }, scripts: { pre: [other, entry], post: [other] } };
+    await t.root.addRepo("oss", pkgs("a", 2));
+    t.start();
+    await removed(t);
+    expect(t.agama.writes).toEqual([{ method: "PATCH", body: { update: { scripts: { pre: [other] } } } }]);
+    expect(t.agama.config["scripts"]).toEqual({ pre: [other], post: [other] });
+
+    // A profile load adds it again; the config apply ends with the pre_scripts task.
+    await waitFor(() => t.agama.connections > 0, 5000, "WebSocket");
+    t.agama.config = { product: { id: "Tumbleweed" }, scripts: { pre: [entry], post: [other] } };
+    t.agama.send({ type: "TaskFinished", task: { id: 9, name: "pre_scripts", scope: "files" } });
+    await waitFor(() => t.agama.writes.length === 2, 5000, "second removal");
+    expect(t.agama.writes[1]).toEqual({
+      method: "PUT",
+      body: { product: { id: "Tumbleweed" }, scripts: { post: [other] } },
+    });
+  });
+
+  it("retries when the entry comes back, and gives up after three attempts", async () => {
+    const t = await setup({ args: flag });
+    t.agama.config = { product: { id: "Tumbleweed" }, scripts: { pre: [entry] } };
+    let readds = 5;
+    t.agama.afterWrite = () => {
+      if (readds-- > 0) t.agama.config = { ...t.agama.config, scripts: { pre: [entry] } };
+    };
+    await t.root.addRepo("oss", pkgs("a", 2));
+    const d = t.start();
+    await waitFor(() => d.output.some((l) => l.includes("stays in the config")), 10_000, "give up");
+    expect(t.agama.writes).toHaveLength(3);
+    expect((await t.status()).bootstrapEntryRemoved).toBeUndefined();
+
+    // A lost race that resolves itself on the second attempt.
+    readds = 1;
+    t.agama.send({ type: "TaskFinished", task: { id: 9, name: "pre_scripts", scope: "files" } });
+    await removed(t);
+    expect(t.agama.writes).toHaveLength(5);
+  });
+
+  it("does nothing without the flag", async () => {
+    const t = await setup();
+    t.agama.config = { product: { id: "Tumbleweed" }, scripts: { pre: [entry] } };
+    await t.root.addRepo("oss", pkgs("a", 2));
+    t.start();
+    await waitFor(() => t.estimate(), 10_000, "estimate");
+    expect(t.agama.writes).toEqual([]);
+  });
+});

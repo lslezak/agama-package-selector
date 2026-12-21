@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -16,7 +16,8 @@ import { packageXml, primaryXml, tempDir, type FakePackage } from "./helpers.ts"
 
 const FIXTURE = path.resolve(import.meta.dirname, "../../../repodata");
 const fixtureFile = (suffix: string) => {
-  const f = readdirSync(FIXTURE).find((n) => n.endsWith(suffix));
+  // The fixture is not in git (§14); the tests that need it are skipped without it.
+  const f = existsSync(FIXTURE) ? readdirSync(FIXTURE).find((n) => n.endsWith(suffix)) : undefined;
   return f ? path.join(FIXTURE, f) : undefined;
 };
 

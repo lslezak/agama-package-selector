@@ -1,0 +1,29 @@
+# The package index daemon of the Agama package selector (SPECIFICATION.md §6.1, §7.2).
+# The DUD RPM installs it with the multi-user.target.wants/ symlink, because DUD runs no
+# scriptlets. bootstrap.sh and the development deployment start the same [Service] settings as a
+# transient unit with systemd-run (scripts/lib/unit.mjs reads them from this file).
+
+[Unit]
+Description=Agama package selector: package index for the web UI
+Documentation=https://github.com/lslezak/agama-package-selector
+After=agama-web-server.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/node --max-semi-space-size=4 --max-old-space-size=256 /usr/lib/agama-package-selector/indexer.mjs
+# A clean exit (Node too old, or the installation started: §6.8) is not restarted.
+Restart=on-failure
+RestartSec=5
+Nice=10
+IOSchedulingClass=idle
+# A safety cap, not a working budget (§9).
+MemoryMax=1G
+ProtectHome=yes
+PrivateTmp=yes
+# /run/agama-package-selector: the data on tmpfs (§4.1); removed when the unit stops (§6.8).
+RuntimeDirectory=agama-package-selector
+RuntimeDirectoryPreserve=restart
+Environment=MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072
+
+[Install]
+WantedBy=multi-user.target

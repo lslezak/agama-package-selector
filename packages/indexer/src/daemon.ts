@@ -25,6 +25,7 @@ import {
   type ZypperResult,
 } from "./estimate.ts";
 import { generationId, publishProduct } from "./indexer.ts";
+import { BOOTSTRAP_ATTEMPTS, removeBootstrapEntry } from "./bootstrap-entry.ts";
 import { log } from "./log.ts";
 import { loadProduct } from "./product.ts";
 import { discoverRepos, rawDir, reposDir, type Discovery } from "./repos.ts";
@@ -39,6 +40,8 @@ const BUSY_RETRY_MS = 2000;
 export const TESTCASE_WAIT_MS = Number(process.env["APS_TEST_TESTCASE_WAIT_MS"] ?? 10_000);
 /** zypper reruns without the names it did not find. */
 const MAX_ZYPPER_RERUNS = 3;
+/** §6.7: how often to check whether Agama is idle before removing the bootstrap entry. */
+const BOOTSTRAP_POLL_MS = 1000;
 
 type Job = "reindex" | "product" | "estimate";
 const JOB_ORDER: Job[] = ["reindex", "product", "estimate"];
@@ -79,6 +82,8 @@ export class Daemon {
   private estimateId: string | undefined;
   /** §6.4.1: what `zypper inr` selects for this system, per generation. */
   private systemSupplements: { generation: string; names: string[] } | undefined;
+  private bootstrapPending = false;
+  private bootstrapRunning: Promise<void> | undefined;
   /** Number of fingerprint checks, for tests and debug logs. */
   checks = 0;
 
@@ -96,9 +101,7 @@ export class Daemon {
       message: "Waiting for the Agama API",
       ...(this.opts.noEstimate ? { estimateState: "disabled" as const } : {}),
     });
-    if (!this.opts.noUiExtension || this.opts.removeBootstrapEntry) {
-      log.info("not implemented yet: UI extension (M5a), bootstrap entry removal");
-    }
+    if (!this.opts.noUiExtension) log.info("not implemented yet: UI extension (M5a)");
     try {
       await ensureDataSymlink(this.opts.webUi, this.opts.out);
     } catch (e) {
@@ -119,6 +122,7 @@ export class Daemon {
       onEvent: (e) => this.onEvent(e),
     });
     this.events.start();
+    this.scheduleBootstrapRemoval("startup");
 
     const root = this.opts.root;
     const stopAt = path.dirname(root);
@@ -153,7 +157,8 @@ export class Daemon {
         logged = true;
         if (this.stopped) throw e;
         await new Promise((r) => setTimeout(r, delay));
-        delay = Math.min(delay * 2, 30_000);
+        // Short: at boot (DUD, §7.2) the unit starts before Agama's API is up.
+        delay = Math.min(delay * 2, 5000);
       }
     }
   }
@@ -192,6 +197,8 @@ export class Daemon {
         if (e.progress?.scope === "software") this.abortForAgama("software progress");
         return;
       case "TaskFinished":
+        // Every config apply runs the pre-scripts; a profile may have added the entry again.
+        if (e.task?.name === "pre_scripts") this.scheduleBootstrapRemoval("pre_scripts finished");
         if (e.task?.name === "software_config") {
           // The installation set first: its latency is visible on the page (§9).
           this.enqueue("estimate");
@@ -609,6 +616,40 @@ export class Daemon {
     if (await publishProduct(this.opts.out, product.info)) {
       this.publishedProductKey = product.key;
       log.info(`published product ${product.info?.id ?? "(none)"}`);
+    }
+  }
+
+  /** §6.7: remove the bootstrap pre-script from the config once Agama is idle. */
+  private scheduleBootstrapRemoval(reason: string): void {
+    if (!this.opts.removeBootstrapEntry || this.released || this.stopped) return;
+    log.debug(`bootstrap entry check: ${reason}`);
+    this.bootstrapPending = true;
+    this.bootstrapRunning ??= this.bootstrapLoop().finally(() => (this.bootstrapRunning = undefined));
+  }
+
+  private async bootstrapLoop(): Promise<void> {
+    const name = this.opts.removeBootstrapEntry!;
+    while (this.bootstrapPending && !this.released && !this.stopped) {
+      // Idle: the config apply that ran the bootstrap script (or any other one) has finished, so
+      // the change does not start an apply while another one runs (§6.7).
+      const status = await this.client.getStatus().catch(() => undefined);
+      if (!status || status.tasks.length > 0 || status.progresses.length > 0) {
+        await new Promise((r) => setTimeout(r, BOOTSTRAP_POLL_MS).unref());
+        continue;
+      }
+      if (status.stage !== "configuring") return;
+      this.bootstrapPending = false;
+      try {
+        const result = await removeBootstrapEntry(this.client, name);
+        if (result === "removed") {
+          log.info(`removed the bootstrap entry "${name}" from the config`);
+          await this.status.update({ bootstrapEntryRemoved: true });
+        } else if (result === "failed") {
+          log.warn(`the bootstrap entry "${name}" stays in the config: it was added again ${BOOTSTRAP_ATTEMPTS} times`);
+        } else log.debug(`no bootstrap entry "${name}" in the config`);
+      } catch (e) {
+        log.warn(`cannot remove the bootstrap entry "${name}": ${(e as Error).message}`);
+      }
     }
   }
 

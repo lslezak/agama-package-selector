@@ -1,0 +1,65 @@
+#!/bin/sh
+# Agama package selector @VERSION@: bootstrap pre-script (SPECIFICATION.md §7.1).
+#
+# Agama runs it as the pre-script "agama-package-selector" of a config apply. It downloads the
+# release tarball, checks its SHA-256, installs the page and the daemon, and starts the daemon,
+# which then removes this entry from the config again (§6.7).
+#
+# It always exits with 0: a failing pre-script would stop the installer with a question. The
+# output is in /run/agama/scripts/pre/agama-package-selector.{stdout,stderr}.
+
+NAME=agama-package-selector
+VERSION='@VERSION@'
+# Only for the tests (scripts/test/bootstrap.test.ts): install below this directory.
+ROOT=${APS_BOOTSTRAP_ROOT:-}
+URL='@TARBALL_URL@'
+SHA256='@TARBALL_SHA256@'
+
+download() {
+  case "$1" in
+    http://* | https://*) curl --fail --silent --show-error --location --max-time 60 -o "$2" "$1" ;;
+    # usb:, label:, tftp:, … (the URL schemes of Agama's DUD support).
+    *) agama download "$1" "$2" ;;
+  esac
+}
+
+install_and_start() {
+  if systemctl is-active --quiet "$NAME"; then
+    echo "$NAME is already running"
+    return 0
+  fi
+  if [ -e "$ROOT/usr/lib/systemd/system/$NAME.service" ]; then
+    # Installed from the DUD RPM (§7.2): start that copy.
+    echo "$NAME is installed from the DUD; starting it"
+    systemctl start "$NAME"
+    return
+  fi
+
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/aps-bootstrap.XXXXXX") || return 1
+  echo "downloading $URL"
+  if ! download "$URL" "$tmp/aps.tar.zst"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  if ! echo "$SHA256  $tmp/aps.tar.zst" | sha256sum -c --status; then
+    echo "the SHA-256 of $URL does not match; not installing it"
+    rm -rf "$tmp"
+    return 1
+  fi
+  # The page (with the data symlink to /run, §4.1) and the daemon; old files go first.
+  rm -rf "$ROOT/usr/share/agama/web_ui/packages" "$ROOT/usr/lib/agama-package-selector"
+  tar --zstd -xf "$tmp/aps.tar.zst" -C "$ROOT/" --no-overwrite-dir --no-same-owner --touch
+  status=$?
+  rm -rf "$tmp"
+  [ "$status" -eq 0 ] || return 1
+
+  systemctl reset-failed "$NAME" 2>/dev/null
+  @SYSTEMD_RUN@ || return 1
+  host=$(hostname -I 2>/dev/null | cut -d' ' -f1)
+  echo "$NAME $VERSION started: https://${host:-<this machine>}/packages/"
+}
+
+if ! install_and_start; then
+  echo "$NAME $VERSION: the installation failed (see above); the installer is not affected"
+fi
+exit 0

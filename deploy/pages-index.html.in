@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agama package selector</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+      pre { background: #f2f2f2; padding: 0.75rem 1rem; overflow-x: auto; }
+    </style>
+  </head>
+  <body>
+    <h1>Agama package selector @VERSION@</h1>
+    <p>
+      A page for the Agama installer to select individual packages for installation. These are the files of the
+      <a href="@RELEASE_URL@">latest release</a>; see the
+      <a href="https://github.com/lslezak/agama-package-selector">project</a> for details.
+    </p>
+    <h2>Boot option</h2>
+    <pre>inst.dud=@PAGES_URL@aps.rpm inst.solver_testcase=1</pre>
+    <p>Then open <code>https://&lt;installer&gt;/packages/</code>.</p>
+    <h2>Profile</h2>
+    <pre>agama config load @PAGES_URL@profile.json</pre>
+    <p>It replaces the <code>scripts.pre</code> list of the config; merge the entry into your own profile instead if it has pre-scripts.</p>
+  </body>
+</html>

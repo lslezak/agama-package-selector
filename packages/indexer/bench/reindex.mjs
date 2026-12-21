@@ -2,9 +2,10 @@
 // Reindex benchmark (SPECIFICATION.md §6.3 step 5, §9): runs the bundled daemon with --once and
 // reports wall time and peak RSS (VmHWM from /proc).
 //
-//   node bench/reindex.mjs [--root <zypp root>] [--runs N] [-- extra daemon args]
+//   node bench/reindex.mjs [--root <zypp root> | --fixture <repodata dir>] [--runs N] [-- extra daemon args]
 //
-// Without --root, a fake root is built from the repodata/ fixture in a temporary directory.
+// Without --root, a fake root is built from a repodata directory (default: the repodata/ fixture)
+// in a temporary directory. CI passes the current Tumbleweed metadata with --fixture.
 
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -13,7 +14,6 @@ import path from "node:path";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const bundle = path.join(here, "../dist/indexer.mjs");
-const fixture = path.resolve(here, "../../../repodata");
 
 const args = process.argv.slice(2);
 const sep = args.indexOf("--");
@@ -24,6 +24,7 @@ const opt = (name, def) => {
   return i >= 0 ? own[i + 1] : def;
 };
 
+const fixture = path.resolve(opt("--fixture", path.resolve(here, "../../../repodata")));
 const work = mkdtempSync(path.join(tmpdir(), "aps-bench-"));
 let root = opt("--root");
 if (!root) {

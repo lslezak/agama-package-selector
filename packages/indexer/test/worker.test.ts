@@ -1,4 +1,5 @@
 import { mkdir, readdir, symlink, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Manifest } from "@aps/shared";
@@ -71,7 +72,8 @@ describe("reindexInChild", () => {
     ).rejects.toThrow(/could be indexed|no repository/i);
   });
 
-  it("stops the worker on abort and leaves no partial generation", async () => {
+  // Needs a primary large enough to abort in the middle: the repodata/ fixture (not in git, §14).
+  it.runIf(existsSync(FIXTURE))("stops the worker on abort and leaves no partial generation", async () => {
     const { root, out } = await setup();
     await root.writeRepoFile("oss");
     await mkdir(path.join(root.rawDir, "oss"), { recursive: true });

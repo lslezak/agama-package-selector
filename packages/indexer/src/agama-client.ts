@@ -74,11 +74,17 @@ export class AgamaClient {
     return this.token;
   }
 
-  private async get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  private async request(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       const token = this.token ?? (await this.readToken());
       const res = await fetch(`${this.baseUrl}/api${path}`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: signal ?? AbortSignal.timeout(10_000),
       });
       if (res.status === 401 && attempt === 0) {
@@ -86,9 +92,16 @@ export class AgamaClient {
         await this.readToken();
         continue;
       }
-      if (!res.ok) throw new HttpError(res.status, `GET /api${path}: ${res.status} ${res.statusText}`);
-      return (await res.json()) as T;
+      if (!res.ok) {
+        const detail = (await res.text().catch(() => "")).slice(0, 300);
+        throw new HttpError(res.status, `${method} /api${path}: ${res.status} ${res.statusText} ${detail}`.trim());
+      }
+      return res;
     }
+  }
+
+  private async get<T>(path: string, signal?: AbortSignal): Promise<T> {
+    return (await (await this.request("GET", path, undefined, signal)).json()) as T;
   }
 
   getStatus(signal?: AbortSignal): Promise<AgamaStatus> {
@@ -101,6 +114,16 @@ export class AgamaClient {
 
   getProposal(signal?: AbortSignal): Promise<AgamaProposal> {
     return this.get<AgamaProposal>("/proposal", signal);
+  }
+
+  /** `PATCH /api/config`: objects are merged, arrays are replaced (§2.3). */
+  async patchConfig(update: AgamaConfig, signal?: AbortSignal): Promise<void> {
+    await this.request("PATCH", "/config", { update }, signal);
+  }
+
+  /** `PUT /api/config`: replaces the whole config. */
+  async putConfig(config: AgamaConfig, signal?: AbortSignal): Promise<void> {
+    await this.request("PUT", "/config", config, signal);
   }
 
   get wsUrl(): string {

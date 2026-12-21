@@ -1,5 +1,6 @@
 {
   "name": "agama-package-selector",
+  "version": "0.1.0",
   "private": true,
   "license": "GPL-2.0-only",
   "type": "module",
@@ -17,7 +18,8 @@
     "bench": "npm run bench --workspace packages/indexer",
     "deploy": "node scripts/deploy-dev.mjs",
     "e2e": "node packages/web/e2e/run-vm.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

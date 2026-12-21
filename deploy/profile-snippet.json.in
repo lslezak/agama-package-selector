@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "pre": [
+      {
+        "name": "agama-package-selector",
+        "url": "@BOOTSTRAP_URL@"
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+# Lint, tests, build and a reindex of the current Tumbleweed metadata (SPECIFICATION.md §7.4, §14).
+# The browser checks against a real Agama VM are not run here (deploy/RELEASING.md).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      # The repodata/ fixture is not in git: the tests that need it are skipped (§14).
+      - run: npm test
+      - run: npm run build
+
+      - name: Reindex the current Tumbleweed OSS metadata (indexer --once)
+        run: |
+          base=https://download.opensuse.org/tumbleweed/repo/oss
+          mkdir -p "$RUNNER_TEMP/repodata"
+          curl -fsSL -o "$RUNNER_TEMP/repodata/repomd.xml" "$base/repodata/repomd.xml"
+          primary=$(grep -o 'href="repodata/[^"]*-primary\.xml[^"]*"' "$RUNNER_TEMP/repodata/repomd.xml" | head -1 | cut -d'"' -f2)
+          curl -fsSL -o "$RUNNER_TEMP/$primary" "$base/$primary"
+          node packages/indexer/bench/reindex.mjs --fixture "$RUNNER_TEMP/repodata" --runs 1
+
+      - name: Release build (without the RPM)
+        run: npm run release -- --skip-checks --no-rpm

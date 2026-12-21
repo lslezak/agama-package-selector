@@ -1,0 +1,83 @@
+# Agama package selector
+
+A page for the [Agama](https://github.com/agama-project/agama) installer that lists every package
+of the configured repositories, with search and filters, and adds the packages you choose to
+Agama's software selection. It also shows which packages the installation will contain.
+
+It runs inside the installer: a small daemon indexes the repositories into static files in
+`/run`, and Agama's own web server serves the page at `https://<installer>/packages/`. Agama
+itself is not modified, and the package selection is stored in Agama's normal config
+(`software.packages`).
+
+Supported: openSUSE Tumbleweed; Leap 16.1 and SLE 16.1 or newer on a best-effort basis. The
+installer image must include Node.js 24 or newer (Tumbleweed and 16.1 images do).
+
+## Usage
+
+### With a boot option (recommended)
+
+Add this to the installer's boot command line:
+
+```
+inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm inst.solver_testcase=1
+```
+
+The RPM is applied as a driver update before the installer starts, and the daemon starts with
+the system. Then open `https://<installer>/packages/` (log in with the installer's root
+password).
+
+- `inst.solver_testcase=1` is optional. With it, the page shows the exact list of packages the
+  installation will contain. Without it, the list is estimated with zypper, which misses some
+  storage and boot loader packages.
+- `aps.rpm` on GitHub Pages is always the latest release. To use a specific version, use
+  `https://github.com/lslezak/agama-package-selector/releases/download/v<version>/agama-package-selector.rpm`.
+- `https://lslezak.github.io/agama-package-selector/` shows these instructions.
+
+### With a profile (no boot options)
+
+If the boot command line cannot be changed, load the profile snippet, which adds a pre-script
+that installs and starts the package selector:
+
+```sh
+agama config load https://lslezak.github.io/agama-package-selector/profile.json
+```
+
+or merge the content of `profile-snippet.json` into your own profile. `agama config load`
+replaces the whole `scripts.pre` list, so merge the entry by hand if your profile has
+pre-scripts of its own. The package selector removes its entry from the config again once it
+runs, so profiles exported later do not contain it.
+
+### Without internet access
+
+Build the release files, or download them from a release, and serve them in the local network:
+see [deploy/LOCAL-HOSTING.md](deploy/LOCAL-HOSTING.md).
+
+## When the installation starts
+
+The package list is deleted and the daemon stops as soon as the installation begins, so the
+installation gets the memory back. The page then only says that the selection cannot be changed
+any more.
+
+## Development
+
+```sh
+npm ci
+npm test               # unit and component tests
+npm run lint
+npm run build
+npm run deploy -- --host <agama-vm>    # copy the page and the daemon to a test VM
+npm run e2e -- --host <agama-vm>       # browser checks on the VM
+npm run release                        # release files in dist/release/
+```
+
+The design, the data formats and the measurements are described in
+[SPECIFICATION.md](SPECIFICATION.md).
+
+## Releasing a new version
+
+See [deploy/RELEASING.md](deploy/RELEASING.md).
+
+## License
+
+GPL-2.0-only, see [LICENSE](LICENSE). The bundled third-party code is listed in
+`THIRD-PARTY-NOTICES.txt`, which is part of every release.

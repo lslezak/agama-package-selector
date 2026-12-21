@@ -1,5 +1,6 @@
 // The search engine on the real Tumbleweed fixture (52,722 packages), indexed by the daemon code.
 
+import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -13,6 +14,8 @@ import { buildSearchData } from "../src/search/data.ts";
 import { DEFAULT_HIDE, SearchEngine, type SearchQuery } from "../src/search/engine.ts";
 
 const FIXTURE = path.resolve(import.meta.dirname, "../../../repodata");
+// The fixture is not in git (§14): without it, this file is skipped.
+const HAS_FIXTURE = existsSync(FIXTURE);
 let dir: string;
 let model: RowModel;
 let engine: SearchEngine;
@@ -20,6 +23,7 @@ let engine: SearchEngine;
 const read = async <T>(file: string) => JSON.parse(gunzipSync(await readFile(file)).toString()) as T;
 
 beforeAll(async () => {
+  if (!HAS_FIXTURE) return;
   dir = await mkdtemp(path.join(tmpdir(), "aps-web-"));
   const root = path.join(dir, "zypp");
   await mkdir(path.join(root, "etc/zypp/repos.d"), { recursive: true });
@@ -36,13 +40,13 @@ beforeAll(async () => {
   engine = new SearchEngine(buildSearchData(model));
 }, 60_000);
 
-afterAll(() => rm(dir, { recursive: true, force: true }));
+afterAll(() => (dir ? rm(dir, { recursive: true, force: true }) : undefined));
 
 const query = (q: Partial<SearchQuery>) =>
   engine.query({ text: "", status: [], repos: [], archs: [], hide: DEFAULT_HIDE, sort: "relevance", ...q });
 const names = (rows: Uint32Array, n = 5) => [...rows.subarray(0, n)].map((r) => model.index.name[model.rowFirst[r]!]);
 
-describe("search on the Tumbleweed fixture", () => {
+describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
   it("has one row per name", () => {
     expect(model.rowCount).toBe(52_722);
   });

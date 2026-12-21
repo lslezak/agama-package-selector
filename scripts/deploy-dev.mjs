@@ -9,6 +9,7 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
+import { systemdRunCommand, UNIT_NAME } from "./lib/unit.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -51,18 +52,14 @@ ssh(
 console.log(`deploying the daemon to ${host}:${LIB}`);
 ssh(`set -e; mkdir -p ${LIB}; tar xzf - -C ${LIB}`, daemon);
 
-// The unit of §6.1.
-const unit = [
-  "systemd-run --unit=agama-package-selector --collect",
-  "-p Type=exec -p Restart=on-failure -p RestartSec=5",
-  "-p Nice=10 -p IOSchedulingClass=idle -p MemoryMax=1G",
-  "-p ProtectHome=yes -p PrivateTmp=yes",
-  "-p RuntimeDirectory=agama-package-selector -p RuntimeDirectoryPreserve=restart",
-  "-p 'Environment=MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072'",
-  `/usr/bin/node --max-semi-space-size=4 --max-old-space-size=256 ${LIB}/indexer.mjs`,
-].join(" ");
-console.log("restarting agama-package-selector");
+// The unit of §6.1: a transient one, unless the DUD RPM installed the static unit (§7.2).
+const unitFile = `/usr/lib/systemd/system/${UNIT_NAME}.service`;
+console.log(`restarting ${UNIT_NAME}`);
 ssh(
-  `systemctl stop agama-package-selector 2>/dev/null; systemctl reset-failed agama-package-selector 2>/dev/null; ${unit} && sleep 5 && journalctl -u agama-package-selector -o cat --no-pager -n 5`,
+  [
+    `if [ -e ${unitFile} ]; then systemctl restart ${UNIT_NAME};`,
+    `else systemctl stop ${UNIT_NAME} 2>/dev/null; systemctl reset-failed ${UNIT_NAME} 2>/dev/null; ${systemdRunCommand()}; fi`,
+    `&& sleep 5 && journalctl -u ${UNIT_NAME} -o cat --no-pager -n 5`,
+  ].join(" "),
 );
 console.log(`done: https://${host}/packages/`);
