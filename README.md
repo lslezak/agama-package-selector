@@ -5,12 +5,12 @@ of the configured repositories, with search and filters, and adds the packages y
 Agama's software selection. It also shows which packages the installation will contain.
 
 It runs inside the installer: a small daemon indexes the repositories into static files in
-`/run`, and Agama's own web server serves the page at `https://<installer>/packages/`. A
-**Packages** card on the installer's overview page and an **Individual packages** section on its
-Software page show the selection and link to the page. Both follow the installer's language.
-The package selection is stored in Agama's normal config (`software.packages`). Agama's
-programs are not modified: the daemon only adds one script tag to Agama's `index.html`, which
-loads the card and the section.
+`/run`, and Agama's own web server serves the page at `https://<installer>/packages/`. The
+**Software** card on the installer's overview page shows the number of selected packages, and
+an **Additional packages** section on its Software page lists them and links to the page. Both
+follow the installer's language. The package selection is stored in Agama's normal config
+(`software.packages`). Agama's programs are not modified: the daemon only adds one script tag to
+Agama's `index.html`, which loads these additions.
 
 Supported: openSUSE Tumbleweed; Leap 16.1 and SLE 16.1 or newer on a best-effort basis. The
 installer image must include Node.js 24 or newer (Tumbleweed and 16.1 images do).
@@ -22,16 +22,18 @@ installer image must include Node.js 24 or newer (Tumbleweed and 16.1 images do)
 Add this to the installer's boot command line:
 
 ```
-inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm inst.solver_testcase=1
+inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm
 ```
 
 The RPM is applied as a driver update before the installer starts, and the daemon starts with
-the system. Then click **Packages** on the installer's overview page, or open
+the system. Then click **Change packages** (or **Select packages**) in the **Additional
+packages** section of the installer's Software page, or open
 `https://<installer>/packages/` (log in with the installer's root password).
 
-- `inst.solver_testcase=1` is optional. With it, the page shows the exact list of packages the
-  installation will contain. Without it, the list is estimated with zypper, which misses some
-  storage and boot loader packages.
+- The RPM also turns on Agama's solver testcase (`inst.solver_testcase=1`), so the page shows the
+  exact list of packages the installation will contain. Booting with `inst.solver_testcase=0`
+  turns it off; then the list is estimated with zypper, which misses some storage and boot
+  loader packages. The estimate is also used when Agama does not save the testcase.
 - `aps.rpm` on GitHub Pages is always the latest release. To use a specific version, use
   `https://github.com/lslezak/agama-package-selector/releases/download/v<version>/agama-package-selector.rpm`.
 - `https://lslezak.github.io/agama-package-selector/` shows these instructions.

@@ -85,7 +85,11 @@ export function InstallSetSummary({ model, status, estimate, usedSpaceKiB, onSho
                   "Computed with a zypper dry run from the installer's selection, including the packages for this machine's hardware and file systems. The installer also adds packages for the storage setup and the boot loader, which the estimate does not know about, so the real installation is usually somewhat larger.",
                 )}
               </p>
-              <p className="pf-v6-u-mt-sm">{_("Boot with inst.solver_testcase=1 for the exact list.")}</p>
+              <p className="pf-v6-u-mt-sm">
+                {_(
+                  "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1.",
+                )}
+              </p>
             </>
           }
         >

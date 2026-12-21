@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-// The "Individual packages" section on Agama's Software page (§8.9 item 10, §14).
+// The "Additional packages" section on Agama's Software page (§8.9 item 10, §14).
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { PAGE_URL } from "../src/card.ts";
-import { ensureSoftwareSection, patternsItem, renderSoftwareSection, SECTION_ID } from "../src/software.tsx";
+import { ensureSoftwareSection, PAGE_URL, patternsItem, renderSoftwareSection, SECTION_ID } from "../src/software.tsx";
 import { softwareView } from "../src/view.ts";
 import { showOverview, showSoftwarePage } from "./fixture.ts";
 
@@ -20,7 +19,7 @@ describe("ensureSoftwareSection", () => {
     expect(ensureSoftwareSection(document)?.inserted).toBe(true);
     expect(ensureSoftwareSection(document)?.inserted).toBe(false);
     renderSoftwareSection(section(), softwareView({ selected: [], notFound: 0 }));
-    expect(titles()).toEqual(["Desktops", "Additional patterns", "Individual packages"]);
+    expect(titles()).toEqual(["Desktops", "Additional patterns", "Additional packages"]);
     expect(section().parentElement).toBe(grid);
     expect(section().className).toBe("pf-v6-l-grid__item pf-m-6-col-on-lg");
     expect(section().querySelector("section")!.getAttribute("aria-labelledby")).toBe(`${SECTION_ID}-title`);
@@ -85,7 +84,9 @@ describe("renderSoftwareSection", () => {
     show([...names, "nope"], 1);
     expect(section().querySelector(".aps-count")!.textContent).toBe("13 selected");
     expect([...section().querySelectorAll("li")].map((l) => l.textContent)).toEqual(names.slice(0, 10));
-    expect(section().textContent).toContain("and 3 more");
+    // Next to each other on a line, wrapping (PatternFly's inline list, styled by Agama's CSS).
+    expect(section().querySelector("ul")!.className).toBe("pf-v6-c-list pf-m-inline pf-m-plain");
+    expect(section().textContent).toContain("…and 3 more");
     expect(section().textContent).toContain("1 package not found");
     const footer = section().querySelector<HTMLElement>(".pf-v6-c-card__footer")!;
     expect(footer.querySelector("a")!.getAttribute("href")).toBe(PAGE_URL);

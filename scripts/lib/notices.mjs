@@ -8,15 +8,8 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
 
-/** Fonts that PatternFly ships without a license file of their own, and copied icons. */
+/** Fonts that PatternFly ships without a license file of their own. */
 const EXTRA = [
-  {
-    name: "Material Symbols icons package_2 and warning (copied into the UI extension from @material-symbols/svg-400 0.40.2)",
-    license: "Apache-2.0",
-    text:
-      "Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0\n" +
-      "Copyright Google LLC (https://github.com/google/material-design-icons)",
-  },
   {
     name: "Red Hat Display, Red Hat Text, Red Hat Mono fonts (bundled with @patternfly/patternfly)",
     license: "OFL-1.1",

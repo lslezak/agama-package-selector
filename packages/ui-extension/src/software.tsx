@@ -1,4 +1,4 @@
-// The "Individual packages" section on Agama's Software page (#/software, §8.9 item 10).
+// The "Additional packages" section on Agama's Software page (#/software, §8.9 item 10).
 //
 // It sits in the page's grid after the "Additional patterns" section and is built from the same
 // PatternFly React components as Agama's sections (Page.Section in components/layout/Page.tsx,
@@ -19,17 +19,18 @@ import {
   Flex,
   List,
   ListItem,
+  ListVariant,
   Split,
   Title,
 } from "@patternfly/react-core";
 import type { ReactNode } from "react";
-import { flushSync } from "react-dom";
-import { createRoot, type Root } from "react-dom/client";
-import { PAGE_URL } from "./card.ts";
+import { renderInto } from "./render.ts";
 import { _ } from "./i18n.ts";
 import type { SoftwareView } from "./view.ts";
 
 export const SECTION_ID = "aps-software-packages";
+/** The package selector page. */
+export const PAGE_URL = "/packages/";
 const TITLE_ID = `${SECTION_ID}-title`;
 
 /** Agama's internal markup (checked in CI against the Agama sources, §14). */
@@ -72,21 +73,9 @@ export function ensureSoftwareSection(doc: Document): EnsuredSection | undefined
   return { section: item, inserted: true };
 }
 
-/** The React root of the current grid item; Agama drops the item when it re-creates the page. */
-let mounted: { item: HTMLElement; root: Root } | undefined;
-
-/**
- * Renders the section into its grid item, synchronously, so that the DOM is up to date when this
- * returns. React only touches the nodes that change, so an unchanged view does not wake the
- * MutationObserver.
- */
+/** Renders the section into its grid item (render.ts). */
 export function renderSoftwareSection(item: HTMLElement, view: SoftwareView): void {
-  if (mounted?.item !== item) {
-    mounted?.root.unmount();
-    mounted = { item, root: createRoot(item) };
-  }
-  const { root } = mounted;
-  flushSync(() => root.render(<SoftwareSection view={view} />));
+  renderInto(item, <SoftwareSection view={view} />);
 }
 
 /**
@@ -101,14 +90,14 @@ function SoftwareSection({ view }: { view: SoftwareView }) {
       <CardHeader>
         <Flex>
           <Title id={TITLE_ID} headingLevel="h2" ouiaId={TITLE_ID}>
-            <span className="aps-title">{_("Individual packages")}</span>{" "}
+            <span className="aps-title">{_("Additional packages")}</span>{" "}
             {view.count && (
               <span className="pf-v6-u-font-size-xs pf-v6-u-text-color-subtle aps-count">{view.count}</span>
             )}
           </Title>
         </Flex>
         <div className="pf-v6-u-text-color-placeholder">
-          {_("Packages selected one by one, in addition to the patterns.")}
+          {_("Individually selected packages, in addition to the patterns.")}
         </div>
       </CardHeader>
       <CardBody>{empty ? <NoneSelected /> : <Selection view={view} />}</CardBody>
@@ -139,12 +128,15 @@ function NoneSelected() {
   );
 }
 
-/** The selected names, like Agama's list of selected patterns (NestedContent myMd, mxSm). */
+/**
+ * The selected names next to each other, wrapping as needed (PatternFly's inline list), with the
+ * spacing of Agama's list of selected patterns (NestedContent myMd, mxSm).
+ */
 function Selection({ view }: { view: SoftwareView }) {
   return (
     <div className="pf-v6-u-my-md">
       <div className="pf-v6-u-mx-sm">
-        <List isPlain>
+        <List isPlain variant={ListVariant.inline}>
           {view.names.map((name) => (
             <ListItem key={name}>{name}</ListItem>
           ))}

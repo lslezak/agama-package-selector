@@ -1,6 +1,6 @@
 # Agama Package Selector – Specification
 
-Status: **In implementation** (decisions D1–D9 in §16) · Date: 2026-12-21 · Milestones M0–M5a are done (§15). M6 added translations (§12a) and the Software page section (§8.9 item 10); its other two items were not needed.
+Status: **In implementation** (decisions D1–D11 in §16) · Date: 2026-12-21 · Milestones M0–M5a are done (§15). M6 added translations (§12a) and the Software page section (§8.9 item 10); its other two items were not needed.
 
 A standalone web UI for selecting individual RPM packages to install with the
 [Agama](https://github.com/agama-project/agama) installer. It is a static page served by the
@@ -20,8 +20,8 @@ more than 53,000 packages.
 * Add packages to or remove them from the user's package selection (`software.packages` in the
   Agama config), and show what Agama reports back: issues, conflicts, disk space.
 * Show the complete set of packages that will be installed, dependencies included. The set is
-  **exact** when Agama runs with `inst.solver_testcase=1` (the default setup), and otherwise
-  **estimated** with a read-only zypper dry-run (§6.4).
+  **exact** when Agama runs with `inst.solver_testcase=1`, which the DUD RPM turns on (D11), and
+  otherwise **estimated** with a read-only zypper dry-run (§6.4).
 * Stay responsive with 50k+ packages: search updates within 50 ms, scrolling at 60 fps.
 * No changes to Agama itself. The tool is injected into a stock Agama live system.
 * TypeScript everywhere, with PatternFly 6 and React 18 for the UI (the same versions the Agama
@@ -792,8 +792,9 @@ depend on how the data is delivered. A B2 reverse-proxy mode for on-demand queri
 fallback, can therefore be added later without changing the page's data model.
 
 Boot options are acceptable, so the recommended setup is
-`inst.dud=<url>/agama-package-selector.rpm inst.solver_testcase=1`: deployment at boot with no
-config pollution (§7.2), and an exact installation set (§6.4).
+`inst.dud=<url>/agama-package-selector.rpm`: deployment at boot with no config pollution
+(§7.2), and an exact installation set, because the RPM turns on `inst.solver_testcase=1` (§6.4,
+D11).
 
 ---
 
@@ -833,7 +834,7 @@ config pollution (§7.2), and an exact installation set (§6.4).
 | `/run/agama-package-selector/data/manifest.json` (+`.gz`) | daemon | Points to the current generation (§5.2). |
 | `/run/agama-package-selector/data/<generation>/…` | daemon | Index, detail shards, patterns, product (§5.3–5.6). |
 | `/run/agama-package-selector/data/estimate-<id>.json` | daemon | Estimated install set (§5.7). |
-| `/usr/share/agama/web_ui/packages/ui-extension.js` | deployment | Agama UI extension: the "Packages" card on the summary page (§8.9). |
+| `/usr/share/agama/web_ui/packages/ui-extension.js` | deployment | Agama UI extension: the packages summary in the overview's Software card and the Software page section (§8.9). |
 | `/usr/share/agama/web_ui/index.html` (+ `.gz`) | **Agama** (patched by the daemon) | One `<script>` tag is added (§6.6); nothing else in Agama's files is changed. |
 | `/usr/lib/agama-package-selector/indexer.mjs` | deployment | Bundled daemon. |
 | `/usr/lib/systemd/system/agama-package-selector.service` | DUD only | Static unit; pre-script deployments use `systemd-run`. |
@@ -1237,6 +1238,17 @@ own index (§8.5), so the daemon needs no index to publish it.
 * If `inst.solver_testcase=1` is present in `/run/agama/cmdline.d/agama.conf` (the same parsing
   rule as Agama: the last occurrence wins), use **exact mode** (§6.4.0).
 * Otherwise use the **zypper fallback** (§6.4.1).
+* **Always on with the DUD RPM (D11):** its oneshot unit
+  `agama-package-selector-testcase.service` (`Before=agama.service agama-web-server.service`,
+  `WantedBy=multi-user.target`) runs `/usr/lib/agama-package-selector/solver-testcase.sh`, which
+  appends `inst.solver_testcase=1` to that file unless an `inst.solver_testcase` option is already
+  there. A boot option wins, so `inst.solver_testcase=0` turns exact mode off. Agama reads the
+  file only once, when it starts (`agama-software/src/service.rs`), so the unit must run before
+  it; the file is written in the initrd (`99agama-cmdline`), and the DUD files are in the root
+  before the switch to it (§7.2). The bootstrap pre-script (§7.1) and the development deployment
+  (§7.3) start when Agama is already running and do not install the unit: changing the option
+  then needs an Agama restart, which resets the installer state (§2.6a). They keep the zypper
+  estimate unless the system was booted with `inst.solver_testcase=1`.
 * In exact mode, if no new `solver.result` appears within 10 s after a software proposal finished
   (for example because Agama failed to write it), compute a zypper estimate for that proposal and
   log a warning. Exact mode is tried again on the next proposal.
@@ -1369,7 +1381,7 @@ stylesheet cannot add an interactive section. The daemon therefore adds a single
   Agama's `<script type="module" src="./index.js">`. The relative path works because
   `index.html` is served at `/`.
 * **When:** at the daemon's start, before it waits for Agama's API, so that the first page load
-  after a boot already gets the card. Only if `packages/ui-extension.js` is installed: without it
+  after a boot already gets the extension. Only if `packages/ui-extension.js` is installed: without it
   the tag would only cause a 404 and a console error. A missing `index.html` or `</head>` is
   logged once and leaves the files alone.
 * **Idempotent:** the marker comment is checked first, and nothing is done if it is present.
@@ -1451,7 +1463,7 @@ daemon frees its data and its own memory.
      is clean, `Restart=on-failure` does not start it again.
 * **What stays:** the page files and `ui-extension.js` on the root, and the `index.html` patch
   (§6.6). Deleting or rewriting files on the root frees no RAM (§2.1), so the daemon leaves them
-  alone. The page and the card check the stage and show nothing that needs the data (§8.8,
+  alone. The page and the extension check the stage and show nothing that needs the data (§8.8,
   §8.9). The `packages/data` symlink dangles, and requests for data files get 404.
 * **Expected savings:** the data (at most 60 MB by the §5 budget; about 24 MB for two Tumbleweed
   generations, §2.8.6) plus the daemon's own memory (≤ 40 MB anonymous when idle, §9). If a
@@ -1476,14 +1488,15 @@ For networks without internet access, the same files can be built and hosted loc
 Recommended boot command line (latest release, from GitHub Pages, §7.4):
 
 ```
-inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm inst.solver_testcase=1
+inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm
 ```
 
 The same file is `…/releases/latest/download/agama-package-selector.rpm` of the GitHub release,
 which is twice as long to type. To pin a version, use
 `https://github.com/lslezak/agama-package-selector/releases/download/v<version>/agama-package-selector.rpm`.
-`inst.solver_testcase=1` is optional. Without it, the daemon falls back to the zypper estimate
-automatically (§6.4).
+The RPM turns on Agama's solver testcase (`inst.solver_testcase=1`) for the exact installation
+set (§6.4, D11); boot with `inst.solver_testcase=0` to keep it off. If Agama does not save the
+testcase, the daemon falls back to the zypper estimate automatically.
 
 ### 7.1 Bootstrap pre-script (when boot options cannot be used)
 
@@ -1522,7 +1535,12 @@ installs the matching tarball. It runs these steps:
 5. Print the URL `https://<host>/packages/`.
 6. **Always `exit 0`.** A failure is only logged to stdout, because a non-zero exit would open a
    blocking retry question in the Agama UI (§2.7). The output can be found in
-   `/run/agama/scripts/pre/agama-package-selector.{stdout,stderr}`.
+   `/run/agama/scripts/pre/agama-package-selector.{stdout,stderr}`. Agama runs a pre-script only
+   once: it skips one whose `.stdout` file exists (`agama-files/src/runner.rs`), so loading the
+   profile again after a failure does nothing. The failure message says to remove that file
+   first. Without `--base-url`, `npm run release` warns unless it builds the clean release tag,
+   because the snippets then point to the GitHub release, whose tarball would not match the
+   SHA-256 of a local build (§7.4).
 
 Total runtime should stay under 2 s on a LAN, since the script blocks the config pipeline once.
 
@@ -1550,7 +1568,10 @@ script name `agama-package-selector` is fixed, because the daemon identifies the
 * the static unit `/usr/lib/systemd/system/agama-package-selector.service`
   (`After=agama-web-server.service`; the same properties as §6.1, including
   `RuntimeDirectory=agama-package-selector` and `RuntimeDirectoryPreserve=restart`);
-* the symlink `/usr/lib/systemd/system/multi-user.target.wants/agama-package-selector.service`.
+* the symlink `/usr/lib/systemd/system/multi-user.target.wants/agama-package-selector.service`;
+* the oneshot unit `/usr/lib/systemd/system/agama-package-selector-testcase.service` with its
+  `multi-user.target.wants/` symlink and `/usr/lib/agama-package-selector/solver-testcase.sh`,
+  which turn on `inst.solver_testcase=1` before Agama starts (§6.4, D11).
 
 How the DUD mechanism treats it (`live/live-root/usr/lib/dracut/modules.d/99agama-dud/agama-dud-apply.sh`):
 
@@ -1558,8 +1579,8 @@ How the DUD mechanism treats it (`live/live-root/usr/lib/dracut/modules.d/99agam
   redirects to its asset CDN work.
 * `file` detects an RPM, and the payload is unpacked with `rpm2cpio | cpio`.
 * The files are copied into the root with `cp -a` before the switch to the real root.
-  **Scriptlets do not run**, which is why the `.wants/` symlink is shipped as a file. systemd
-  then starts the unit at boot.
+  **Scriptlets do not run**, which is why the `.wants/` symlinks are shipped as files. systemd
+  then starts the units at boot.
 * Remote DUD URLs turn on network setup in the initrd (`rd.neednet=1`, DHCP unless `ip=` is
   given).
 * `inst.dud_insecure=1` disables certificate checks, for internal HTTPS servers with private
@@ -1605,7 +1626,7 @@ Every release has the same set of assets. The file names carry no version, so th
    siblings; indexer and ui-extension: esbuild). The version in `package.json` must match the workspaces' and
    `--version`.
 2. Assemble the staging tree `dist/release-staging/`: `usr/share/agama/web_ui/packages/…` (with
-   `ui-extension.js` and the `data` symlink) and `usr/lib/agama-package-selector/` (`indexer.mjs`, the unit file,
+   `ui-extension.js` and the `data` symlink) and `usr/lib/agama-package-selector/` (`indexer.mjs`, the unit files, `solver-testcase.sh`,
    `LICENSE`, `THIRD-PARTY-NOTICES.txt`). Create `agama-package-selector.tar.zst` from it:
    sorted, numeric root ownership, the commit time as mtime (`SOURCE_DATE_EPOCH`), compressed
    with Node's zstd, so the tarball is reproducible.
@@ -1679,7 +1700,7 @@ documented in `deploy/LOCAL-HOSTING.md`:
 3. **Boot** the installer with:
 
    ```
-   inst.dud=http://<lan-host>:8080/agama-package-selector.rpm inst.solver_testcase=1
+   inst.dud=http://<lan-host>:8080/agama-package-selector.rpm
    ```
 
    Use `inst.dud_insecure=1` with HTTPS servers whose certificate is not trusted by the
@@ -1734,7 +1755,7 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 **Compatibility checks** at startup:
 
 * The Agama API must answer with `x-api-version: 2`. Otherwise the page shows "Unsupported Agama
-  version" and stops; the card (§8.9) stays hidden.
+  version" and stops; the extension's summary (§8.9) stays hidden.
 * `status.json`, `manifest.json` and the data files must have a `formatVersion` the page
   supports. Otherwise a banner says "The package data service is newer/older than this page",
   with a reload button.
@@ -1844,7 +1865,8 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
     packages / 2.4 GiB (−9 % vs Agama)", the deviation of the installed size from Agama's
     `usedSpace`, plus a help button whose popover explains what the estimate includes (the
     hardware and file system packages) and what it misses (storage and boot loader packages,
-    §6.4.1 item 6), and says "Boot with inst.solver_testcase=1 for the exact list."
+    §6.4.1 item 6), and says "For the exact list, install the package selector with the
+    inst.dud= boot option, or boot with inst.solver_testcase=1."
   * The text is a link that sets the Status filter to "In the installation set".
   * Sizes: zypper's totals when the file has them; otherwise the sum over the index variants
     with the same edition, arch and repository alias (the best variant when there is none).
@@ -1862,7 +1884,7 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   `prefers-color-scheme` / `prefers-contrast` used for `"system"`. A `storage` event listener
   follows changes made in an open Agama tab. Agama's `brand.css` and product stylesheet are
   linked as well (`../assets/appearance/…`), so branding matches.
-* The texts follow Agama's UI language, like the summary card (§8.9). They come from gettext
+* The texts follow Agama's UI language, like the UI extension (§8.9). They come from gettext
   catalogs, with English as the fallback (§12a).
 
 ### 8.6 Selection model and applying changes
@@ -1937,17 +1959,19 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 | `status.state = error` | Warning banner with the daemon message; the last good data stays visible. |
 | Estimate `conflict` | The summary bar shows "Dependency conflicts (estimate)" with the problem list in a popover. |
 
-### 8.9 Agama UI integration: "Packages" card on the summary page
+### 8.9 Agama UI integration: packages in the overview's Software card
 
-A small extension script (`packages/ui-extension`, built to `ui-extension.js`) adds a
-**Packages** card to Agama's summary (overview) page, next to System, Network, Software and the
-other cards. It also adds an **Individual packages** section to Agama's Software page (item 10).
-Both link to the package selector. The script is loaded through the `index.html` tag of §6.6.
-The card was implemented in M5a (measurements in §2.15), the section and the translations in M6
-(§2.16).
+A small extension script (`packages/ui-extension`, built to `ui-extension.js`) adds the package
+selection to the **Software** card of Agama's summary (overview) page: a few plain-text lines
+with the number of selected packages, unknown names and the installation set. It also adds an
+**Additional packages** section to Agama's Software page (item 10), which lists the selection
+and links to the package selector.
+The script is loaded through the `index.html` tag of §6.6. A separate "Packages" card after the
+Software card was implemented in M5a (measurements in §2.15) and replaced in M6 (D10); the
+section and the translations were added in M6 (§2.16).
 
 **Feasibility was checked with a prototype on the VM** (agama-web-ui 25+1637, headless Firefox
-161). The card was inserted after the Software card with the same look. It disappeared on
+161). A card was inserted after the Software card with the same look. It disappeared on
 `#/software`, was re-inserted when returning to the overview, and updated to
 "3 packages selected – htop, vim, mc" after a `PATCH /api/config`. React reported no errors.
 The files were reverted afterwards.
@@ -1955,33 +1979,29 @@ The files were reverted afterwards.
 #### Technology
 
 * TypeScript compiled into **one self-contained classic script**, ≤ 80 KB gzipped (the build
-  fails above that). It is 65 KB: React and the PatternFly React components of the Software
-  page section (item 10) take about 60 KB, the card itself 6 KB. The overview card has no React:
-  it is a copy of Agama's own card. React is the extension's own copy, because Agama's is internal
-  to its bundle. PatternFly's CSS is not bundled: the styling comes from the PatternFly CSS Agama
-  already loads. The script is wrapped in an IIFE and defines no globals. Its translations are
-  separate small modules (§12a). Until M6 the limit was 10 KB (4.2–5.9 KB, without React); it
-  was raised to build the section from PatternFly components instead of hand-written markup.
+  fails above that). It is 65 KB, most of it React and the PatternFly React components. React
+  is the extension's own copy, because Agama's is internal to its bundle; it renders the
+  overview summary and the Software page section into nodes of their own (`render.ts`).
+  PatternFly's CSS is not bundled: the styling comes from the PatternFly CSS Agama already
+  loads. The script is wrapped in an IIFE and defines no globals. Its translations are separate
+  small modules (§12a). Until M6 the limit was 10 KB (4.2–5.9 KB, without React); it was raised
+  to build the section from PatternFly components instead of hand-written markup (D9).
 * Every entry point (the observer, timers, WebSocket handlers, promise chains) goes through one
   guard. On an unexpected error it logs one `console.warn`, disconnects the observer and the
   WebSocket and stays inactive. **It must never break the Agama UI.** Failed requests are not
-  errors: the card keeps what it showed (Agama may be restarting).
-* The icons (`package_2`, and `warning` for the issue look) are the outlined weight-400 Material
-  Symbols paths, from the `@material-symbols/svg-400` version Agama uses (Apache-2.0, listed in
-  `THIRD-PARTY-NOTICES.txt`).
+  errors: the summary keeps what it showed (Agama may be restarting).
 
 #### Anchors in Agama's DOM
 
 These are internal Agama class names, not an API. They are checked against the Agama source of
-`web/src/components/overview/InstallationSettings.tsx` and `components/core/Summary.tsx`:
+`web/src/components/overview/InstallationSettings.tsx`, `SoftwareSummary.tsx` and
+`components/core/Summary.tsx`:
 
 | Anchor | Use |
 |---|---|
-| `div.installation-settings-summary` | The grid of summary cards (two columns from 64 rem). |
-| `.agm-summary` containing `h3 a[href="#/software"]`, a direct child of the grid | The Software card: the insertion point and the template to copy. |
-| `.agm-summary__body` | The card body, whose content is replaced. Its flex column, the value box and the `<small>` description are copied without their content, so their classes come from Agama. |
-| `svg.agm-icon-*` (first child of the card) | Replaced with our icon; only the `agm-icon-*` size class is kept. |
-| `.pf-v6-c-skeleton` | The Software card is still loading: it is not copied yet. |
+| `div.installation-settings-summary` | The grid of summary cards. |
+| `.agm-summary` containing `h3 a[href="#/software"]`, a direct child of the grid | The Software card. |
+| `.agm-summary__body`, a direct child of the Software card | The card body. Its only React child is the flex column with Agama's value and description; the summary is appended after it. |
 
 If any anchor is missing, the extension does nothing. The installer then simply looks as it does
 without the extension. `scripts/check-agama-anchors.mjs` checks the matching Agama sources in CI
@@ -1990,55 +2010,57 @@ without the extension. `scripts/check-agama-anchors.mjs` checks the matching Aga
 #### Behaviour
 
 1. **Insertion:** a `MutationObserver` on `document.documentElement` (`childList`, `subtree`)
-   calls `ensure()`, which is cheap. `ensure()` returns at once if the card exists or the grid is
-   absent. Otherwise it takes a deep copy of the Software card (`cloneNode(true)`), which brings
-   the same markup, icon column, PatternFly classes, theme and branding. It then:
-   * sets `id="aps-packages-summary"`;
-   * removes the `data-ouia-component-id` attributes;
-   * replaces the icon with our own SVG (Material Symbols `package_2`, 24 px, the same `agm-icon-md`
-     class);
-   * sets the title link to `/packages/` with the text "Packages";
-   * replaces the body with the value and description elements;
-   * inserts the card after the Software card (`after()`).
-   The card is only cloned once the Software card has finished loading, meaning it contains no
-   `.pf-v6-c-skeleton`, so no loading skeleton gets copied. If React moves the Software card
-   within the grid, `ensure()` moves the card after it again.
-2. **React coexistence:** the card is a foreign sibling inside a React-managed container. React
-   only inserts and removes its own nodes, which was confirmed by the prototype. When React
-   re-creates the grid (navigation), the card disappears with it and the observer adds it again.
-   The extension never modifies nodes owned by React.
-3. **Content**:
+   calls `ensure()`, which is cheap. It returns at once when the summary
+   (`id="aps-packages-summary"`) is the last child of the Software card's body, and does nothing
+   without the anchors. Otherwise it appends an empty block to the body: a flex column with
+   Agama's gap (`pf-v6-l-flex pf-m-column pf-m-gap-sm`) and one gap above it
+   (`pf-v6-u-mt-sm`). The block is added while the Software card is still loading too; Agama's
+   skeletons are inside its own column. If something is ever appended after the block, it is
+   moved to the end again.
+2. **React coexistence:** the block is a foreign node inside a React-managed card. React only
+   inserts and removes its own nodes, and in the body it only manages the column before the
+   block, so it never inserts nodes around it. When React re-creates the card (navigation), the
+   block disappears with it and the observer adds it again. The extension never modifies nodes
+   owned by React.
+3. **Content:** the extension's React renders the block (`summary.tsx`). Every line is a
+   `<small>` with the classes of Agama's description (`pf-v6-u-text-color-subtle text-balance`).
+   The block has no link and lists no names: the overview only summarizes, and the package
+   selector is reached from the Software page section (item 10), like Agama's own patterns.
 
-   | State | Value | Description |
-   |---|---|---|
-   | Loading | skeleton-free "…" | – |
-   | 0 packages selected | "No additional packages" | "Select individual packages" |
-   | n selected | "n packages selected" | The first 5 names, then ", …" |
-   | Installation set available | (as above) | + "873 packages will be installed" (exact) or "About 873 packages will be installed" (estimate), from `status.json` + the installation-set file (§5.7). While a new set is computed, the previous one stays. |
-   | Names Agama cannot find (`selectResolvable` issues of the software scope, §2.10) | bold, warning icon (like Agama's `hasIssues`) | + "n packages not found" (bold) |
-   | Daemon not running (`status.json` 404), stage `configuring` | (as above) | + "Package data service is not running" |
+   | State | Lines, in this order |
+   |---|---|
+   | Loading | – (the block is empty) |
+   | n selected, installation set available (stage `configuring`) | "Additional 3 packages selected, in total about 873 packages will be installed." The set comes from `status.json` + the installation-set file (§5.7); "about" only for the zypper estimate, not for Agama's exact result. While a new set is computed, the previous one stays. |
+   | Empty selection, installation set available | "In total about 873 packages will be installed." |
+   | n selected, no installation set (loading, daemon missing, outside `configuring`) | "Additional 3 packages selected"; nothing for an empty selection |
+   | Names Agama cannot find (`selectResolvable` issues of the software scope, §2.10) | + "n packages not found" (bold). Agama shows the warning icon and "Invalid software selection" in the same card itself. |
+   | Daemon not running (`status.json` 404), stage `configuring` | + "Package data service is not running" (instead of the installation set) |
 
-   Each description entry is its own `<small>` in the card's flex column. The lines are only
-   rebuilt when they changed, because every DOM change wakes the `MutationObserver`.
+   The sentence is built from two plural messages ("Additional %s package selected",
+   "in total %s package will be installed.") joined by a translatable "%s, %s", because one
+   message cannot have two plural numbers. Translator comments explain the parts.
+
+   React only changes the nodes that differ, so a render with an unchanged view does not wake
+   the `MutationObserver`.
 
 4. **Data:** `GET /api/status` (stage), `GET /api/config` (`software.packages`),
    `GET /api/issues` (unknown names), `GET /api/system` (the UI language, item 7), and `/packages/data/status.json` + the installation-set
    file. All are same-origin, with Agama's login cookie, and fetched with `cache: "no-store"`. An
    installation-set file is only fetched when `status.json` names a new id (the files never
    change).
-5. **Start:** nothing happens until the card is first inserted (the overview is only shown after
-   the login). Then `GET /api/auth` must return 200 (an empty body, §2.15); on a 401 the card
-   waits for its next insertion, and while Agama cannot be reached it retries every 5 s.
+5. **Start:** nothing happens until the summary or the section is first inserted (the overview
+   is only shown after the login). Then `GET /api/auth` must return 200 (an empty body, §2.15);
+   on a 401 the extension waits for the next insertion, and while Agama cannot be reached it retries every 5 s.
 6. **Updates:** the extension opens its own `/api/ws` connection **only after `GET /api/auth`
    returns 200**; the prototype connected before login and logged a console error. On
    `ConfigChanged`, `ProposalChanged` or `IssuesChanged` of the software scope it refreshes,
    debounced by 300 ms; on `StageChanged` at once. On a close it backs off (5 s doubling to
-   60 s) and checks `GET /api/auth` before reconnecting; a 401 stops it until the card is
+   60 s) and checks `GET /api/auth` before reconnecting; a 401 stops it until the summary is
    inserted again. A reconnect refreshes, because events may have been missed. It disconnects
    when the page is hidden (`visibilitychange`) and reconnects (and refreshes) when it is visible
-   again. Every new insertion of the card (navigation back to the overview) refreshes too.
+   again. Every new insertion of the summary (navigation back to the overview) refreshes too.
    The daemon publishes the installation set without an Agama event, so `status.json` is polled
-   while the card is shown and the page is visible: every 1 s for 15 s after a software event,
+   while the summary is shown and the page is visible: every 1 s for 15 s after a software event,
    every 2 s while the daemon is busy (`starting`, `indexing`, `estimating`,
    `waiting-for-repos`, or an estimate `pending`), otherwise every 30 s.
 7. **Language:** Agama's UI language (§12a), read from `GET /api/system` (`l10n.locale`) when
@@ -2048,19 +2070,20 @@ without the extension. `scripts/check-agama-anchors.mjs` checks the matching Aga
    `/packages/ui-extension/<name>-<hash>.js`; English needs no request. If the import fails, the
    current language stays. Numbers are formatted for the language (`1.234 Pakete`).
 8. **Stage:** outside `configuring` the extension does not fetch any data files (they have been
-   deleted, §6.8). If the card is visible at all, it shows the selection from `/api/config` only,
-   without the installation-set line and without the "not running" message. Agama itself leaves
-   the overview during installation, so in practice the card is not visible then. The extension
+   deleted, §6.8). If the summary is visible at all, it shows the selection from `/api/config`
+   only, without the installation-set line and without the "not running" message. Agama itself
+   leaves the overview during installation, so in practice the summary is not visible then. The extension
    closes its WebSocket, stops polling and stays inert.
-9. **Link target:** a plain navigation to `/packages/`. The package selector page has a
+9. **Link target:** a plain navigation to `/packages/` (the section's buttons; the overview
+   summary has no link). The package selector page has a
    "Back to installer" link to `/#/` (§8.5).
-10. **Software page section** (M6): an "Individual packages" section on Agama's Software page,
+10. **Software page section** (M6): an "Additional packages" section on Agama's Software page,
    after "Additional patterns". It is described below.
 
 #### The Software page section
 
 The same observer and controller handle it: one state, one refresh, and one render for both the
-card and the section. The section (`software.tsx`) uses the same PatternFly React components as
+summary and the section. The section (`software.tsx`) uses the same PatternFly React components as
 Agama's sections: `Page.Section` (a compact `Card` with `CardHeader`, `Flex`, `Title`,
 `CardBody`, and a `CardFooter` with a `Split`), the `NothingSelected` empty state
 (`EmptyState` with `EmptyStateBody`, `EmptyStateFooter` and `EmptyStateActions`), and a plain
@@ -2084,10 +2107,10 @@ come from this React's own `useId` counter and could repeat Agama's
 
 | State | Header | Body | Footer |
 |---|---|---|---|
-| Nothing selected | "Individual packages" and the description "Packages selected one by one, in addition to the patterns." | Agama's empty state: "None selected", a line of text and a primary "Select packages" button | none |
-| n selected | + "n selected" (like the patterns' "3 of 16 selected") | The first 10 names, "and n more", and "n packages not found" (bold, warning colour) | secondary "Change packages" button |
+| Nothing selected | "Additional packages" and the description "Individually selected packages, in addition to the patterns." | Agama's empty state: "None selected", a line of text and a primary "Select packages" button | none |
+| n selected | + "n selected" (like the patterns' "3 of 16 selected") | The first 10 names next to each other, wrapping (PatternFly's inline list), "…and n more", and "n packages not found" (bold, warning colour) | secondary "Change packages" button |
 
-All links go to `/packages/`. Like the card,
+All links go to `/packages/`. Like the summary,
 the section is a foreign node in a React-managed container: it disappears when React replaces
 the grid, for example for the progress screen of a new proposal, and the observer inserts it
 again.
@@ -2095,12 +2118,12 @@ again.
 #### Implementation
 
 `packages/ui-extension/src/`: `main.ts` (the guard and the `MutationObserver`), `controller.ts`
-(start, refresh, polling, stage, visibility, language), `card.ts` (anchors, `ensureCard`,
-`renderCard`), `software.tsx` (the Software page section: `SOFTWARE_ANCHORS`,
+(start, refresh, polling, stage, visibility, language), `summary.tsx` (the overview summary:
+`ANCHORS`, `ensureSummary`, `renderSummary`), `render.ts` (the React roots), `software.tsx` (the Software page section: `SOFTWARE_ANCHORS`,
 `ensureSoftwareSection`, `renderSoftwareSection`, and its PatternFly React components), `view.ts` (the texts as a pure function of
 the state), `api.ts` (requests), `ws.ts` (events and backoff), `i18n.ts` (the catalogs on demand),
-`catalogs.ts` (the name → file map, replaced by the build), `icons.ts`. The prototype it started from (about 70 lines) is reproduced in
-**Appendix A**.
+`catalogs.ts` (the name → file map, replaced by the build). The prototype of the first, separate
+card (about 70 lines) is reproduced in **Appendix A**.
 
 ---
 
@@ -2161,8 +2184,7 @@ reboot (§7.3).
   (React escaping); links are shown only for `http(s)` URLs, with
   `rel="noopener noreferrer"`.
 * **The UI extension runs inside the Agama UI origin** and has the same rights as the Agama UI.
-  It therefore follows the same rules: it renders text only (`textContent` in the card, React
-  escaping in the Software page section, never `innerHTML` with data), and it only reads: `/api/auth`, `/api/status`, `/api/config`, `/api/issues`, `/api/system`,
+  It therefore follows the same rules: it renders text only (React escaping, never `innerHTML` with data), and it only reads: `/api/auth`, `/api/status`, `/api/config`, `/api/issues`, `/api/system`,
   `/api/ws`, and our own static files (the data and its translation catalogs).
 * **Translation catalogs** are compiled at build time. A catalog's `Plural-Forms` expression is
   turned into code only if it consists of `n`, numbers and C operators (§12a); anything else fails
@@ -2186,7 +2208,8 @@ reboot (§7.3).
 2. **Selection by name only.** Agama picks the version, arch and repository. The variants table is
    informative only.
 3. **The installation set is exact only with `inst.solver_testcase=1`** (§6.4.0), which adds
-   about 2 s to every software proposal. Without it, the zypper estimate (§6.4.1, item 6) is
+   about 2 s to every software proposal. The DUD RPM turns it on (D11); the pre-script
+   deployment cannot. Without it, the zypper estimate (§6.4.1, item 6) is
    approximate and always labelled as such.
 4. **Pre-script side effects:** the bootstrap entry is visible in the Agama config for a few
    seconds, until the daemon removes it (§6.7). Removing it costs one extra config apply
@@ -2206,8 +2229,8 @@ reboot (§7.3).
 9. **No package list after the installation has started.** The daemon deletes its data when the
    stage leaves `configuring` (§6.8), so the page cannot be used to look at the package list
    during or after the installation. The selection itself stays visible in Agama's config.
-10. **The summary card depends on internal Agama markup** (§8.9). An Agama UI change can make
-   the card disappear silently, but it cannot break the installer. The CI job checks the anchors
+10. **The UI extension depends on internal Agama markup** (§8.9). An Agama UI change can make
+   the packages summary or the Software page section disappear silently, but it cannot break the installer. The CI job checks the anchors
    against the latest Agama sources (§14).
 
 ---
@@ -2255,7 +2278,7 @@ reboot (§7.3).
 
 ## 12a. Translations
 
-Added in M6 (2026-12-21); findings in §2.16. The package selector page, the summary card and the
+Added in M6 (2026-12-21); findings in §2.16. The package selector page, the overview's packages summary and the
 Software page section follow **Agama's UI language**. They use gettext catalogs, with English as
 the source language and the fallback.
 
@@ -2290,8 +2313,8 @@ the source language and the fallback.
   login, so the login form is English, as in Agama. `SystemChanged{scope: "l10n"}` invalidates the
   query. A new language re-mounts the page (`key`); the draft survives in `sessionStorage` and the
   view state in the location hash. `<html lang>` is set to the language with its region (`zh-TW`).
-* **The card and the section:** the build (`catalogs-plugin.mjs`) writes each catalog, limited to
-  the card's own strings (16), to `dist/ui-extension/<name>-<hash>.js`, an ES module. The content
+* **The UI extension:** the build (`catalogs-plugin.mjs`) writes each catalog, limited to
+  the extension's own strings (16), to `dist/ui-extension/<name>-<hash>.js`, an ES module. The content
   hash keeps browsers from using an old catalog after an update. The deployments copy the
   directory to `web_ui/packages/ui-extension/`. The script itself only carries the
   name → file map and imports the catalog it needs (§8.9 item 7). Bundling all catalogs into the
@@ -2311,7 +2334,7 @@ the source language and the fallback.
                               release
 /eslint.config.mjs, /.prettierrc.json
 /scripts/deploy-dev.mjs       development deployment (§7.3)
-/scripts/check-agama-anchors.mjs  the Agama markup the card and the section rely on (§8.9, §14)
+/scripts/check-agama-anchors.mjs  the Agama markup the UI extension relies on (§8.9, §14)
 /scripts/i18n.mjs             `npm run i18n`: the translation template and msgmerge (§12a);
                               lib/i18n.mjs: extraction, PO parsing, catalog compilation, the
                               Vite plugin
@@ -2329,14 +2352,17 @@ the source language and the fallback.
 /packages/web/                Vite + React + PatternFly app: src/{api,data,model,search,hooks,
                               components}/, App.tsx, theme.ts, i18n.ts; test/ (Vitest, jsdom);
                               e2e/ (browser checks run on the VM, run-vm.mjs)
-/packages/ui-extension/       Agama summary-page card and Software page section (§8.9):
-                              src/{main,controller,card,view,api,ws,i18n,catalogs,
-                              icons}.ts and software.tsx (React + PatternFly); esbuild →
+/packages/ui-extension/       Agama UI extension: the overview's packages summary and the
+                              Software page section (§8.9): src/{main,controller,view,api,ws,
+                              i18n,catalogs,render}.ts and {summary,software}.tsx (React +
+                              PatternFly); esbuild →
                               dist/ui-extension.js (IIFE, ≤ 80 KB gzipped) and
                               dist/ui-extension/<name>-<hash>.js (the catalogs,
                               catalogs-plugin.mjs); test/ (Vitest + jsdom,
                               fixtures/{overview,software}.html)
 /deploy/                      agama-package-selector.service (the systemd unit),
+                              agama-package-selector-testcase.service + solver-testcase.sh
+                              (inst.solver_testcase=1 for the DUD RPM),
                               bootstrap.sh.in, profile-snippet.json.in, pages-index.html.in,
                               agama-package-selector.spec (DUD RPM), build-rpm-container.sh,
                               RELEASING.md, LOCAL-HOSTING.md
@@ -2354,8 +2380,7 @@ tarball and the RPM (in `/usr/lib/agama-package-selector/`, next to `LICENSE`). 
 runtime dependency closure of the page and the daemon (26 packages: React, PatternFly, TanStack,
 … under MIT, `yaml` under ISC, `tslib` under 0BSD) with their license texts, plus the Red Hat
 fonts that PatternFly bundles (OFL-1.1). The closure covers everything the bundlers can include;
-a package that is only partly bundled is still listed whole. The two Material Symbols icons the
-UI extension copies are listed as well (Apache-2.0).
+a package that is only partly bundled is still listed whole.
 
 Release artifacts and their build are described in §7.4. Local hosting is described in §7.5.
 `/deploy/` additionally holds `RELEASING.md`, `LOCAL-HOSTING.md` and
@@ -2439,7 +2464,11 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
   * On the VM (manually, §2.14): after `agama config load …/profile-snippet.json`,
     `agama config show` contains no `scripts` key.
 * **Packaging (`scripts/test/packaging.test.ts`):** the `systemd-run` command carries every
-  `[Service]` setting of the unit file; `bootstrap.sh` run against a temporary root
+  `[Service]` setting of the unit file; `solver-testcase.sh` against a temporary `agama.conf`
+  appends `inst.solver_testcase=1` (also after a last line without a newline), keeps an option
+  given at boot (`=0`, upper case, a bare key), adds it only once, creates no missing file and
+  exits with 0; its unit runs before Agama from `multi-user.target`, and the RPM spec ships the
+  `.wants/` link; `bootstrap.sh` run against a temporary root
   (`APS_BOOTSTRAP_ROOT`) with stubbed `systemctl`, `curl`, `systemd-run` and `hostname`: it
   installs the verified tarball (old files removed, the `data` symlink kept) and starts the daemon
   with the removal flag; a wrong checksum or a failed download installs nothing and still exits
@@ -2451,27 +2480,29 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     PO parsing with a German fixture (`scripts/test/fixtures/de.po`: multi-line strings,
     escapes, plurals, and skipped fuzzy, untranslated and obsolete entries); `Plural-Forms`
     (Russian's three forms; `alert(1)` and out-of-range indexes are rejected); the page's Vite
-    modules; the card's catalog modules with its own strings only, their hashed names, and the
+    modules; the extension's catalog modules with its own strings only, their hashed names, and the
     name → file map in the script.
   * `packages/shared/test/i18n.test.ts`: locale → catalog and BCP 47 tag, plurals, numbers,
     positional placeholders and `%%`.
   * Page (`page.test.tsx`): German from `/api/system`, and English again after
     `SystemChanged{l10n}` with the draft kept; a language without a catalog stays English; an l10n
     event with the same locale does not re-mount the page.
-  * Card: the language at the start and after `SystemChanged{l10n}` (with `1.234` for German), no
+  * UI extension: the language at the start and after `SystemChanged{l10n}` (with `1.234` for German), no
     `/api/system` request on other events, a failed catalog import that keeps the current
     language, and the last of overlapping language changes winning.
 * **UI extension:**
   * Unit tests (Vitest + jsdom) with the overview grid as Firefox rendered it on the VM
-    (`test/fixtures/overview.html`, §2.15): the card is inserted once after Software with
-    Agama's markup (no OUIA ids, its own icon, link and title), re-inserted after the grid is
-    re-created, follows a moved Software card, waits for the skeleton to go, does nothing
-    without the anchors, and renders names as text. The texts and plurals, the warning look, and
-    a render that leaves an unchanged DOM alone.
+    (`test/fixtures/overview.html`, §2.15): the summary is added once, at the end of the
+    Software card's body after Agama's value and description, without a card of its own;
+    re-inserted after the grid is re-created; moved back to the end when a node is appended
+    after it; added while the card is loading; nothing without the anchors. Its plain-text
+    lines (no link, no names): the number of selected packages and the installation set in one
+    sentence, only the total for an empty selection, "about" only for the estimate, nothing while
+    loading, the bold not-found line, updates in place. The texts and plurals.
   * The Software page section, with the page as Firefox rendered it on the VM
     (`test/fixtures/software.html`): inserted once after "Additional patterns" with the grid
     item's layout classes, only on `#/software` itself, nothing without the anchors, moved
-    after a moved patterns item, the empty state, ten names with "and n more", unknown names,
+    after a moved patterns item, the empty state, ten names with "…and n more", unknown names,
     and names rendered as text. Controller: the section follows config changes, and comes back
     after the grid is re-created.
   * Controller tests with a mocked Agama (`fetch`, a fake `WebSocket`, fake timers): nothing
@@ -2486,20 +2517,22 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     or `index.html`, and removal (also of a tag with another script path). Daemon integration
     tests: the patch at startup and again within 2 s after `index.html` is replaced the way rpm
     does it, `--no-ui-extension`, and `--remove-ui-extension`.
-  * e2e on the VM (`ui-extension`, M5a gate): no card on the login page; the card appears after
-    the login, after the Software card, with Agama's markup; a `PATCH` of the selection shows up,
-    and so does the installation set that belongs to it (the line must match the set the daemon
-    published, at most 2 s later); an unknown name shows the warning icon; after navigating to
-    `#/software` and back the card is there once, with a change made meanwhile; the link opens
+  * e2e on the VM (`ui-extension`, M5a gate, changed in M6): no summary on the login page; the
+    summary appears after the login and ends the Software card's body, with Agama's six cards
+    and no card of its own, and without a link; a `PATCH` of the selection
+    shows up, and so does the installation set that belongs to it (the line must match the set
+    the daemon published, at most 2 s later); an unknown name is reported in bold; after
+    navigating to `#/software` and back the summary is there once, with a change made
+    meanwhile; once Agama is idle, the Software page section's "Change packages" link opens
     the package selector; no console errors or warnings. The config is restored with `PUT`.
     The Software page (M6): the section follows "Additional patterns" in the grid, lists the
     selection with the unknown name, shows the empty state with its link for an empty
-    selection, and ten of twelve names with "and 2 more" and the "Change packages" link.
+    selection, and ten of twelve names with "…and 2 more" and the "Change packages" link.
   * **Anchor check in CI:** the `agama-anchors` job of `ci.yml` checks out the latest
     `agama-project/agama` (`web/src` only) and runs `scripts/check-agama-anchors.mjs`: the grid
     class and the Software card in `InstallationSettings.tsx`, `SOFTWARE.root` and its
-    `"/software"` path, the hash router, `agm-summary`, `agm-summary__body`, the `h3` title, the
-    skeleton and the warning colour in `Summary.tsx`, `</head>` in `index.html`, and for the
+    `"/software"` path, the hash router, `agm-summary`, `agm-summary__body` and the `h3` title in
+    `Summary.tsx`, `</head>` in `index.html`, and for the
     Software page section the patterns link (`PATHS.patternsSelection`,
     `"/software/patterns/select"`) and the `<Grid hasGutter>` with `<GridItem lg={6}>` sections
     in `SoftwarePage.tsx`. `ci.yml`
@@ -2540,7 +2573,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 | M4 ✓ | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels | **Done 2026-12-20**, findings in §2.13. `install-set` passes on the VM in both modes: 306–372 ms exact, 608–1371 ms estimate; the estimate finds 836 of 877 packages (−9 % vs Agama); 292 tests pass |
 | M5 ✓ | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet. **2026-12-21**, findings in §2.14: the profile snippet (URL and inline) works on the VM, the DUD payload applied with the DUD script's steps starts at boot as a `multi-user.target` dependency; 303 tests pass. A real boot with `inst.dud=` works, and the first run of the release workflow succeeded (GitHub release and GitHub Pages URLs) |
 | M5a ✓ | Agama UI integration: `ui-extension.js`, `index.html` patching in the daemon, anchor CI check | The card appears on a fresh VM, survives navigation and apply, and the extension produces no console errors. **2026-12-21**, findings in §2.15: the new daemon patched Agama's untouched `index.html` on the VM, and `ui-extension` passes there (selection after 1.05–1.19 s, a new installation set 218–259 ms after it is published, no console errors), as do the other default browser checks; 345 tests pass. A boot with `inst.dud=` from a build that contains the card passes `ui-extension` too |
-| M6 ✓ | Optional: IndexedDB cache, translations, non-rpm-md fallback, Software-page link (§8.9 item 10) | **2026-12-21**, findings in §2.16. Done: **translations** (§12a) and the **Software page section** (§8.9 item 10). On the VM, `ui-extension` passes with the section, and the card, the section and the page follow a switch to German and back. 377 tests pass. Not done: the IndexedDB cache (the index loads in 319–575 ms, under its 1.5 s criterion) and non-rpm-md repositories (not chosen for M6; still in §12) |
+| M6 ✓ | Optional: IndexedDB cache, translations, non-rpm-md fallback, Software-page link (§8.9 item 10) | **2026-12-21**, findings in §2.16. Done: **translations** (§12a) and the **Software page section** (§8.9 item 10). On the VM, `ui-extension` passes with the section, and the card, the section and the page follow a switch to German and back; this was repeated with the PatternFly React section (D9) on a freshly booted VM, together with the other default browser checks. The separate "Packages" card was then replaced by a plain-text summary inside Agama's Software card (D10), with all default browser checks passing again. 374 tests pass. Not done: the IndexedDB cache (the index loads in 319–575 ms, under its 1.5 s criterion) and non-rpm-md repositories (not chosen for M6; still in §12) |
 
 ---
 
@@ -2551,7 +2584,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 | # | Question | Decision |
 |---|---|---|
 | D1 | Hosting of release artifacts | **GitHub releases** of `lslezak/agama-package-selector`, with stable asset names (§7.4), plus the latest RPM and profile snippet on **GitHub Pages** under short URLs for the boot prompt (2026-12-21). Building and hosting in a local network is documented (§7.5). |
-| D2 | Source of the installation set | **`inst.solver_testcase=1` (exact) whenever it is present, otherwise the zypper dry-run fallback** (§6.4). The choice is automatic; no configuration is needed. |
+| D2 | Source of the installation set | **`inst.solver_testcase=1` (exact) whenever it is present, otherwise the zypper dry-run fallback** (§6.4). The choice is automatic; no configuration is needed. Since D11 the DUD RPM turns the option on. |
 | D3 | Target products | **Tumbleweed** for now. **Leap 16.1 and newer / SLE 16.1 and newer** on a best-effort basis; Leap 16.0 / SLE 16.0 are not supported (§1, §2.8.2). |
 | D4 | `inst.cors` | Not needed: the page is served from Agama's own static directory, so it is same-origin. |
 | D5 | "(Re)start package data service" button in the page | **No.** The page only explains how to deploy or start the service when `status.json` is missing (§8.8). |
@@ -2559,6 +2592,8 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 | D7 | Language in v1 | **English only**, for both the package selector page and the summary card. The strings go through `_()`/`n_()` helpers, so translations can be added later. **M6 (2026-12-21): translations added**; the page, the card and the section follow Agama's UI language (§12a). Package summaries stay English (§2.16). |
 | D8 | RAM used by the generated data | **Kept on tmpfs** (`/run/agama-package-selector/data`, symlinked from `web_ui/packages/data`), because deleting files on the live root frees no RAM. **Deleted when the installation starts**, and the daemon exits (§6.8). |
 | D9 | Markup of the Software page section (2026-12-21) | **PatternFly React components**, bundled with the extension's own React into `ui-extension.js`. The script's limit went from 10 KB to 80 KB gzipped (65 KB). The markup then matches Agama's sections without repeating PatternFly's structure by hand (§8.9, §2.16). |
+| D10 | Place of the package selection on the overview (2026-12-21) | **Inside Agama's Software card** instead of a "Packages" card of its own: plain-text lines with the number of selected packages, unknown names and the installation set (§8.9). No names and no link: the package selector is reached from the Software page section, so the overview stays a summary. It needs no copied card markup or icons. |
+| D11 | Agama's solver testcase (2026-12-21) | **Always on with the DUD RPM**: a oneshot unit adds `inst.solver_testcase=1` to Agama's boot options before Agama starts, unless the option was given at boot (`=0` turns it off). The installation set is then Agama's exact result, at about 2 s per software proposal and one testcase of about 10 MB on tmpfs (§2.6a). The zypper estimate stays as the fallback when no `solver.result` appears, and for the pre-script deployment, which starts too late (§6.4). |
 
 ### Open questions
 

@@ -1,12 +1,12 @@
-// Ties the card to its data (§8.9, "Behaviour" 3–7): inserts the card on DOM changes, loads the
-// selection, the issues and the installation set, follows Agama's events and the daemon's
-// status.json, and goes inert outside the `configuring` stage.
+// Ties the packages summary and the Software page section to their data (§8.9, "Behaviour"
+// 3–7): inserts them on DOM changes, loads the selection, the issues and the installation set,
+// follows Agama's events and the daemon's status.json, and goes inert outside `configuring`.
 
 import * as api from "./api.ts";
-import { ensureCard, renderCard, CARD_ID } from "./card.ts";
 import { ensureSoftwareSection, renderSoftwareSection, SECTION_ID } from "./software.tsx";
 import { setLocale } from "./i18n.ts";
-import { cardView, softwareView, type CardState } from "./view.ts";
+import { ensureSummary, renderSummary, SUMMARY_ID } from "./summary.tsx";
+import { softwareView, summaryView, type PackagesState } from "./view.ts";
 import { Events, type AgamaEvent } from "./ws.ts";
 
 /** Events are coalesced: Agama sends several per change (§2.3). */
@@ -27,7 +27,7 @@ const SOFTWARE_EVENTS = new Set(["ConfigChanged", "ProposalChanged", "IssuesChan
 export type Guard = <A extends unknown[]>(fn: (...args: A) => unknown) => (...args: A) => void;
 
 export class Controller {
-  readonly state: CardState = { notFound: 0 };
+  readonly state: PackagesState = { notFound: 0 };
   private readonly doc: Document;
   private readonly guard: Guard;
   private readonly events: Events;
@@ -43,7 +43,7 @@ export class Controller {
   private refreshAgain = false;
   private fastUntil = 0;
   private daemonBusy = false;
-  private estimate: { id: string; value: CardState["install"] } | undefined;
+  private estimate: { id: string; value: PackagesState["install"] } | undefined;
 
   constructor(doc: Document, guard: Guard) {
     this.doc = doc;
@@ -63,19 +63,19 @@ export class Controller {
   /** Called for every DOM mutation batch, so it has to be cheap. */
   onMutation(): void {
     if (this.disabled) return;
-    const card = ensureCard(this.doc);
-    if (card?.inserted) renderCard(card.card, cardView(this.state));
+    const summary = ensureSummary(this.doc);
+    if (summary?.inserted) renderSummary(summary.summary, summaryView(this.state));
     const section = ensureSoftwareSection(this.doc);
     if (section?.inserted) renderSoftwareSection(section.section, softwareView(this.state));
-    if (!card?.inserted && !section?.inserted) return;
+    if (!summary?.inserted && !section?.inserted) return;
     // The overview or the Software page was (re-)entered: start, or bring it up to date.
     if (!this.active) this.guard(() => this.start())();
     else this.scheduleRefresh(0);
   }
 
-  /** The card or the Software page section is shown. */
+  /** The packages summary or the Software page section is shown. */
   private shown(): boolean {
-    return !!(this.doc.getElementById(CARD_ID) ?? this.doc.getElementById(SECTION_ID));
+    return !!(this.doc.getElementById(SUMMARY_ID) ?? this.doc.getElementById(SECTION_ID));
   }
 
   disable(): void {
@@ -91,7 +91,7 @@ export class Controller {
       const ok = await api.loggedIn();
       if (this.disabled) return;
       if (ok === undefined) {
-        // Agama is not reachable right now: try again while the card is shown.
+        // Agama is not reachable right now: try again while the summary is shown.
         setTimeout(
           this.guard(() => this.shown() && !this.active && this.start()),
           START_RETRY_MS,
@@ -108,7 +108,7 @@ export class Controller {
     }
   }
 
-  /** Back to waiting for the next time the card is inserted (logout, disabled). */
+  /** Back to waiting for the next time the summary or the section is inserted (logout, disabled). */
   private deactivate(): void {
     this.active = false;
     this.events.close();
@@ -167,7 +167,7 @@ export class Controller {
     );
   }
 
-  /** Loads everything the card shows; serialised, a request during a refresh runs once more. */
+  /** Loads everything the summary and the section show; serialised, a request during a refresh runs once more. */
   private refresh(): Promise<void> {
     if (this.refreshing) {
       this.refreshAgain = true;
@@ -235,7 +235,7 @@ export class Controller {
   private schedulePoll(): void {
     clearTimeout(this.pollTimer);
     this.pollTimer = undefined;
-    if (!this.active || this.inert || !this.visible() || !this.doc.getElementById(CARD_ID)) return;
+    if (!this.active || this.inert || !this.visible() || !this.doc.getElementById(SUMMARY_ID)) return;
     const delay = Date.now() < this.fastUntil ? POLL_FAST_MS : this.daemonBusy ? POLL_BUSY_MS : POLL_IDLE_MS;
     this.pollTimer = setTimeout(
       this.guard(async () => {
@@ -250,8 +250,8 @@ export class Controller {
   }
 
   private render(): void {
-    const card = this.doc.getElementById(CARD_ID);
-    if (card) renderCard(card, cardView(this.state));
+    const summary = this.doc.getElementById(SUMMARY_ID);
+    if (summary) renderSummary(summary, summaryView(this.state));
     const section = this.doc.getElementById(SECTION_ID);
     if (section) renderSoftwareSection(section, softwareView(this.state));
   }

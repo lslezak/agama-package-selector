@@ -1,0 +1,19 @@
+# Turns on Agama's solver testcase (inst.solver_testcase=1) for the exact installation set
+# (SPECIFICATION.md §6.4, §7.2). Only the DUD RPM installs it, with the
+# multi-user.target.wants/ symlink: it must run before Agama starts, which the bootstrap
+# pre-script and the development deployment are too late for.
+
+[Unit]
+Description=Agama package selector: save Agama's solver testcase
+Documentation=https://github.com/lslezak/agama-package-selector
+# Agama reads /run/agama/cmdline.d/agama.conf once, when it starts.
+Before=agama.service agama-web-server.service
+ConditionPathExists=/run/agama/cmdline.d/agama.conf
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/lib/agama-package-selector/solver-testcase.sh
+
+[Install]
+WantedBy=multi-user.target

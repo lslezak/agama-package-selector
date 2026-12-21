@@ -32,10 +32,11 @@ workflow deploys the site; the repository needs two settings for that:
 
 3. **Check on a fresh Agama VM** (Tumbleweed live image, rebooted):
    - Serve `dist/release/` (`python3 -m http.server 8080 --directory dist/release`) and boot the
-     VM with these boot options, then run `npm run e2e -- --host <vm>`; all checks pass:
+     VM with this boot option, then run `npm run e2e -- --host <vm>`; all checks pass, and
+     `install-set` reports `mode: agama-testcase` (the RPM turns on Agama's solver testcase):
 
      ```
-     inst.dud=http://<this-machine>:8080/agama-package-selector.rpm inst.solver_testcase=1
+     inst.dud=http://<this-machine>:8080/agama-package-selector.rpm
      ```
 
    - Reboot the VM without boot options and run

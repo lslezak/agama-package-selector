@@ -1,4 +1,4 @@
-// Translation helpers of the card (§8.9, §12a): the same runtime as the page. The language is
+// Translation helpers of the UI extension (§8.9, §12a): the same runtime as the page. The language is
 // Agama's UI language (GET /api/system → l10n.locale); the catalog for it is a small module next
 // to the script, imported on demand, so English needs no request at all.
 

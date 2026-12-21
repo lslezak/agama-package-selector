@@ -95,6 +95,13 @@ mkdirSync(lib, { recursive: true });
 cpSync(path.join(root, "packages/indexer/dist/indexer.mjs"), path.join(lib, "indexer.mjs"));
 chmodSync(path.join(lib, "indexer.mjs"), 0o755);
 cpSync(UNIT_FILE, path.join(lib, `${UNIT_NAME}.service`));
+// The DUD RPM's unit that turns on Agama's solver testcase before Agama starts (§6.4, §7.2).
+cpSync(
+  path.join(root, "deploy/agama-package-selector-testcase.service"),
+  path.join(lib, `${UNIT_NAME}-testcase.service`),
+);
+cpSync(path.join(root, "deploy/solver-testcase.sh"), path.join(lib, "solver-testcase.sh"));
+chmodSync(path.join(lib, "solver-testcase.sh"), 0o755);
 cpSync(path.join(root, "LICENSE"), path.join(lib, "LICENSE"));
 writeFileSync(
   path.join(lib, "THIRD-PARTY-NOTICES.txt"),
@@ -183,3 +190,17 @@ console.log(`\nrelease ${version} (base URL ${baseUrl}):`);
 for (const f of [...assets, "SHA256SUMS"]) console.log(`  dist/release/${f}`);
 if (!existsSync(rpm)) console.log("  (no RPM: --no-rpm)");
 if (existsSync(pages)) console.log(`GitHub Pages site (${PAGES_URL}): dist/pages/{aps.rpm,profile.json,index.html}`);
+
+// Without --base-url, bootstrap.sh fetches the tarball of this version's GitHub release and checks
+// it against the SHA-256 of this build: they only match for a clean build of the release tag.
+if (!opt("--base-url")) {
+  const git = (...argv) => spawnSync("git", argv, { cwd: root, encoding: "utf8" });
+  const tag = git("describe", "--exact-match", "--tags", "HEAD").stdout?.trim();
+  const dirty = git("status", "--porcelain", "--untracked-files=no").stdout?.trim();
+  if (tag !== `v${version}` || dirty)
+    console.warn(
+      `\nwarning: this is not a clean build of the tag v${version}, but bootstrap.sh and the profile ` +
+        `snippets point to the GitHub release v${version}, whose tarball will not match this build. ` +
+        `To serve this build yourself, use --base-url <url> (deploy/LOCAL-HOSTING.md).`,
+    );
+}

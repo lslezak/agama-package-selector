@@ -1,13 +1,12 @@
-// The card's texts and plurals (§8.9, "Content"; §14).
+// The texts of the packages summary and their plurals (§8.9, "Content"; §14).
 
 import { describe, expect, it } from "vitest";
 import { format, n_, number } from "../src/i18n.ts";
-import { cardView } from "../src/view.ts";
+import { summaryView } from "../src/view.ts";
 
-const texts = (s: Parameters<typeof cardView>[0]) => {
-  const v = cardView(s);
-  return [v.value, ...v.lines.map((l) => (l.bold ? `**${l.text}**` : l.text))];
-};
+/** The lines, bold ones in **. */
+const texts = (s: Parameters<typeof summaryView>[0]) =>
+  summaryView(s).lines.map((l) => (l.bold ? `**${l.text}**` : l.text));
 
 describe("i18n", () => {
   it("uses the English plural rules and formats numbers", () => {
@@ -18,60 +17,58 @@ describe("i18n", () => {
   });
 });
 
-describe("cardView", () => {
-  it("shows a placeholder while loading", () => {
-    expect(cardView({ notFound: 0 })).toEqual({ value: "…", lines: [], warning: false });
+describe("summaryView", () => {
+  it("shows nothing while loading, and nothing about an empty selection", () => {
+    expect(texts({ notFound: 0 })).toEqual([]);
+    expect(texts({ selected: [], notFound: 0 })).toEqual([]);
   });
 
-  it("shows an empty selection", () => {
-    expect(texts({ selected: [], notFound: 0 })).toEqual(["No additional packages", "Select individual packages"]);
-  });
-
-  it("names up to five packages", () => {
-    expect(texts({ selected: ["htop"], notFound: 0 })).toEqual(["1 package selected", "htop"]);
-    expect(texts({ selected: ["a", "b", "c", "d", "e"], notFound: 0 })).toEqual([
-      "5 packages selected",
-      "a, b, c, d, e",
-    ]);
+  it("counts the selected packages without naming them", () => {
+    expect(texts({ selected: ["htop"], notFound: 0 })).toEqual(["Additional 1 package selected"]);
     expect(texts({ selected: ["a", "b", "c", "d", "e", "f", "g"], notFound: 0 })).toEqual([
-      "7 packages selected",
-      "a, b, c, d, e, …",
+      "Additional 7 packages selected",
     ]);
+    expect(texts({ selected: new Array(1234).fill("x"), notFound: 0 })).toEqual(["Additional 1,234 packages selected"]);
   });
 
-  it("adds the installation set in configuring only", () => {
-    const base = { selected: ["htop"], notFound: 0, daemon: "running" as const };
-    expect(texts({ ...base, stage: "configuring", install: { count: 873, exact: true } })[2]).toBe(
-      "873 packages will be installed",
-    );
-    expect(texts({ ...base, stage: "configuring", install: { count: 1204, exact: false } })[2]).toBe(
-      "About 1,204 packages will be installed",
-    );
-    expect(texts({ ...base, stage: "configuring", install: { count: 1, exact: true } })[2]).toBe(
-      "1 package will be installed",
-    );
+  it("adds the installation set to the same sentence, in configuring only", () => {
+    const base = { selected: ["htop", "vim", "mc"], notFound: 0, daemon: "running" as const };
+    expect(texts({ ...base, stage: "configuring", install: { count: 1204, exact: false } })).toEqual([
+      "Additional 3 packages selected, in total about 1,204 packages will be installed.",
+    ]);
+    // Agama's own result (inst.solver_testcase=1) is not "about".
+    expect(texts({ ...base, stage: "configuring", install: { count: 873, exact: true } })).toEqual([
+      "Additional 3 packages selected, in total 873 packages will be installed.",
+    ]);
+    expect(texts({ ...base, selected: ["htop"], stage: "configuring", install: { count: 1, exact: true } })).toEqual([
+      "Additional 1 package selected, in total 1 package will be installed.",
+    ]);
     expect(texts({ ...base, stage: "installing", install: { count: 873, exact: true } })).toEqual([
-      "1 package selected",
-      "htop",
+      "Additional 3 packages selected",
     ]);
   });
 
-  it("warns about names Agama cannot find", () => {
-    const v = cardView({ selected: ["htop", "nope"], notFound: 1, stage: "configuring" });
-    expect(v.warning).toBe(true);
+  it("shows only the total for an empty selection", () => {
+    const base = { selected: [], notFound: 0, daemon: "running" as const, stage: "configuring" as const };
+    expect(texts({ ...base, install: { count: 836, exact: false } })).toEqual([
+      "In total about 836 packages will be installed.",
+    ]);
+    expect(texts({ ...base, install: { count: 873, exact: true } })).toEqual([
+      "In total 873 packages will be installed.",
+    ]);
+  });
+
+  it("reports names Agama cannot find, in bold", () => {
     expect(texts({ selected: ["htop", "nope"], notFound: 1 })).toEqual([
-      "2 packages selected",
-      "htop, nope",
+      "Additional 2 packages selected",
       "**1 package not found**",
     ]);
   });
 
   it("reports a missing daemon in configuring only", () => {
-    expect(texts({ selected: [], notFound: 0, stage: "configuring", daemon: "missing" })).toContain(
+    expect(texts({ selected: [], notFound: 0, stage: "configuring", daemon: "missing" })).toEqual([
       "Package data service is not running",
-    );
-    expect(texts({ selected: [], notFound: 0, stage: "finished", daemon: "missing" })).not.toContain(
-      "Package data service is not running",
-    );
+    ]);
+    expect(texts({ selected: [], notFound: 0, stage: "finished", daemon: "missing" })).toEqual([]);
   });
 });

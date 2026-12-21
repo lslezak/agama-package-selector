@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-// The card's data and updates against a mocked Agama (§8.9 "Behaviour" 3–7, §14).
+// The data and updates of the packages summary and the Software page section, against a mocked
+// Agama (§8.9 "Behaviour" 3–7, §14).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonStatus, InstallEstimate } from "@aps/shared";
-import { CARD_ID } from "../src/card.ts";
+import { SUMMARY_ID } from "../src/summary.tsx";
 import { Controller, POLL_FAST_MS, REFRESH_DEBOUNCE_MS, type Guard } from "../src/controller.ts";
 import { setCatalogs, setLocale } from "../src/i18n.ts";
 import { MAX_BACKOFF_MS, MIN_BACKOFF_MS } from "../src/ws.ts";
@@ -89,9 +90,9 @@ const guard: Guard =
     }
   };
 
-const card = () => document.getElementById(CARD_ID);
-const texts = () =>
-  [card()!.querySelector(".pf-v6-c-content")!, ...card()!.querySelectorAll("small")].map((e) => e.textContent);
+const summary = () => document.getElementById(SUMMARY_ID);
+/** The summary's lines in the Software card. */
+const texts = () => [...summary()!.querySelectorAll("small")].map((e) => e.textContent);
 /** Lets the fetches settle and runs due timers. */
 const settle = async (ms = 0) => {
   await vi.advanceTimersByTimeAsync(ms);
@@ -139,7 +140,7 @@ describe("Controller", () => {
     start();
     showOverview();
     await settle();
-    expect(texts()).toEqual(["2 packages selected", "htop, vim", "877 packages will be installed"]);
+    expect(texts()).toEqual(["Additional 2 packages selected, in total 877 packages will be installed."]);
     expect(server.requests[0]).toBe("/api/auth");
     expect(FakeSocket.open).toHaveLength(1);
     expect(FakeSocket.all[0]!.url).toBe("ws://localhost:3000/api/ws");
@@ -150,13 +151,15 @@ describe("Controller", () => {
     start();
     showOverview();
     await settle(10_000);
-    expect(texts()).toEqual(["…"]);
+    expect(texts()).toEqual([]);
     expect(FakeSocket.all).toHaveLength(0);
-    // After the login Agama shows the overview again: the card is inserted and starts.
+    // After the login Agama shows the overview again: the summary is inserted and starts.
     server.loggedIn = true;
     showOverview();
     await settle();
-    expect(texts()).toEqual(["No additional packages", "Select individual packages"]);
+    // Nothing is selected, and there is no installation set yet: the summary stays empty.
+    expect(texts()).toEqual([]);
+    expect(server.count("/api/config")).toBeGreaterThan(0);
     expect(FakeSocket.open).toHaveLength(1);
   });
 
@@ -166,11 +169,7 @@ describe("Controller", () => {
     start();
     showOverview();
     await settle();
-    expect(texts()).toEqual([
-      "No additional packages",
-      "Select individual packages",
-      "About 800 packages will be installed",
-    ]);
+    expect(texts()).toEqual(["In total about 800 packages will be installed."]);
 
     const configs = server.count("/api/config");
     server.packages = ["htop"];
@@ -181,17 +180,17 @@ describe("Controller", () => {
     ws.send({ type: "ConfigChanged", scope: "network" });
     await settle(REFRESH_DEBOUNCE_MS);
     expect(server.count("/api/config")).toBe(configs + 1);
-    expect(texts()).toEqual(["1 package selected", "htop", "About 800 packages will be installed"]);
+    expect(texts()).toEqual(["Additional 1 package selected, in total about 800 packages will be installed."]);
 
-    // The daemon publishes the new set a little later; the card polls status.json meanwhile.
+    // The daemon publishes the new set a little later; status.json is polled meanwhile.
     server.status = { state: "ready", estimateId: "e2", estimateState: "ok", estimateSource: "zypper-dry-run" };
     server.estimates.set("e2", { source: "zypper-dry-run", result: "ok", packages: new Array(801).fill({}) });
     await settle(POLL_FAST_MS);
-    expect(texts()[2]).toBe("About 801 packages will be installed");
+    expect(texts()).toEqual(["Additional 1 package selected, in total about 801 packages will be installed."]);
     expect(server.count("/packages/data/estimate-e1.json")).toBe(1);
   });
 
-  it("shows names Agama cannot find with the warning icon", async () => {
+  it("shows names Agama cannot find, in bold", async () => {
     server.packages = ["htop", "nope"];
     server.issues = [
       { scope: "software", class: "selectResolvable" },
@@ -201,8 +200,8 @@ describe("Controller", () => {
     start();
     showOverview();
     await settle();
-    expect(texts()).toEqual(["2 packages selected", "htop, nope", "1 package not found"]);
-    expect(card()!.querySelector("svg")!.getAttribute("data-icon-name")).toBe("warning");
+    expect(texts()).toEqual(["Additional 2 packages selected", "1 package not found"]);
+    expect(summary()!.querySelector("small:last-child")!.className).toContain("pf-v6-u-font-weight-bold");
   });
 
   it("reports a daemon that is not running", async () => {
@@ -220,17 +219,17 @@ describe("Controller", () => {
     start();
     showOverview();
     await settle();
-    expect(texts()).toHaveLength(3);
+    expect(texts()).toEqual(["Additional 1 package selected, in total 1 package will be installed."]);
     server.stage = "installing";
     server.status = undefined;
     FakeSocket.open[0]!.send({ type: "StageChanged", stage: "installing" });
     await settle();
-    expect(texts()).toEqual(["1 package selected", "htop"]);
+    expect(texts()).toEqual(["Additional 1 package selected"]);
     expect(FakeSocket.open).toHaveLength(0);
     const before = server.requests.length;
     await settle(120_000);
     expect(server.requests.length).toBe(before);
-    // Navigation re-inserts the card: it still reads the config, but no data file.
+    // Navigation re-inserts the summary: it still reads the config, but no data file.
     showOverview();
     await settle();
     expect(server.requests.slice(before).filter((r) => r.startsWith("/packages/"))).toEqual([]);
@@ -253,7 +252,7 @@ describe("Controller", () => {
     server.down = false;
     await settle(MAX_BACKOFF_MS);
     expect(FakeSocket.open).toHaveLength(1);
-    // Logged out: no more reconnects until the card is inserted again.
+    // Logged out: no more reconnects until the summary is inserted again.
     server.loggedIn = false;
     FakeSocket.open[0]!.drop();
     await settle(10 * MAX_BACKOFF_MS);
@@ -275,10 +274,10 @@ describe("Controller", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     await settle();
     expect(FakeSocket.open).toHaveLength(1);
-    expect(texts()[0]).toBe("1 package selected");
+    expect(texts()[0]).toBe("Additional 1 package selected");
   });
 
-  it("brings the card up to date when the overview is shown again", async () => {
+  it("brings the summary up to date when the overview is shown again", async () => {
     start();
     showOverview();
     await settle();
@@ -287,7 +286,7 @@ describe("Controller", () => {
     await settle();
     showOverview();
     await settle();
-    expect(texts()).toEqual(["1 package selected", "mc"]);
+    expect(texts()).toEqual(["Additional 1 package selected"]);
     expect(FakeSocket.all).toHaveLength(1);
   });
 
@@ -297,9 +296,12 @@ describe("Controller", () => {
         language: "de",
         plural: (n) => +(n != 1),
         messages: {
-          Packages: ["Pakete"],
-          "%s package selected": ["%s Paket ausgewählt", "%s Pakete ausgewählt"],
-          "%s package will be installed": ["%s Paket wird installiert", "%s Pakete werden installiert"],
+          "Additional %s package selected": ["%s zusätzliches Paket ausgewählt", "%s zusätzliche Pakete ausgewählt"],
+          "in total %s package will be installed.": [
+            "insgesamt wird %s Paket installiert.",
+            "insgesamt werden %s Pakete installiert.",
+          ],
+          "%s, %s": ["%s, %s"],
         },
       },
     });
@@ -310,16 +312,14 @@ describe("Controller", () => {
     start();
     showOverview();
     await settle();
-    expect(card()!.querySelector("h3")!.textContent!.trim()).toBe("Pakete");
-    expect(texts()).toEqual(["2 Pakete ausgewählt", "htop, vim", "1.234 Pakete werden installiert"]);
+    expect(texts()).toEqual(["2 zusätzliche Pakete ausgewählt, insgesamt werden 1.234 Pakete installiert."]);
     expect(server.count("/api/system")).toBe(1);
 
     // The user switches Agama to English.
     server.locale = "en_US.UTF-8";
     FakeSocket.open[0]!.send({ type: "SystemChanged", scope: "l10n" });
     await settle();
-    expect(card()!.querySelector("h3")!.textContent!.trim()).toBe("Packages");
-    expect(texts()).toEqual(["2 packages selected", "htop, vim", "1,234 packages will be installed"]);
+    expect(texts()).toEqual(["Additional 2 packages selected, in total 1,234 packages will be installed."]);
     // Other system changes do not fetch the large /api/system again.
     FakeSocket.open[0]!.send({ type: "SystemChanged", scope: "software" });
     await settle(1000);
@@ -338,9 +338,9 @@ describe("Controller", () => {
     FakeSocket.open[0]!.send({ type: "ConfigChanged", scope: "software" });
     await settle(REFRESH_DEBOUNCE_MS);
     expect(items()).toEqual(["htop", "vim"]);
-    // From the Software page to the overview: the card shows the same selection.
+    // From the Software page to the overview: the summary shows the same selection.
     showOverview();
     await settle();
-    expect(texts().slice(0, 2)).toEqual(["2 packages selected", "htop, vim"]);
+    expect(texts()[0]).toBe("Additional 2 packages selected");
   });
 });

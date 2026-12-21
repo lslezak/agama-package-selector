@@ -130,7 +130,7 @@ describe("catalogs", () => {
     expect(catalog.plural(1)).toBe(0);
   });
 
-  it("are modules next to the card, with its own strings only", async () => {
+  it("are modules next to the extension script, with its own strings only", async () => {
     const poDir = path.join(tmp, "po");
     rmSync(poDir, { recursive: true, force: true });
     const { mkdirSync } = await import("node:fs");
@@ -142,8 +142,11 @@ describe("catalogs", () => {
     // The content hash in the name keeps browsers from using an old catalog after an update.
     expect(file).toMatch(/^de-[0-9a-f]{8}\.js$/);
     const catalog = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(source)}`)).default;
-    expect(catalog.messages["Packages"]).toEqual(["Pakete"]);
-    expect(catalog.messages["%s package will be installed"]).toHaveLength(2);
+    expect(catalog.messages["Additional %s package selected"]).toEqual([
+      "%s zusätzliches Paket ausgewählt",
+      "%s zusätzliche Pakete ausgewählt",
+    ]);
+    expect(catalog.messages["In total about %s package will be installed."]).toHaveLength(2);
     // Strings of the page are left out.
     expect(catalog.messages["Back to installer"]).toBeUndefined();
 

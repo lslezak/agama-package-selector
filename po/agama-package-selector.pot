@@ -72,24 +72,10 @@ msgid_plural "%s packages not found"
 msgstr[0] ""
 msgstr[1] ""
 
-#: packages/ui-extension/src/view.ts
-#, c-format
-msgid "%s package selected"
-msgid_plural "%s packages selected"
-msgstr[0] ""
-msgstr[1] ""
-
 #: packages/web/src/components/PackagesPage.tsx
 #, c-format
 msgid "%s package selected by you"
 msgid_plural "%s packages selected by you"
-msgstr[0] ""
-msgstr[1] ""
-
-#: packages/ui-extension/src/view.ts
-#, c-format
-msgid "%s package will be installed"
-msgid_plural "%s packages will be installed"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -117,6 +103,12 @@ msgstr ""
 msgid "%s · will be installed"
 msgstr ""
 
+#. TRANSLATORS: joins "Additional 3 packages selected" and "in total 873 packages will be installed." into one sentence
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s, %s"
+msgstr ""
+
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "(selected)"
 msgstr ""
@@ -142,19 +134,23 @@ msgstr ""
 msgid "-lang, -doc"
 msgstr ""
 
-#: packages/ui-extension/src/view.ts
-#, c-format
-msgid "About %s package will be installed"
-msgid_plural "About %s packages will be installed"
-msgstr[0] ""
-msgstr[1] ""
-
 #: packages/web/src/components/InstallSetSummary.tsx
 msgid "About the estimate"
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "Actions"
+msgstr ""
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: packages/ui-extension/src/software.tsx
+msgid "Additional packages"
 msgstr ""
 
 #: packages/web/src/components/PackagesPage.tsx
@@ -181,10 +177,6 @@ msgstr ""
 
 #: packages/web/src/components/FilterToolbar.tsx
 msgid "Best match"
-msgstr ""
-
-#: packages/web/src/components/InstallSetSummary.tsx
-msgid "Boot with inst.solver_testcase=1 for the exact list."
 msgstr ""
 
 #: packages/web/src/components/DetailsPanel.tsx
@@ -286,6 +278,10 @@ msgstr ""
 msgid "Estimated: %s / %s (%s%d %% vs Agama)"
 msgstr ""
 
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
+msgstr ""
+
 #: packages/web/src/components/FilterToolbar.tsx
 msgid "Hidden"
 msgstr ""
@@ -310,8 +306,22 @@ msgstr ""
 msgid "In the installation set"
 msgstr ""
 
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total %s package will be installed."
+msgid_plural "In total %s packages will be installed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] ""
+msgstr[1] ""
+
 #: packages/ui-extension/src/software.tsx
-msgid "Individual packages"
+msgid "Individually selected packages, in addition to the patterns."
 msgstr ""
 
 #: packages/web/src/components/SelectionAction.tsx
@@ -359,10 +369,6 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: packages/ui-extension/src/view.ts
-msgid "No additional packages"
-msgstr ""
-
 #: packages/web/src/components/InstallSetSummary.tsx
 msgid "No installation set"
 msgstr ""
@@ -403,16 +409,12 @@ msgstr ""
 msgid "Package selection is not available during installation"
 msgstr ""
 
-#: packages/ui-extension/src/card.ts packages/web/src/components/PackageTable.tsx
+#: packages/web/src/components/PackageTable.tsx
 msgid "Packages"
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "Packages selected by me"
-msgstr ""
-
-#: packages/ui-extension/src/software.tsx
-msgid "Packages selected one by one, in addition to the patterns."
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
@@ -531,10 +533,6 @@ msgstr ""
 
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Select for installation"
-msgstr ""
-
-#: packages/ui-extension/src/view.ts
-msgid "Select individual packages"
 msgstr ""
 
 #: packages/ui-extension/src/software.tsx
@@ -740,10 +738,19 @@ msgstr ""
 msgid "You have not selected any packages."
 msgstr ""
 
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total 873 packages will be installed."
 #: packages/ui-extension/src/view.ts
 #, c-format
-msgid "and %s more"
-msgid_plural "and %s more"
+msgid "in total %s package will be installed."
+msgid_plural "in total %s packages will be installed."
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total about 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total about %s package will be installed."
+msgid_plural "in total about %s packages will be installed."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -760,3 +767,10 @@ msgstr ""
 #, c-format
 msgid "without %s"
 msgstr ""
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "…and %s more"
+msgid_plural "…and %s more"
+msgstr[0] ""
+msgstr[1] ""

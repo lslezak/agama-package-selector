@@ -1,4 +1,4 @@
-// The card's own connection to Agama's events (§8.9, "Updates"). It is opened only after a
+// The UI extension's own connection to Agama's events (§8.9, "Updates"). It is opened only after a
 // successful GET /api/auth, because a refused WebSocket logs a console error. On a close it
 // backs off from 5 s to 60 s and checks the login again before reconnecting.
 

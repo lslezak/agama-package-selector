@@ -32,6 +32,12 @@ msgid_plural "%s packages selected"
 msgstr[0] "%s Paket ausgewählt"
 msgstr[1] "%s Pakete ausgewählt"
 
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] "%s zusätzliches Paket ausgewählt"
+msgstr[1] "%s zusätzliche Pakete ausgewählt"
+
 #: packages/ui-extension/src/view.ts
 msgid "No additional packages"
 msgstr "Keine zusätzlichen "
@@ -62,3 +68,9 @@ msgstr "Anführungszeichen „und“\nZeilen"
 
 #~ msgid "Old message"
 #~ msgstr "Alte Meldung"
+
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] "Insgesamt wird etwa %s Paket installiert."
+msgstr[1] "Insgesamt werden etwa %s Pakete installiert."

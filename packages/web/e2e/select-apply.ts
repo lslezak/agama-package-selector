@@ -49,14 +49,36 @@ const rowLabels = (page: Page, name: string) =>
 const actionBarText = (page: Page) =>
   page.evaluate(() => document.querySelector(".aps-actionbar-text")?.textContent ?? null);
 
-/** Waits for the n-th "Selection applied" toast; returns the time it took. */
+/**
+ * Counts the "Selection applied" toasts as they appear (`window.apsApplied`). The page closes a
+ * toast after 4 s, so the first one may be gone when the second appears (it was, in exact mode,
+ * where each proposal takes about 2 s longer).
+ */
+async function trackApplied(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { apsApplied?: number };
+    w.apsApplied = 0;
+    new MutationObserver((records) => {
+      for (const r of records)
+        for (const node of r.addedNodes)
+          if (node instanceof Element)
+            for (const t of [node, ...node.querySelectorAll(".pf-v6-c-alert__title")])
+              if (
+                t.matches(".pf-v6-c-alert-group .pf-v6-c-alert__title") &&
+                t.textContent?.includes("Selection applied")
+              )
+                w.apsApplied! += 1;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+}
+
+/** Waits for the n-th "Selection applied" toast since trackApplied; returns the time it took. */
 async function waitApplied(page: Page, n: number): Promise<number> {
   const t0 = Date.now();
   await page.waitForFunction(
     (n) =>
-      [...document.querySelectorAll(".pf-v6-c-alert-group .pf-v6-c-alert__title")].filter((e) =>
-        e.textContent?.includes("Selection applied"),
-      ).length >= n || document.querySelector(".aps-actionbar .pf-m-danger"),
+      ((window as unknown as { apsApplied?: number }).apsApplied ?? 0) >= n ||
+      document.querySelector(".aps-actionbar .pf-m-danger"),
     { timeout: 90_000 },
     n,
   );
@@ -88,6 +110,7 @@ try {
     UNKNOWN,
   );
   check(true, "the unknown selected name is reported");
+  await trackApplied(page);
 
   // Select htop with the checkbox and apply.
   await search(page, "htop");

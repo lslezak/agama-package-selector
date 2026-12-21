@@ -1,6 +1,6 @@
-// Same-origin requests of the card (§8.9, "Data"). Agama's login cookie authenticates them.
+// Same-origin requests of the UI extension (§8.9, "Data"). Agama's login cookie authenticates them.
 // Network errors and unexpected answers resolve to undefined: Agama may be restarting, and the
-// card then keeps what it showed before.
+// extension then keeps what it showed before.
 
 import { estimateFileName, type DaemonStatus, type InstallEstimate } from "@aps/shared";
 

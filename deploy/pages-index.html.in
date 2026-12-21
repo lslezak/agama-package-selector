@@ -17,7 +17,7 @@
       <a href="https://github.com/lslezak/agama-package-selector">project</a> for details.
     </p>
     <h2>Boot option</h2>
-    <pre>inst.dud=@PAGES_URL@aps.rpm inst.solver_testcase=1</pre>
+    <pre>inst.dud=@PAGES_URL@aps.rpm</pre>
     <p>Then open <code>https://&lt;installer&gt;/packages/</code>.</p>
     <h2>Profile</h2>
     <pre>agama config load @PAGES_URL@profile.json</pre>

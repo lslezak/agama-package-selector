@@ -59,6 +59,53 @@ describe("systemd unit (§6.1)", () => {
   });
 });
 
+describe("solver testcase unit of the DUD RPM (§6.4, §7.2)", () => {
+  const script = path.join(repo, "deploy/solver-testcase.sh");
+  const run = (content?: string) => {
+    const conf = path.join(tempDir(), "agama.conf");
+    if (content !== undefined) writeFileSync(conf, content);
+    const r = spawnSync("sh", [script, conf], { encoding: "utf8" });
+    return { status: r.status, stdout: r.stdout, conf: existsSync(conf) ? readFileSync(conf, "utf8") : undefined };
+  };
+
+  it("appends inst.solver_testcase=1 to the boot options", () => {
+    const r = run("live.password=agama\ninst.dud=https://example.org/aps.rpm\n");
+    expect(r.status).toBe(0);
+    expect(r.conf).toBe("live.password=agama\ninst.dud=https://example.org/aps.rpm\ninst.solver_testcase=1\n");
+    expect(run("").conf).toBe("inst.solver_testcase=1\n");
+    // A last line without a newline stays an option of its own.
+    expect(run("live.password=agama").conf).toBe("live.password=agama\ninst.solver_testcase=1\n");
+  });
+
+  it("keeps an option given at boot, also =0, and runs only once", () => {
+    for (const given of ["inst.solver_testcase=0\n", "INST.SOLVER_TESTCASE=1\n", "a=1 inst.solver_testcase b=2\n"])
+      expect(run(given).conf).toBe(given);
+    const conf = path.join(tempDir(), "agama.conf");
+    writeFileSync(conf, "live.password=agama\n");
+    spawnSync("sh", [script, conf]);
+    spawnSync("sh", [script, conf]);
+    expect(readFileSync(conf, "utf8")).toBe("live.password=agama\ninst.solver_testcase=1\n");
+  });
+
+  it("does not create the file, and always exits with 0", () => {
+    const r = run();
+    expect(r.status).toBe(0);
+    expect(r.conf).toBeUndefined();
+    // Not a lookalike: inst.solver_testcase_x is another option.
+    expect(run("inst.solver_testcase_x=0\n").conf).toBe("inst.solver_testcase_x=0\ninst.solver_testcase=1\n");
+  });
+
+  it("runs before Agama starts, from the multi-user target", () => {
+    const unit = readFileSync(path.join(repo, "deploy/agama-package-selector-testcase.service"), "utf8");
+    expect(unit).toMatch(/^Before=agama\.service agama-web-server\.service$/m);
+    expect(unit).toMatch(/^Type=oneshot$/m);
+    expect(unit).toMatch(/^ExecStart=\/bin\/sh \/usr\/lib\/agama-package-selector\/solver-testcase\.sh$/m);
+    expect(unit).toMatch(/^WantedBy=multi-user\.target$/m);
+    const spec = readFileSync(path.join(repo, "deploy/agama-package-selector.spec"), "utf8");
+    expect(spec).toContain("/usr/lib/systemd/system/multi-user.target.wants/agama-package-selector-testcase.service");
+  });
+});
+
 describe("bootstrap.sh (§7.1)", () => {
   /** A staging tree, its tarball, stubbed commands and a root to install into. */
   function sandbox(options: { checksum?: string; active?: boolean; curlFails?: boolean; dudUnit?: boolean } = {}) {
@@ -143,6 +190,8 @@ describe("bootstrap.sh (§7.1)", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("does not match");
     expect(r.stdout).toContain("the installation failed");
+    // Agama would not run it again otherwise.
+    expect(r.stdout).toContain("rm /run/agama/scripts/pre/agama-package-selector.stdout");
     expect(existsSync(path.join(s.root, "usr/share/agama/web_ui/packages/old.js"))).toBe(true);
     expect(s.calls().some((c) => c.startsWith("systemd-run"))).toBe(false);
   });
@@ -181,7 +230,7 @@ describe("profile snippets and notices", () => {
   it("shows the short GitHub Pages URLs on the landing page", () => {
     const html: string = renderPagesIndex("1.2.3");
     expect(html).toContain("Agama package selector 1.2.3");
-    expect(html).toContain("inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm inst.solver_testcase=1");
+    expect(html).toContain("<pre>inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm</pre>");
     expect(html).toContain("agama config load https://lslezak.github.io/agama-package-selector/profile.json");
     expect(html).toContain('href="https://github.com/lslezak/agama-package-selector/releases/tag/v1.2.3"');
     expect(html).not.toMatch(/@[A-Z_]+@/);
@@ -193,7 +242,6 @@ describe("profile snippets and notices", () => {
     expect(text).toMatch(/^yaml \d+\.\d+\.\d+ \(ISC\)$/m);
     expect(text).toContain("@patternfly/react-core");
     expect(text).toContain("OFL-1.1");
-    expect(text).toMatch(/^Material Symbols .* \(Apache-2\.0\)$/m);
     expect(text).not.toContain("@aps/");
     expect(text).not.toContain("vitest");
   });

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Anchor check (SPECIFICATION.md §8.9, §14): the summary-page card and the index.html patch rely
+// Anchor check (SPECIFICATION.md §8.9, §14): the UI extension and the index.html patch rely
 // on internal parts of Agama's web UI, not on an API. This checks that they still exist in an
 // Agama source checkout, to warn early about upstream markup changes.
 //
 //   node scripts/check-agama-anchors.mjs <agama checkout>
 //
-// Keep it in step with ANCHORS in packages/ui-extension/src/card.ts, SOFTWARE_ANCHORS in
+// Keep it in step with ANCHORS in packages/ui-extension/src/summary.tsx, SOFTWARE_ANCHORS in
 // packages/ui-extension/src/software.tsx, and §6.6.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -19,10 +19,8 @@ export const ANCHORS = [
   ["routes/paths.ts", 'root: "/software"', 'the Software route (href "#/software")'],
   ["router.tsx", "createHashRouter", "hash routes (#/software)"],
   ["components/core/Summary.tsx", 'className="agm-summary"', "the card element"],
-  ["components/core/Summary.tsx", 'className="agm-summary__body"', "the card body"],
-  ["components/core/Summary.tsx", '<Title headingLevel="h3">', "the card title (h3)"],
-  ["components/core/Summary.tsx", "<Skeleton", "the loading skeleton the card waits for"],
-  ["components/core/Summary.tsx", "textColorStatusWarning", "the warning look of a card with issues"],
+  ["components/core/Summary.tsx", 'className="agm-summary__body"', "the card body the packages summary joins"],
+  ["components/core/Summary.tsx", '<Title headingLevel="h3">', "the card title (h3) with the Software link"],
   ["index.html", "</head>", "where the daemon adds the script tag (§6.6)"],
   // The Software page section (§8.9 item 10); keep in step with SOFTWARE_ANCHORS in
   // packages/ui-extension/src/software.tsx.

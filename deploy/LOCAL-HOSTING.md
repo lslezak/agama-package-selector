@@ -39,7 +39,7 @@ Any static HTTP or HTTPS server that the installer can reach works:
 **Boot option** (recommended): boot the installer with
 
 ```
-inst.dud=http://<lan-host>:8080/agama-package-selector.rpm inst.solver_testcase=1
+inst.dud=http://<lan-host>:8080/agama-package-selector.rpm
 ```
 
 Add `inst.dud_insecure=1` for an HTTPS server whose certificate the installation medium does
@@ -70,3 +70,7 @@ of its URL, and the script fetches the tarball with `agama download`.
 Open `https://<installer>/packages/` and log in with the installer's root password, or run
 `systemctl status agama-package-selector` on the installer. The bootstrap script's output is in
 `/run/agama/scripts/pre/agama-package-selector.stdout`.
+
+Agama runs a pre-script only once: loading the profile again after a failed run does nothing.
+To retry, remove that `.stdout` file first. A SHA-256 mismatch means the files were built without
+`--base-url` pointing to your server (the script then downloads the GitHub release's tarball).

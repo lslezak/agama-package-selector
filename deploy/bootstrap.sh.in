@@ -61,5 +61,9 @@ install_and_start() {
 
 if ! install_and_start; then
   echo "$NAME $VERSION: the installation failed (see above); the installer is not affected"
+  # Agama skips a pre-script whose .stdout file exists (agama-files/src/runner.rs).
+  echo "Agama runs a pre-script only once: to retry, run"
+  echo "  rm /run/agama/scripts/pre/$NAME.stdout"
+  echo "and load the profile again"
 fi
 exit 0
