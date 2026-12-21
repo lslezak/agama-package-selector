@@ -25,7 +25,7 @@ jobs:
           zypper --non-interactive install --no-recommends
           git-core tar gzip zstd rpm-build nodejs-default npm-default gh
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check that the tag matches package.json
         run: |

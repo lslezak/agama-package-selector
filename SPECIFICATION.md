@@ -1,6 +1,6 @@
 # Agama Package Selector – Specification
 
-Status: **In implementation** (decisions D1–D8 in §16) · Date: 2026-12-21 · Milestones M0–M4 are done and M5 is implemented, except for its real-boot checks (§15); the Agama UI integration (M5a) is next.
+Status: **In implementation** (decisions D1–D8 in §16) · Date: 2026-12-21 · Milestones M0–M5 are done (§15); the Agama UI integration (M5a) is next.
 
 A standalone web UI for selecting individual RPM packages to install with the
 [Agama](https://github.com/agama-project/agama) installer. It is a static page served by the
@@ -593,9 +593,9 @@ from a separate LAN host.
   `systemctl is-enabled` still says `disabled`, because it only looks at links in `/etc`. The
   unit started and published the data. The VM's `rpm` accepts the package (`rpm -K`, and
   `rpm -i --test` with the `nodejs >= 24` dependency).
-* **Not yet checked:** a real boot with `inst.dud=` (it needs the VM's boot menu), and the
-  GitHub release and GitHub Pages URLs (they need a published release; the release workflow
-  itself has not run yet).
+* **Real boot and first release (2026-12-21):** a real boot of the VM with `inst.dud=` works,
+  and the first run of the release workflow succeeded: it published the GitHub release and
+  the GitHub Pages URLs.
 * **Clock skew:** the VM's clock was 9 hours behind (not synchronised), so `tar` warned about
   every file "in the future". `bootstrap.sh` extracts with `--touch`.
 * **Startup at boot:** the static unit can start before Agama's API is up. The daemon's backoff
@@ -2265,7 +2265,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 | M2 ✓ | Page: login, data loading, virtualized table, search worker, filters, details drawer | **Done 2026-12-20**, findings in §2.10. Search p95 6–8 ms in the VM's Firefox; 246 tests pass; `smoke` passes on the VM |
 | M3 ✓ | Selection draft, review, apply/rebase, issues, used space, installation notice | **Done 2026-12-20**, findings in §2.11. `select-apply` passes on the VM (apply 0.4–0.9 s); 267 tests pass. `install-release` on a real installation passes the release checks (§2.12) |
 | M4 ✓ | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels | **Done 2026-12-20**, findings in §2.13. `install-set` passes on the VM in both modes: 306–372 ms exact, 608–1371 ms estimate; the estimate finds 836 of 877 packages (−9 % vs Agama); 292 tests pass |
-| M5 (✓ except the boot checks) | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet. **2026-12-21**, findings in §2.14: the profile snippet (URL and inline) works on the VM, the DUD payload applied with the DUD script's steps starts at boot as a `multi-user.target` dependency; 303 tests pass. Still to do: a real boot with `inst.dud=`, and the first run of the release workflow (GitHub release and GitHub Pages URLs) |
+| M5 ✓ | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet. **2026-12-21**, findings in §2.14: the profile snippet (URL and inline) works on the VM, the DUD payload applied with the DUD script's steps starts at boot as a `multi-user.target` dependency; 303 tests pass. A real boot with `inst.dud=` works, and the first run of the release workflow succeeded (GitHub release and GitHub Pages URLs) |
 | M5a | Agama UI integration: `ui-extension.js`, `index.html` patching in the daemon, anchor CI check | The card appears on a fresh VM, survives navigation and apply, and the extension produces no console errors |
 | M6 | Optional: IndexedDB cache, translations, non-rpm-md fallback, Software-page link (§8.9 item 8) | As needed |
 
@@ -2288,8 +2288,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 ### Open questions
 
-None. Before M5 is closed: a real boot of the VM with `inst.dud=` from a LAN server and from a
-GitHub release (§2.14). Implementation can continue with M5a (the summary-page card).
+None. Implementation can continue with M5a (the summary-page card).
 
 ---
 
