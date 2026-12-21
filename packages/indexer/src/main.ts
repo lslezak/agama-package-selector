@@ -1,5 +1,6 @@
 // Entry point of the package data daemon (SPECIFICATION.md §6).
 
+import path from "node:path";
 import zlib from "node:zlib";
 import { Daemon } from "./daemon.ts";
 import { parseArgs, UsageError, USAGE, type Options } from "./cli.ts";
@@ -7,6 +8,7 @@ import { reindex } from "./indexer.ts";
 import { log, setLogOptions } from "./log.ts";
 import { discoverRepos } from "./repos.ts";
 import { runWorker, WORKER_FLAG } from "./worker.ts";
+import { removeIndexHtmlPatch } from "./ui-extension.ts";
 import { StatusWriter } from "./writer.ts";
 
 declare const __VERSION__: string | undefined;
@@ -70,7 +72,10 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (opts.removeUiExtension) {
-    log.info("the UI extension is not implemented yet (M5a); index.html was not modified");
+    const file = path.join(opts.webUi, "index.html");
+    const result = await removeIndexHtmlPatch(opts.webUi);
+    if (result === "no-index") log.warn(`no ${file}`);
+    else log.info(result === "removed" ? `removed the UI extension from ${file}` : `${file} has no UI extension`);
     return 0;
   }
   log.info(`agama-package-selector indexer ${VERSION} (arch ${opts.arch}, root ${opts.root}, out ${opts.out})`);

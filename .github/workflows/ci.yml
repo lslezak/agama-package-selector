@@ -1,4 +1,6 @@
-# Lint, tests, build and a reindex of the current Tumbleweed metadata (SPECIFICATION.md §7.4, §14).
+# Lint, tests, build and a reindex of the current Tumbleweed metadata (SPECIFICATION.md §7.4, §14),
+# and the check that Agama's web UI still has the parts the Packages card relies on (§8.9). The
+# weekly run catches upstream changes in Agama and Tumbleweed between pushes.
 # The browser checks against a real Agama VM are not run here (deploy/RELEASING.md).
 name: CI
 
@@ -6,6 +8,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,3 +43,21 @@ jobs:
 
       - name: Release build (without the RPM)
         run: npm run release -- --skip-checks --no-rpm
+
+  agama-anchors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check out the latest Agama web UI
+        uses: actions/checkout@v7
+        with:
+          repository: agama-project/agama
+          path: agama
+          sparse-checkout: web/src
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: node scripts/check-agama-anchors.mjs agama

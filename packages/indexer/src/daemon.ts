@@ -29,6 +29,7 @@ import { BOOTSTRAP_ATTEMPTS, removeBootstrapEntry } from "./bootstrap-entry.ts";
 import { log } from "./log.ts";
 import { loadProduct } from "./product.ts";
 import { discoverRepos, rawDir, reposDir, type Discovery } from "./repos.ts";
+import { patchIndexHtml } from "./ui-extension.ts";
 import { PathWatcher } from "./watch.ts";
 import { reindexInChild } from "./worker.ts";
 import { ensureDataSymlink, readJsonGz, readManifest, releaseData, StatusWriter } from "./writer.ts";
@@ -42,6 +43,8 @@ export const TESTCASE_WAIT_MS = Number(process.env["APS_TEST_TESTCASE_WAIT_MS"] 
 const MAX_ZYPPER_RERUNS = 3;
 /** §6.7: how often to check whether Agama is idle before removing the bootstrap entry. */
 const BOOTSTRAP_POLL_MS = 1000;
+/** §6.6: coalesces the events of a web UI update before checking index.html. */
+export const UI_CHECK_DEBOUNCE_MS = 300;
 
 type Job = "reindex" | "product" | "estimate";
 const JOB_ORDER: Job[] = ["reindex", "product", "estimate"];
@@ -84,6 +87,11 @@ export class Daemon {
   private systemSupplements: { generation: string; names: string[] } | undefined;
   private bootstrapPending = false;
   private bootstrapRunning: Promise<void> | undefined;
+  private uiCheckTimer: NodeJS.Timeout | undefined;
+  private uiChecking: Promise<void> | undefined;
+  private uiCheckAgain = false;
+  /** The last result of the index.html check that was logged, so that it is logged once. */
+  private uiLogged: string | undefined;
   /** Number of fingerprint checks, for tests and debug logs. */
   checks = 0;
 
@@ -101,11 +109,21 @@ export class Daemon {
       message: "Waiting for the Agama API",
       ...(this.opts.noEstimate ? { estimateState: "disabled" as const } : {}),
     });
-    if (!this.opts.noUiExtension) log.info("not implemented yet: UI extension (M5a)");
     try {
       await ensureDataSymlink(this.opts.webUi, this.opts.out);
     } catch (e) {
       log.warn(`cannot create the data symlink: ${String(e)}`);
+    }
+    // §6.6: before Agama is up, so that the first page load at boot gets the card already.
+    if (!this.opts.noUiExtension) {
+      await this.checkUiExtension("startup");
+      if (process.env["APS_TEST_NO_WATCH"] !== "1") {
+        const w = new PathWatcher(this.opts.webUi, path.dirname(this.opts.webUi), (reason) =>
+          this.scheduleUiCheck(reason),
+        );
+        this.watchers.push(w);
+        await w.start();
+      }
     }
 
     // Wait for Agama; a daemon started outside "configuring" exits at once (§6.1).
@@ -234,6 +252,7 @@ export class Daemon {
     if (!(await this.checkStage())) return;
     for (const w of this.watchers) await w.check();
     this.scheduleCheck("poll");
+    this.scheduleUiCheck("poll");
   }
 
   /** Coalesces triggers within DEBOUNCE_MS, then compares the fingerprint (§6.2). */
@@ -619,6 +638,49 @@ export class Daemon {
     }
   }
 
+  /** §6.6: self-healing; a replaced web UI package gets the script tag again. */
+  private scheduleUiCheck(reason: string): void {
+    if (this.opts.noUiExtension || this.released || this.stopped || this.uiCheckTimer) return;
+    this.uiCheckTimer = setTimeout(() => {
+      this.uiCheckTimer = undefined;
+      void this.checkUiExtension(reason);
+    }, UI_CHECK_DEBOUNCE_MS);
+  }
+
+  private async checkUiExtension(reason: string): Promise<void> {
+    if (this.uiChecking) {
+      this.uiCheckAgain = true;
+      return this.uiChecking;
+    }
+    this.uiChecking = (async () => {
+      do {
+        this.uiCheckAgain = false;
+        let result: string;
+        try {
+          result = await patchIndexHtml(this.opts.webUi);
+        } catch (e) {
+          result = `error: ${(e as Error).message}`;
+        }
+        this.logUiResult(result, reason);
+      } while (this.uiCheckAgain && !this.released && !this.stopped);
+    })().finally(() => (this.uiChecking = undefined));
+    return this.uiChecking;
+  }
+
+  private logUiResult(result: string, reason: string): void {
+    const file = path.join(this.opts.webUi, "index.html");
+    if (result === "patched") log.info(`added the UI extension to ${file} (${reason})`);
+    else if (result === "unchanged") log.debug(`${file} has the UI extension (${reason})`);
+    else if (result !== this.uiLogged) {
+      if (result === "no-index") log.info(`no ${file} yet; the UI extension is added when it appears`);
+      else if (result === "no-script")
+        log.warn(`${path.join(this.opts.webUi, "packages/ui-extension.js")} is missing; ${file} is not modified`);
+      else if (result === "no-head") log.warn(`${file} has no </head>; the UI extension is not added`);
+      else log.warn(`cannot add the UI extension to ${file}: ${result.slice("error: ".length)}`);
+    }
+    this.uiLogged = result;
+  }
+
   /** §6.7: remove the bootstrap pre-script from the config once Agama is idle. */
   private scheduleBootstrapRemoval(reason: string): void {
     if (!this.opts.removeBootstrapEntry || this.released || this.stopped) return;
@@ -658,6 +720,8 @@ export class Daemon {
     for (const t of this.retryTimers.values()) clearTimeout(t);
     this.retryTimers.clear();
     clearTimeout(this.fallbackTimer);
+    clearTimeout(this.uiCheckTimer);
+    this.uiCheckTimer = undefined;
     clearInterval(this.pollTimer);
     this.checkTimer = this.pollTimer = this.fallbackTimer = undefined;
     this.events?.close();

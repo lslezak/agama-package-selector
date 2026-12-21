@@ -161,3 +161,9 @@ export async function waitFor<T>(
 }
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Agama's index.html (agama-web-ui 25+1637), shortened (§6.6). */
+export const AGAMA_INDEX_HTML =
+  '<!doctype html><html lang="en"><head><meta charset="UTF-8"/><link rel="stylesheet" href="index.css"/>' +
+  '<title>Agama</title><link rel="stylesheet" href="assets/appearance/brand.css"/></head>' +
+  '<body><div id="root"></div><script type="module" src="./index.js"></script></body></html>';

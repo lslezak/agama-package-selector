@@ -34,7 +34,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["packages/web/src/**"],
+    files: ["packages/web/src/**", "packages/ui-extension/src/**"],
     languageOptions: { globals: globals.browser },
   },
   { linterOptions: { reportUnusedDisableDirectives: "error" } },

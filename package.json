@@ -14,7 +14,7 @@
     "build": "npm run build --workspaces --if-present",
     "dev": "npm run dev -w packages/web",
     "test": "vitest run",
-    "lint": "tsc -p packages/shared --noEmit && tsc -p packages/indexer --noEmit && tsc -p packages/web --noEmit && eslint . && prettier --check .",
+    "lint": "tsc -p packages/shared --noEmit && tsc -p packages/indexer --noEmit && tsc -p packages/web --noEmit && tsc -p packages/ui-extension --noEmit && eslint . && prettier --check .",
     "bench": "npm run bench --workspace packages/indexer",
     "deploy": "node scripts/deploy-dev.mjs",
     "e2e": "node packages/web/e2e/run-vm.mjs",

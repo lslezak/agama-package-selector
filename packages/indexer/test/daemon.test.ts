@@ -3,11 +3,12 @@
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DaemonStatus, InstallEstimate, Manifest } from "@aps/shared";
-import { FakeRoot, pkgs, readGz, sleep, tempDir, waitFor } from "./helpers.ts";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { AGAMA_INDEX_HTML, FakeRoot, pkgs, readGz, sleep, tempDir, waitFor } from "./helpers.ts";
 import { MockAgama } from "./mock-agama.ts";
 
 const BUNDLE = path.resolve(import.meta.dirname, "../dist/indexer.mjs");
@@ -641,5 +642,56 @@ describe("bootstrap entry removal (§6.7)", () => {
     t.start();
     await waitFor(() => t.estimate(), 10_000, "estimate");
     expect(t.agama.writes).toEqual([]);
+  });
+});
+
+describe("UI extension (§6.6)", () => {
+  const TAG = '<!-- agama-package-selector --><script defer src="packages/ui-extension.js"></script></head>';
+
+  async function withWebUi(options: Parameters<typeof setup>[0] = {}) {
+    const t = await setup(options);
+    await writeFile(path.join(t.webUi, "index.html"), AGAMA_INDEX_HTML);
+    await writeFile(path.join(t.webUi, "index.html.gz"), gzipSync(AGAMA_INDEX_HTML));
+    await writeFile(path.join(t.webUi, "packages/ui-extension.js"), "/* card */");
+    const html = () => readFile(path.join(t.webUi, "index.html"), "utf8");
+    const gz = async () => gunzipSync(await readFile(path.join(t.webUi, "index.html.gz"))).toString("utf8");
+    return { ...t, html, gz };
+  }
+
+  it("patches index.html at startup and again after the web UI is replaced", async () => {
+    const t = await withWebUi();
+    await t.root.addRepo("oss", pkgs("a", 3));
+    const d = t.start();
+    await waitFor(async () => (await t.html()).includes(TAG), 5000, "patched index.html");
+    expect(await t.gz()).toBe(await t.html());
+    await waitFor(async () => (await t.status()).state === "ready", 10_000, "ready");
+
+    // A newer agama-web-ui package: rpm writes a temporary file and renames it.
+    const t0 = Date.now();
+    await writeFile(path.join(t.webUi, "index.html.rpmtmp"), AGAMA_INDEX_HTML);
+    await rename(path.join(t.webUi, "index.html.rpmtmp"), path.join(t.webUi, "index.html"));
+    await writeFile(path.join(t.webUi, "index.html.gz"), gzipSync(AGAMA_INDEX_HTML));
+    await waitFor(async () => (await t.html()).includes(TAG) && (await t.gz()).includes(TAG), 3000, "patched again");
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect((await t.html()).split("agama-package-selector")).toHaveLength(2);
+    expect(d.output.filter((l) => l.includes("added the UI extension"))).toHaveLength(2);
+  });
+
+  it("leaves index.html alone with --no-ui-extension", async () => {
+    const t = await withWebUi({ args: ["--no-ui-extension"] });
+    await t.root.addRepo("oss", pkgs("a", 3));
+    t.start();
+    await waitFor(async () => (await t.status()).state === "ready", 10_000, "ready");
+    expect(await t.html()).toBe(AGAMA_INDEX_HTML);
+  });
+
+  it("--remove-ui-extension restores index.html and exits", async () => {
+    const t = await withWebUi();
+    await writeFile(path.join(t.webUi, "index.html"), AGAMA_INDEX_HTML.replace("</head>", TAG));
+    const r = spawn(process.execPath, [BUNDLE, "--remove-ui-extension", "--web-ui", t.webUi], { stdio: "ignore" });
+    expect(await new Promise((resolve) => r.on("exit", resolve))).toBe(0);
+    expect(await t.html()).toBe(AGAMA_INDEX_HTML);
+    expect(await t.gz()).toBe(AGAMA_INDEX_HTML);
+    expect(t.agama.connections).toBe(0);
   });
 });

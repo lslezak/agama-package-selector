@@ -61,7 +61,10 @@ try {
   check(true, `the summary shows "${await summary()}"`);
 
   const latencies: number[] = [];
-  for (let i = 0; i < ROUNDS; i++) {
+  // Every round changes the selection: start with one that differs from the current config.
+  const current = JSON.stringify((original as { software?: { packages?: string[] } }).software?.packages ?? []);
+  const first = SELECTIONS.findIndex((p) => JSON.stringify(p) !== current);
+  for (let i = first; i < first + ROUNDS; i++) {
     const packages = SELECTIONS[i % SELECTIONS.length]!;
     const before = await summary();
     const listener = nextProposalEnd();

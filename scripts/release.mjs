@@ -54,7 +54,7 @@ const readJson = (file) => JSON.parse(readFileSync(path.join(root, file), "utf8"
 const version = readJson("package.json").version;
 if (opt("--version") && opt("--version") !== version)
   fail(`--version ${opt("--version")} does not match package.json (${version})`);
-for (const ws of ["shared", "indexer", "web"]) {
+for (const ws of ["shared", "indexer", "web", "ui-extension"]) {
   const v = readJson(`packages/${ws}/package.json`).version;
   if (v !== version) fail(`packages/${ws}/package.json has version ${v}, package.json has ${version}`);
 }
@@ -83,6 +83,8 @@ mkdirSync(out, { recursive: true });
 const page = path.join(staging, "usr/share/agama/web_ui/packages");
 const lib = path.join(staging, "usr/lib/agama-package-selector");
 cpSync(path.join(root, "packages/web/dist"), page, { recursive: true });
+// The summary-page card (§8.9), loaded by the tag the daemon adds to Agama's index.html (§6.6).
+cpSync(path.join(root, "packages/ui-extension/dist/ui-extension.js"), path.join(page, "ui-extension.js"));
 rmSync(path.join(page, "data"), { recursive: true, force: true });
 symlinkSync("/run/agama-package-selector/data", path.join(page, "data"));
 mkdirSync(lib, { recursive: true });
@@ -92,7 +94,7 @@ cpSync(UNIT_FILE, path.join(lib, `${UNIT_NAME}.service`));
 cpSync(path.join(root, "LICENSE"), path.join(lib, "LICENSE"));
 writeFileSync(
   path.join(lib, "THIRD-PARTY-NOTICES.txt"),
-  noticesText([path.join(root, "packages/web"), path.join(root, "packages/indexer")]),
+  noticesText(["web", "indexer", "ui-extension"].map((ws) => path.join(root, "packages", ws))),
 );
 
 // Reproducible archives: the commit time, numeric root ownership, sorted names.

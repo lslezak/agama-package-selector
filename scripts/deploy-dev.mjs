@@ -36,10 +36,24 @@ if (!args.includes("--no-build")) run("npm", ["run", "build"]);
 
 const WEB_UI = "/usr/share/agama/web_ui";
 const LIB = "/usr/lib/agama-package-selector";
-const page = execFileSync("tar", ["czf", "-", "-C", "packages/web/dist", "."], {
-  cwd: root,
-  maxBuffer: 64 * 1024 * 1024,
-});
+// The page plus the summary-page card next to it (§8.9).
+const page = execFileSync(
+  "tar",
+  [
+    "czf",
+    "-",
+    "-C",
+    path.join(root, "packages/web/dist"),
+    ".",
+    "-C",
+    path.join(root, "packages/ui-extension/dist"),
+    "ui-extension.js",
+  ],
+  {
+    cwd: root,
+    maxBuffer: 64 * 1024 * 1024,
+  },
+);
 const daemon = execFileSync("tar", ["czf", "-", "-C", "packages/indexer/dist", "indexer.mjs"], { cwd: root });
 
 console.log(`deploying the page to ${host}:${WEB_UI}/packages`);

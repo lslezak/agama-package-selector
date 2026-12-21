@@ -5,9 +5,11 @@ of the configured repositories, with search and filters, and adds the packages y
 Agama's software selection. It also shows which packages the installation will contain.
 
 It runs inside the installer: a small daemon indexes the repositories into static files in
-`/run`, and Agama's own web server serves the page at `https://<installer>/packages/`. Agama
-itself is not modified, and the package selection is stored in Agama's normal config
-(`software.packages`).
+`/run`, and Agama's own web server serves the page at `https://<installer>/packages/`. A
+**Packages** card on the installer's overview page shows the selection and links to the page.
+The package selection is stored in Agama's normal config (`software.packages`). Agama's
+programs are not modified: the daemon only adds one script tag to Agama's `index.html`, which
+loads the card.
 
 Supported: openSUSE Tumbleweed; Leap 16.1 and SLE 16.1 or newer on a best-effort basis. The
 installer image must include Node.js 24 or newer (Tumbleweed and 16.1 images do).
@@ -23,8 +25,8 @@ inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm inst.solver_te
 ```
 
 The RPM is applied as a driver update before the installer starts, and the daemon starts with
-the system. Then open `https://<installer>/packages/` (log in with the installer's root
-password).
+the system. Then click **Packages** on the installer's overview page, or open
+`https://<installer>/packages/` (log in with the installer's root password).
 
 - `inst.solver_testcase=1` is optional. With it, the page shows the exact list of packages the
   installation will contain. Without it, the list is estimated with zypper, which misses some

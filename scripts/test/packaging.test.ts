@@ -188,11 +188,12 @@ describe("profile snippets and notices", () => {
   });
 
   it("lists the bundled third-party packages with their license texts", () => {
-    const text: string = noticesText([path.join(repo, "packages/web"), path.join(repo, "packages/indexer")]);
+    const text: string = noticesText(["web", "indexer", "ui-extension"].map((ws) => path.join(repo, "packages", ws)));
     expect(text).toMatch(/^react 18\.\d+\.\d+ \(MIT\)$/m);
     expect(text).toMatch(/^yaml \d+\.\d+\.\d+ \(ISC\)$/m);
     expect(text).toContain("@patternfly/react-core");
     expect(text).toContain("OFL-1.1");
+    expect(text).toMatch(/^Material Symbols .* \(Apache-2\.0\)$/m);
     expect(text).not.toContain("@aps/");
     expect(text).not.toContain("vitest");
   });
