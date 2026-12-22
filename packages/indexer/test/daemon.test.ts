@@ -125,7 +125,14 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
       ],
       {
         stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, APS_TEST_ZYPPER: fakeZypper, FAKE_ZYPPER_LOG: zypperLog, ...options.env },
+        env: {
+          ...process.env,
+          // Set on GitHub's runners (a systemd service): the daemon would prefix its lines with "<6>".
+          JOURNAL_STREAM: "",
+          APS_TEST_ZYPPER: fakeZypper,
+          FAKE_ZYPPER_LOG: zypperLog,
+          ...options.env,
+        },
       },
     );
     for (const s of [child.stdout!, child.stderr!]) {
