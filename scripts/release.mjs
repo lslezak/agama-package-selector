@@ -9,6 +9,8 @@
 // --no-rpm     skip the RPM (see deploy/build-rpm-container.sh for machines without rpmbuild)
 // --skip-checks  skip lint and the unit tests (local builds only)
 //
+// This only builds; "npm run new-release <x.y.z>" makes a release (scripts/new-release.mjs).
+//
 // GitHub release builds (no --base-url, with the RPM) also get dist/pages/: the GitHub Pages site
 // with the RPM and the profile snippet under short names (§7.4).
 

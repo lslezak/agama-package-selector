@@ -1675,6 +1675,11 @@ Every release has the same set of assets. The file names carry no version, so th
   take that long to appear there.
 * The e2e tests against a real Agama VM (§14) are not run in CI. They are part of the manual
   release checklist in `deploy/RELEASING.md`.
+* **`npm run new-release <x.y.z>`** (`scripts/new-release.mjs`) starts a release: it checks the
+  version (newer than the current one, no such tag yet) and the repository (`main`, clean, not
+  behind `origin`), runs lint and the tests, sets the version in all package files, commits, creates
+  the signed tag and pushes the branch and the tag atomically. A failure before the push undoes
+  the local changes.
 
 ### 7.5 Hosting in a local network
 
@@ -2356,7 +2361,7 @@ the source language and the fallback.
 /SPECIFICATION.md, /README.md
 /package.json                 npm workspaces, the release version; scripts: build, dev, test,
                               lint (tsc, ESLint, Prettier check), format, bench, deploy, e2e,
-                              release
+                              release, new-release
 /eslint.config.mjs, /.prettierrc.json
 /scripts/deploy-dev.mjs       development deployment (§7.3)
 /scripts/check-agama-anchors.mjs  the Agama markup the UI extension relies on (§8.9, §14)
@@ -2364,6 +2369,7 @@ the source language and the fallback.
                               lib/i18n.mjs: extraction, PO parsing, catalog compilation, the
                               Vite plugin
 /po/                          agama-package-selector.pot and the <name>.po translations (§12a)
+/scripts/new-release.mjs      version, commit, tag and push of a new release (§7.4)
 /scripts/release.mjs          release build (§7.4); lib/{unit,assets,notices}.mjs: the
                               systemd-run command from the unit file, the tarball and the
                               templates, THIRD-PARTY-NOTICES.txt; test/ (Vitest)

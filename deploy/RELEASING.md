@@ -3,7 +3,7 @@
 A release is a `v<version>` tag. The `Release` workflow (`.github/workflows/release.yml`) builds
 the assets in a Tumbleweed container and publishes them as a GitHub release (SPECIFICATION.md
 §7.4). The browser checks against a real Agama VM are not part of CI, so they are run by hand
-before tagging.
+before the release.
 
 ## One-time setup
 
@@ -17,20 +17,14 @@ workflow deploys the site; the repository needs two settings for that:
 
 ## Checklist
 
-1. **Version**: set the new version in all package files (it must be the same everywhere):
-
-   ```sh
-   npm version <x.y.z> --workspaces --include-workspace-root --no-git-tag-version
-   ```
-
-2. **Build locally**, with the checks and the RPM:
+1. **Build locally**, with the checks and the RPM (it still has the old version number):
 
    ```sh
    npm ci
    npm run release -- --base-url http://<this-machine>:8080/
    ```
 
-3. **Check on a fresh Agama VM** (Tumbleweed live image, rebooted):
+2. **Check on a fresh Agama VM** (Tumbleweed live image, rebooted):
    - Serve `dist/release/` (`python3 -m http.server 8080 --directory dist/release`) and boot the
      VM with this boot option, then run `npm run e2e -- --host <vm>`; all checks pass, and
      `install-set` reports `mode: agama-testcase` (the RPM turns on Agama's solver testcase):
@@ -45,20 +39,22 @@ workflow deploys the site; the repository needs two settings for that:
      `agama-package-selector`.
    - Optionally, `npm run e2e -- --host <vm> install-release` (it starts a real installation).
 
-4. **Commit and tag**:
+3. **Release**: only the new version is needed. The working tree must be clean, on `main`:
 
    ```sh
-   git commit -am "Release <x.y.z>"
-   git tag -s v<x.y.z> -m "Release <x.y.z>"
-   git push origin main v<x.y.z>
+   npm run new-release <x.y.z>
    ```
 
-   The workflow fails if the tag does not match `package.json`.
+   It runs lint and the tests, sets the version in all package files, commits that as
+   "Release <x.y.z>", creates the signed tag `v<x.y.z>` and pushes both, together with any commits
+   that were not pushed yet. The pushed tag starts the workflow. When something fails before the
+   push, the repository is left as it was. `npm run new-release <x.y.z> -- --skip-checks` skips
+   lint and the tests.
 
-   A tag with a `-` (`v<x.y.z>-rc1`) is published as a prerelease and does not update GitHub
+   A version with a `-` (`<x.y.z>-rc1`) is published as a prerelease and does not update GitHub
    Pages or the `releases/latest` URLs.
 
-5. **After the workflow**: check that the release has the six assets (`agama-package-selector.rpm`,
+4. **After the workflow**: check that the release has the six assets (`agama-package-selector.rpm`,
    `agama-package-selector.tar.zst`, `bootstrap.sh`, `profile-snippet.json`,
    `profile-snippet-inline.json`, `SHA256SUMS`), that
    `https://lslezak.github.io/agama-package-selector/` shows the new version (GitHub Pages may
