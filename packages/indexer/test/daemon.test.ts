@@ -19,6 +19,13 @@ interface Running {
   exited: Promise<number | null>;
 }
 
+/**
+ * Waits until the daemon has logged a line with the text. Its output arrives through a pipe, so the
+ * files it writes and the requests it makes can be seen before the lines it logged earlier.
+ */
+const logged = (r: Running, text: string, count = 1) =>
+  waitFor(() => r.output.filter((l) => l.includes(text)).length >= count, 5000, `"${text}" in the log`);
+
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
@@ -229,7 +236,7 @@ describe("daemon", () => {
     );
     expect(m2.packageCount).toBe(4);
     expect(Date.now() - t0).toBeLessThan(4000);
-    expect(d.output.some((l) => l.includes("check requested: fs:"))).toBe(true);
+    await logged(d, "check requested: fs:");
   });
 
   it("re-arms after the zypp root is wiped and re-created", async () => {
@@ -295,6 +302,7 @@ describe("daemon", () => {
     await waitFor(async () => (await t.status()).state === "waiting-for-repos", 8000, "waiting-for-repos");
     await t.root.addRepo("oss", pkgs("a", 2));
     await waitFor(async () => (await t.status()).state === "ready", 8000, "ready");
+    await logged(d, "published generation");
     expect(t.published(d)).toHaveLength(1);
   });
 
@@ -379,8 +387,9 @@ describe("daemon", () => {
     await d1.exited;
     const d2 = t.start();
     await waitFor(() => d2.output.some((l) => l.includes(`generation ${m1.generation} is up to date`)), 8000, "reuse");
+    // Logged before the status is updated.
+    await waitFor(async () => (await t.status()).state === "ready", 5000, "ready");
     expect(t.published(d2)).toEqual([]);
-    expect((await t.status()).state).toBe("ready");
   });
 
   it("--once indexes without Agama", async () => {
@@ -481,7 +490,7 @@ describe("installation set (§6.4)", () => {
     expect(e2.result).toBe("ok");
     expect(e2.inputs?.systemSupplements).toEqual([]);
     expect(e2.packages.map((p) => p.name)).not.toContain("hwdriver");
-    expect(d.output.some((l) => l.includes("without hwdriver"))).toBe(true);
+    await logged(d, "without hwdriver");
 
     // Only required packages: no supplements (and no inr run needed).
     t.agama.config = { product: { id: "Tumbleweed" }, software: { packages: ["htop"], onlyRequired: true } };
@@ -567,7 +576,7 @@ describe("installation set (§6.4)", () => {
     // No testcase at all (no proposal yet, or Agama failed to write it).
     const e = await waitFor(() => t.estimate(), 10_000, "estimate");
     expect(e.source).toBe("zypper-dry-run");
-    expect(d.output.some((l) => l.includes("estimating with zypper"))).toBe(true);
+    await logged(d, "estimating with zypper");
   });
 });
 
@@ -592,7 +601,7 @@ describe("bootstrap entry removal (§6.7)", () => {
     await removed(t);
     expect(t.agama.writes).toEqual([{ method: "PUT", body: { product: { id: "Tumbleweed" } } }]);
     expect(t.agama.config).toEqual({ product: { id: "Tumbleweed" } });
-    expect(d.output.some((l) => l.includes('removed the bootstrap entry "agama-package-selector"'))).toBe(true);
+    await logged(d, 'removed the bootstrap entry "agama-package-selector"');
   });
 
   it("keeps the user's scripts and removes an entry added again by a profile", async () => {
@@ -662,7 +671,8 @@ describe("UI extension (§6.6)", () => {
     const t = await withWebUi();
     await t.root.addRepo("oss", pkgs("a", 3));
     const d = t.start();
-    await waitFor(async () => (await t.html()).includes(TAG), 5000, "patched index.html");
+    // index.html.gz is written after index.html.
+    await waitFor(async () => (await t.html()).includes(TAG) && (await t.gz()).includes(TAG), 5000, "patched files");
     expect(await t.gz()).toBe(await t.html());
     await waitFor(async () => (await t.status()).state === "ready", 10_000, "ready");
 
@@ -674,6 +684,7 @@ describe("UI extension (§6.6)", () => {
     await waitFor(async () => (await t.html()).includes(TAG) && (await t.gz()).includes(TAG), 3000, "patched again");
     expect(Date.now() - t0).toBeLessThan(2000);
     expect((await t.html()).split("agama-package-selector")).toHaveLength(2);
+    await logged(d, "added the UI extension", 2);
     expect(d.output.filter((l) => l.includes("added the UI extension"))).toHaveLength(2);
   });
 
