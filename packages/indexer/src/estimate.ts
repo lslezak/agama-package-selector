@@ -114,8 +114,6 @@ export interface ZypperResult extends ParsedSet {
   exitCode: number;
   /** Names reported as "No provider of 'x' found." (exit code 104). */
   notFound: string[];
-  downloadSize?: number;
-  installedSize?: number;
   /** Error messages (other failures). */
   errors: string[];
 }
@@ -137,12 +135,6 @@ export function parseZypperXml(xml: string, exitCode: number): ZypperResult {
     notFound: [],
     errors: [],
   };
-  const summary = /<install-summary\s[^>]*>/.exec(xml);
-  if (summary) {
-    const a = attrs(summary[0]);
-    if (a["download-size"]) result.downloadSize = Number(a["download-size"]);
-    if (a["space-usage-installed"]) result.installedSize = Number(a["space-usage-installed"]);
-  }
   const install = /<to-install>([\s\S]*?)<\/to-install>/.exec(xml)?.[1] ?? "";
   for (const m of install.matchAll(/<solvable\s[^>]*>/g)) {
     const a = attrs(m[0]);
@@ -188,8 +180,6 @@ export interface AgamaSoftwareState {
   onlyRequired: boolean;
   /** Patterns in proposal state "user" or "auto". */
   patterns: string[];
-  /** proposal.software.usedSpace (KiB). */
-  usedSpaceKiB?: number;
 }
 
 export interface ZypperInputs {

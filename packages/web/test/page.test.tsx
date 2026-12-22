@@ -595,13 +595,15 @@ function installSet(id: string, over: Partial<InstallEstimate> = {}): InstallEst
 }
 
 describe("installation set (§8.5, M4)", () => {
-  it("labels the rows, sums the sizes and filters by the set", async () => {
+  it("labels the rows, shows Agama's size only and filters by the set", async () => {
     server.estimates.e1 = installSet("e1");
     server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
     renderApp();
     await waitForTable();
-    // 633,856 + 1,000 bytes from the index.
-    const link = await screen.findByRole("button", { name: "Will be installed: 2 packages / 620 KiB" });
+    const link = await screen.findByRole("button", { name: "Will be installed 2 packages / 2.60 GiB" });
+    // The only size is proposal.software.usedSpace.
+    const summary = screen.getByLabelText("Summary").textContent!;
+    expect(summary.match(/[\d.]+ [KMGT]iB/g)).toEqual(["2.60 GiB"]);
     await searchFor("htop", ["htop"]);
     expect(within(dataRows()[0] as HTMLElement).getByText("Will be installed")).toBeTruthy();
     const checkbox = () => within(dataRows()[0] as HTMLElement).getByRole<HTMLInputElement>("checkbox");
@@ -637,8 +639,6 @@ describe("installation set (§8.5, M4)", () => {
       source: "zypper-dry-run",
       result: "conflict",
       problems: ["postfix conflicts with exim"],
-      installedSize: 3 * 1024 * 1024,
-      agamaUsedSpaceKiB: 3000,
       inputs: { patterns: [], packages: ["vim", "nope"], skippedUnknown: ["nope"], onlyRequired: false },
     });
     server.daemon = {
@@ -649,7 +649,7 @@ describe("installation set (§8.5, M4)", () => {
     };
     renderApp();
     await waitForTable();
-    await screen.findByRole("button", { name: "Estimated: 2 packages / 3 MiB (+2 % vs Agama)" });
+    await screen.findByRole("button", { name: "Estimated 2 packages / 2.60 GiB" });
     expect(screen.getByText("without nope")).toBeTruthy();
     fireEvent.click(screen.getByText("Dependency conflicts (estimate)"));
     await screen.findByText("postfix conflicts with exim");
@@ -657,11 +657,20 @@ describe("installation set (§8.5, M4)", () => {
     expect(within(dataRows()[0] as HTMLElement).getByText("Estimated install")).toBeTruthy();
   });
 
+  it("shows Agama's used space alone without a set", async () => {
+    server.estimates.f1 = installSet("f1", { source: "zypper-dry-run", result: "failed", packages: [] });
+    server.daemon = { ...server.daemon!, estimateId: "f1", estimateState: "failed", estimateSource: "zypper-dry-run" };
+    renderApp();
+    await waitForTable();
+    await screen.findByText("No installation set");
+    expect(screen.getByText("Agama used space 2.60 GiB")).toBeTruthy();
+  });
+
   it("follows a new set after a proposal", async () => {
     server.estimates.e1 = installSet("e1");
     server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
     renderApp();
-    await screen.findByRole("button", { name: /Will be installed: 2 packages/ });
+    await screen.findByRole("button", { name: /Will be installed 2 packages/ });
     server.estimates.e2 = installSet("e2", {
       packages: [...installSet("e2").packages, { name: "pkg-00001", edition: "1.0-1", arch: "x86_64", repo: "oss" }],
     });
@@ -669,7 +678,7 @@ describe("installation set (§8.5, M4)", () => {
     await new Promise((r) => setTimeout(r, 300));
     server.daemon = { ...server.daemon!, estimateId: "e2" };
     const t0 = Date.now();
-    await screen.findByRole("button", { name: /Will be installed: 3 packages/ }, { timeout: 2000 });
+    await screen.findByRole("button", { name: /Will be installed 3 packages/ }, { timeout: 2000 });
     // The fast follow-up polling (250 ms) finds it well within the 1 s budget.
     expect(Date.now() - t0).toBeLessThan(900);
   });

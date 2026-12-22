@@ -408,7 +408,7 @@ export class Daemon {
         testcase && (this.proposalStartedAt === undefined || testcase.mtimeMs >= this.proposalStartedAt - 1000);
       if (testcase && fresh) {
         this.clearFallback();
-        await this.publishExact(testcase.text, generation, signal);
+        await this.publishExact(testcase.text, generation);
         return;
       }
       if (!this.fallbackDue) {
@@ -436,22 +436,12 @@ export class Daemon {
     this.fallbackDue = false;
   }
 
-  private async usedSpaceKiB(signal: AbortSignal): Promise<number | undefined> {
-    try {
-      return (await this.client.getProposal(signal)).software?.usedSpace;
-    } catch (e) {
-      log.debug(`GET /api/proposal: ${String(e)}`);
-      return undefined;
-    }
-  }
-
-  private async publishExact(text: string, generation: string, signal: AbortSignal): Promise<void> {
+  private async publishExact(text: string, generation: string): Promise<void> {
     const id = estimateIdOf("agama-testcase", generation, text);
     if (id === this.estimateId) return;
     const t0 = Date.now();
     const set = parseSolverResult(text);
     if (set.ignored) log.debug(`solver.result: ${set.ignored} lines ignored`);
-    const usedSpace = await this.usedSpaceKiB(signal);
     const estimate: InstallEstimate = {
       formatVersion: FORMAT_VERSION,
       id,
@@ -464,7 +454,6 @@ export class Daemon {
       packages: set.packages,
       patterns: set.patterns,
       products: set.products,
-      ...(usedSpace !== undefined ? { agamaUsedSpaceKiB: usedSpace } : {}),
     };
     estimate.durationMs = Date.now() - t0;
     await this.publish(estimate);
@@ -555,9 +544,6 @@ export class Daemon {
       packages: result.packages,
       patterns: result.patterns,
       products: result.products,
-      ...(result.downloadSize !== undefined ? { downloadSize: result.downloadSize } : {}),
-      ...(result.installedSize !== undefined ? { installedSize: result.installedSize } : {}),
-      ...(proposal.software?.usedSpace !== undefined ? { agamaUsedSpaceKiB: proposal.software.usedSpace } : {}),
     };
     await this.publish(estimate);
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paragraphs, repoLabel, formatSize, safeHttpUrl } from "../src/format.ts";
+import { paragraphs, repoLabel, formatSize, formatUsedSpace, safeHttpUrl } from "../src/format.ts";
 import { format } from "../src/i18n.ts";
 import { DEFAULT_VIEW, nextSort, parseViewState, serializeViewState, toSearchQuery } from "../src/model/view-state.ts";
 
@@ -55,6 +55,8 @@ describe("formatting", () => {
     expect(formatSize(633_856)).toBe("619 KiB");
     expect(formatSize(2.6 * 1024 ** 3)).toBe("2.6 GiB");
     expect(formatSize(1024 ** 2)).toBe("1 MiB");
+    expect(formatUsedSpace(6_542_619)).toBe("6.24 GiB");
+    expect(formatUsedSpace(1024)).toBe("1.00 MiB");
   });
 
   it("links only http(s) URLs", () => {

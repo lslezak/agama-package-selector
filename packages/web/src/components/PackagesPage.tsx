@@ -16,7 +16,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { selectedPatterns as patternsOf, type AgamaPattern } from "../api/agama.ts";
 import { DataNotFoundError, FormatVersionError } from "../data/loader.ts";
-import { formatNumber, formatSize } from "../format.ts";
+import { formatNumber } from "../format.ts";
 import type { AgamaState } from "../hooks/useAgama.ts";
 import { usePackageData } from "../hooks/usePackageData.ts";
 import { useSelection, type Selection } from "../hooks/useSelection.ts";
@@ -262,7 +262,6 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
     );
   }
 
-  const usedSpace = proposal?.software?.usedSpace;
   const daemonVersion = status?.daemonVersion;
   const unavailable = shownState?.unavailable ?? NO_NAMES;
   const pendingCount = changeCount(draft);
@@ -315,12 +314,10 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
               {format(n_("%s pending change", "%s pending changes", pendingCount), formatNumber(pendingCount))}
             </span>
           )}
-          {usedSpace !== undefined && <span>{format(_("Agama used space %s"), formatSize(usedSpace * 1024))}</span>}
           <InstallSetSummary
-            model={model}
             status={status}
             estimate={estimate}
-            usedSpaceKiB={usedSpace}
+            usedSpaceKiB={proposal?.software?.usedSpace}
             onShow={() => update({ status: ["install"] })}
           />
         </div>

@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { InstallEstimate } from "@aps/shared";
 import {
   buildRowModel,
   buildRowState,
   RowState,
-  summarizeInstallSet,
   selectionStatus,
   SelectionStatus,
   type StateInputs,
@@ -95,24 +93,6 @@ describe("installation set", () => {
     [repo(0, "oss"), repo(1, "update", 90)],
   );
   const m = buildRowModel(manifest, index, {});
-  const estimate = (over: Partial<InstallEstimate>): InstallEstimate => ({
-    formatVersion: 1,
-    id: "e1",
-    source: "agama-testcase",
-    generation: "g1",
-    computedAt: "now",
-    durationMs: 1,
-    result: "ok",
-    packages: [
-      { name: "a", edition: "1.0-1", arch: "x86_64", repo: "oss" },
-      // Not the best variant: Agama chose the one from oss.
-      { name: "b", edition: "1.0-1", arch: "x86_64", repo: "oss" },
-      { name: "gone", edition: "1-1", arch: "noarch", repo: "oss" },
-    ],
-    patterns: [],
-    products: [],
-    ...over,
-  });
 
   it("marks the rows of the set", () => {
     const { state } = buildRowState(m, { selected: [], selectedPatterns: [], installSet: ["a", "gone"] });
@@ -140,19 +120,5 @@ describe("installation set", () => {
     const draft = { add: [], remove: ["a", "b"] };
     expect(statuses({ selected: ["a", "b"], product, draft, installSet: ["a", "b"] })).toEqual([None, Auto]);
     expect(statuses({ draft: { add: ["a"], remove: [] }, installSet: ["a"] })).toEqual([User, None]);
-  });
-
-  it("sums the sizes of the chosen variants (exact mode)", () => {
-    expect(summarizeInstallSet(m, estimate({}))).toEqual({
-      count: 3,
-      installSize: 6000,
-      downloadSize: Math.round(1000 / 3) + Math.round(5000 / 3),
-      missing: 1,
-    });
-  });
-
-  it("uses zypper's totals when it reported them", () => {
-    const s = summarizeInstallSet(m, estimate({ source: "zypper-dry-run", installedSize: 42, downloadSize: 7 }));
-    expect(s).toMatchObject({ installSize: 42, downloadSize: 7 });
   });
 });

@@ -1,20 +1,18 @@
-// The installation set in the summary bar (§8.5): "Will be installed: 877 packages / 2.6 GiB"
-// (exact) or "Estimated: … (+2 % vs Agama)" (zypper), conflicts and failures with details in a
-// popover, and a spinner while the daemon computes a new set.
+// The installation set in the summary bar (§8.5): "Will be installed 877 packages / 2.65 GiB"
+// (exact) or "Estimated 836 packages / 2.65 GiB" (zypper), conflicts and failures with details in a
+// popover, and a spinner while the daemon computes a new set. The size is always the one Agama
+// reports; without a set it is shown alone.
 
 import { Button, Label, Popover, Spinner } from "@patternfly/react-core";
 import { OutlinedQuestionCircleIcon } from "@patternfly/react-icons";
-import { useMemo } from "react";
 import type { DaemonStatus, InstallEstimate } from "@aps/shared";
-import { formatNumber, formatSize } from "../format.ts";
+import { formatNumber, formatUsedSpace } from "../format.ts";
 import { _, format, n_ } from "../i18n.ts";
-import { summarizeInstallSet, type RowModel } from "../model/rows.ts";
 
 interface Props {
-  model: RowModel;
   status: DaemonStatus | undefined;
   estimate: InstallEstimate | undefined;
-  /** proposal.software.usedSpace (KiB), if the estimate has none. */
+  /** proposal.software.usedSpace (KiB). */
   usedSpaceKiB: number | undefined;
   /** Shows the set in the table (status filter "install"). */
   onShow: () => void;
@@ -30,50 +28,57 @@ function ProblemList({ problems }: { problems: string[] }) {
   );
 }
 
-export function InstallSetSummary({ model, status, estimate, usedSpaceKiB, onShow }: Props) {
-  const summary = useMemo(() => (estimate ? summarizeInstallSet(model, estimate) : undefined), [model, estimate]);
-  if (!status || status.estimateState === "disabled") return null;
+export function InstallSetSummary({ status, estimate, usedSpaceKiB, onShow }: Props) {
+  const size = usedSpaceKiB === undefined ? undefined : formatUsedSpace(usedSpaceKiB);
+  const sizeOnly = size !== undefined && <span>{format(_("Agama used space %s"), size)}</span>;
+  if (!status || status.estimateState === "disabled") return sizeOnly || null;
   const pending = status.state === "estimating" || status.estimateState === "pending";
   const spinner = pending && <Spinner size="sm" aria-label={_("Updating the installation set")} />;
-  if (!estimate || !summary) {
-    return pending ? (
-      <span className="aps-install-set">
-        {spinner} {_("Computing the installation set…")}
-      </span>
-    ) : null;
+  if (!estimate) {
+    return (
+      <>
+        {sizeOnly}
+        {pending && (
+          <span className="aps-install-set">
+            {spinner} {_("Computing the installation set…")}
+          </span>
+        )}
+      </>
+    );
   }
 
   const exact = estimate.source === "agama-testcase";
   if (estimate.result === "failed") {
     return (
-      <span className="aps-install-set">
-        <Popover
-          headerContent={_("The installation set could not be computed")}
-          bodyContent={<pre className="aps-pre">{estimate.message ?? ""}</pre>}
-        >
-          <Label color="orange" isCompact onClick={() => undefined}>
-            {_("No installation set")}
-          </Label>
-        </Popover>{" "}
-        {spinner}
-      </span>
+      <>
+        {sizeOnly}
+        <span className="aps-install-set">
+          <Popover
+            headerContent={_("The installation set could not be computed")}
+            bodyContent={<pre className="aps-pre">{estimate.message ?? ""}</pre>}
+          >
+            <Label color="orange" isCompact onClick={() => undefined}>
+              {_("No installation set")}
+            </Label>
+          </Popover>{" "}
+          {spinner}
+        </span>
+      </>
     );
   }
 
-  const count = format(n_("%s package", "%s packages", summary.count), formatNumber(summary.count));
-  const size = formatSize(summary.installSize);
-  const agama = estimate.agamaUsedSpaceKiB ?? usedSpaceKiB;
-  const deviation = !exact && agama ? Math.round(((summary.installSize / 1024 - agama) / agama) * 100) : undefined;
-  const text = exact
-    ? format(_("Will be installed: %s / %s"), count, size)
-    : deviation !== undefined
-      ? format(_("Estimated: %s / %s (%s%d %% vs Agama)"), count, size, deviation >= 0 ? "+" : "", deviation)
-      : format(_("Estimated: %s / %s"), count, size);
+  const n = estimate.packages.length;
+  const count = format(
+    exact
+      ? n_("Will be installed %s package", "Will be installed %s packages", n)
+      : n_("Estimated %s package", "Estimated %s packages", n),
+    formatNumber(n),
+  );
 
   return (
-    <span className="aps-install-set">
+    <span className="aps-install-set" data-estimate={estimate.id}>
       <Button variant="link" isInline onClick={onShow} className="aps-install-set-link">
-        {text}
+        {size === undefined ? count : `${count} / ${size}`}
       </Button>
       {!exact && (
         <Popover

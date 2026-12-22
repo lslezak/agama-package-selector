@@ -94,8 +94,6 @@ describe("zypper", () => {
     });
     expect(r.patterns).toContain("enhanced_base");
     expect(r.products).toEqual(["openSUSE"]);
-    expect(r.downloadSize).toBe(289821032);
-    expect(r.installedSize).toBe(1060490081);
     expect(r.problems).toEqual([]);
   });
 

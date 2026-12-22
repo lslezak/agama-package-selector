@@ -558,7 +558,8 @@ selection, in both modes. Exact mode was switched on without a reboot (below).
     `fuse3`, `open-vm-tools`, `patterns-glibc-hwcaps-x86_64_v3`, `sg3_utils`, `util-linux`,
     `virtualbox-guest-tools`, `virtualbox-kmp-default`) gives **836 packages, all in the exact
     set, none wrong**, in one install run (0.58 s); the install run picks their dependencies and
-    the second-order supplements consistently. The page shows "−9 % vs Agama".
+    the second-order supplements consistently. Their installed size is 9 % below Agama's
+    `usedSpace`.
   * The inr result depends only on the machine and the repositories, so it is computed once per
     generation (0.6–1.4 s) and adds nothing to later estimates (§6.4.1).
 * **Memory:** the daemon's `RssAnon` went 35 → 41.8 → 41.2 → 38.0 MB over 30 zypper rounds (no
@@ -1036,14 +1037,11 @@ interface InstallEstimate {
   packages: { name: string; edition: string; arch: string; repo: string /* alias */ }[];
   patterns: string[];            // pattern names in the transaction (solver.result "pattern:" lines, zypper type="pattern")
   products: string[];            // product names in the transaction
-  downloadSize?: number;         // bytes, from <install-summary>; zypper only
-  installedSize?: number;        // bytes; zypper only
-  agamaUsedSpaceKiB?: number;    // proposal.software.usedSpace at computation time, for comparison
 }
 ```
 
-In exact mode the file carries no sizes: the page sums the sizes of the listed variants from its
-own index (§8.5), so the daemon needs no index to publish it.
+The file carries no sizes: the page shows Agama's own `usedSpace` (§8.5), so the daemon needs no
+index to publish it.
 
 ---
 
@@ -1291,9 +1289,7 @@ own index (§8.5), so the daemon needs no index to publish it.
      ignored (Agama does not offer solutions). The `install` lines are still published: they are
      the transaction without the conflicting requests, and the page labels them as such.
    * Other line types (for example `erase`) are counted, logged at debug level and ignored.
-3. The file carries no sizes: the page sums `installSize` and `downloadSize` of the matching
-   variants from its index (§8.5), and reports entries it cannot match. `agamaUsedSpaceKiB` comes
-   from the proposal.
+3. The file carries no sizes. The page shows Agama's own `usedSpace` instead (§8.5).
 4. Publish with `source: "agama-testcase"`. The page shows **"Will be installed"** instead of
    "Estimated".
 5. Never modify or delete the testcase directory, which belongs to Agama.
@@ -1334,12 +1330,11 @@ uses the zypper result, which reports the same conflict.
      install --dry-run --auto-agree-with-licenses [--no-recommends] <inputs…>
    ```
 
-   with a 60 s timeout. Parse the `<solvable type="package" …>` elements of the install list and
-   the `<install-summary>` attributes. A conflict is exit code 4 with a `<prompt>` element
-   instead of the install list (§2.8.3): it sets `result: "conflict"`, and the text of each
-   `<description>` that starts with `Problem:` becomes one entry in `problems` (the "Solution n"
-   lines are dropped). Other non-zero exits set `result: "failed"`, with zypper's error messages
-   in `message`.
+   with a 60 s timeout. Parse the `<solvable type="package" …>` elements of the install list.
+   A conflict is exit code 4 with a `<prompt>` element instead of the install list (§2.8.3): it
+   sets `result: "conflict"`, and the text of each `<description>` that starts with
+   `Problem:` becomes one entry in `problems` (the "Solution n" lines are dropped). Other non-zero
+   exits set `result: "failed"`, with zypper's error messages in `message`.
    * **Unknown names:** exit code 104 with `No provider of 'x' found.` and an empty install list
      (§2.13). zypper is run again without those names (at most 3 reruns), and they are listed in
      `inputs.skippedUnknown`; `inputs.packages` keeps everything that was requested.
@@ -1359,8 +1354,7 @@ uses the zypper result, which reports the same conflict.
      (`select_locale`), while zypper uses the target's requested locales;
    * products of registration add-ons, the special handling of removed patterns, and the solver
      workaround for release packages.
-   The page labels the result *"Estimated"*, shows the deviation between the installed size and
-   Agama's `usedSpace`, and explains the gap in a help popover (§8.5).
+   The page labels the result *"Estimated"* and explains the gap in a help popover (§8.5).
 
 ### 6.5 Robustness
 
@@ -1828,8 +1822,7 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 ```
 ┌ Header: logo · product name / Installation › Software › Extension: Package selection                 ┐
 ├ Alerts: Agama software issues (PF Alert, expandable) · data-status banner                    ┤
-├ Summary bar: 12 selected by you · 3 pending · Agama used space 2.6 GiB ·                   ┤
-│              Estimated: 1,402 packages / 3.1 GiB (≈ +2% vs Agama)                           │
+├ Summary bar: 12 selected by you · 3 pending · Estimated 1,402 packages / 3.14 GiB          ┤
 ├ Toolbar: [SearchInput……………] [Status ▾] [Repository ▾] [Pattern ▾] [Hide ▾]             ┤
 │          chips of active filters · "1,234 of 53,330 packages"                               │
 ├──────────────────────────────────────────────┬─────────────────────────────────────────────┤
@@ -1867,8 +1860,8 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   does the same. The details also say when a package is installed anyway because of the product
   or a selected pattern (§11.1), so deselecting it does not remove it.
 * The summary bar shows "N packages selected by you" as a link to the quick view, "M pending
-  changes", and Agama's used space. Agama's software issues are shown in an expandable warning
-  above it.
+  changes", and the installation set with Agama's used space (below). Agama's software issues are
+  shown in an expandable warning above it.
 * The **footer action bar** appears when the draft is not empty, while an apply runs, or after
   an apply failed: "2 changes (+1 −1)" [Review] [Discard] [Apply]. While applying it shows a
   spinner with the current software progress step; a failure is shown there as an error alert
@@ -1886,15 +1879,18 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   `Selected` or pending; the details panel says "Will be installed as a dependency; it cannot be
   deselected here." (or "Estimated to be installed as a dependency; …").
 * **Installation set in the summary bar** (M4):
-  * Exact mode: "Will be installed: 873 packages / 2.5 GiB". Estimate mode: "Estimated: 836
-    packages / 2.4 GiB (−9 % vs Agama)", the deviation of the installed size from Agama's
-    `usedSpace`, plus a help button whose popover explains what the estimate includes (the
+  * Exact mode: "Will be installed 873 packages / 2.65 GiB". Estimate mode: "Estimated 836
+    packages / 2.65 GiB", plus a help button whose popover explains what the estimate includes (the
     hardware and file system packages) and what it misses (storage and boot loader packages,
     §6.4.1 item 6), and says "For the exact list, install the package selector with the
     inst.dud= boot option, or boot with inst.solver_testcase=1."
   * The text is a link that sets the Status filter to "In the installation set".
-  * Sizes: zypper's totals when the file has them; otherwise the sum over the index variants
-    with the same edition, arch and repository alias (the best variant when there is none).
+  * **No size of its own:** the only total size on the page is Agama's `usedSpace`, with two
+    decimals as on Agama's pages. Without a set (disabled, not computed yet, failed) it is shown
+    alone: "Agama used space 2.65 GiB". A sum of the packages' installed sizes differs from it
+    even for the same set, because libzypp uses the `diskusage` data of `susedata.xml` and adds
+    2 KiB per file for partly used blocks. On the VM, 1,009 packages with 72,050 files sum up to
+    6.06 GiB; `usedSpace` is 6.24 GiB, which this formula reproduces exactly.
   * A spinner while the daemon computes a new set (the previous one stays visible), an orange
     "Dependency conflicts" label with the problems in a popover (the set leaves out the
     conflicting requests), "No installation set" with zypper's message when it failed, and

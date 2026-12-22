@@ -202,12 +202,6 @@ export interface InstallEstimate {
   patterns: string[];
   /** Product names in the transaction. */
   products: string[];
-  /** Bytes; zypper only (the page sums the index sizes in exact mode). */
-  downloadSize?: number;
-  /** Bytes; zypper only. */
-  installedSize?: number;
-  /** proposal.software.usedSpace at computation time (KiB), for comparison. */
-  agamaUsedSpaceKiB?: number;
 }
 
 /** File name of an installation set, relative to the data directory (without .gz). */

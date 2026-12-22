@@ -57,6 +57,9 @@ try {
   const budget = exact ? 1000 : 3000;
   console.log(`mode: ${status.estimateSource} (budget ${budget} ms)`);
   const summary = () => page.evaluate(() => document.querySelector(".aps-install-set-link")?.textContent ?? null);
+  // The text alone does not tell two sets of the same size apart.
+  const shownSet = () =>
+    page.evaluate(() => document.querySelector<HTMLElement>(".aps-install-set")?.dataset["estimate"] ?? null);
   await page.waitForFunction(() => document.querySelector(".aps-install-set-link"), { timeout: 30_000 });
   check(true, `the summary shows "${await summary()}"`);
 
@@ -66,14 +69,14 @@ try {
   const first = SELECTIONS.findIndex((p) => JSON.stringify(p) !== current);
   for (let i = first; i < first + ROUNDS; i++) {
     const packages = SELECTIONS[i % SELECTIONS.length]!;
-    const before = await summary();
+    const before = await shownSet();
     const listener = nextProposalEnd();
     await new Promise((r) => setTimeout(r, 200)); // the WebSocket connects
     const patched = await api("config", "PATCH", { update: { software: { packages } } });
     if (patched.status !== 200) throw new Error(`PATCH: ${patched.status}`);
     const finished = await listener.done;
     await page.waitForFunction(
-      (b) => document.querySelector(".aps-install-set-link")?.textContent !== b,
+      (b) => (document.querySelector<HTMLElement>(".aps-install-set")?.dataset["estimate"] ?? b) !== b,
       {
         timeout: 30_000,
         polling: 20,

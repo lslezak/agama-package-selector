@@ -58,13 +58,6 @@ msgstr ""
 msgid "%s of %s packages"
 msgstr ""
 
-#: packages/web/src/components/InstallSetSummary.tsx
-#, c-format
-msgid "%s package"
-msgid_plural "%s packages"
-msgstr[0] ""
-msgstr[1] ""
-
 #: packages/ui-extension/src/view.ts
 #, c-format
 msgid "%s package not found"
@@ -153,7 +146,7 @@ msgstr[1] ""
 msgid "Additional packages"
 msgstr ""
 
-#: packages/web/src/components/PackagesPage.tsx
+#: packages/web/src/components/InstallSetSummary.tsx
 #, c-format
 msgid "Agama used space %s"
 msgstr ""
@@ -256,6 +249,13 @@ msgstr ""
 msgid "Download size"
 msgstr ""
 
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "Estimated %s package"
+msgid_plural "Estimated %s packages"
+msgstr[0] ""
+msgstr[1] ""
+
 #: packages/web/src/components/PackageTable.tsx
 msgid "Estimated install"
 msgstr ""
@@ -266,16 +266,6 @@ msgstr ""
 
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Estimated to be installed as a dependency; it cannot be deselected here."
-msgstr ""
-
-#: packages/web/src/components/InstallSetSummary.tsx
-#, c-format
-msgid "Estimated: %s / %s"
-msgstr ""
-
-#: packages/web/src/components/InstallSetSummary.tsx
-#, c-format
-msgid "Estimated: %s / %s (%s%d %% vs Agama)"
 msgstr ""
 
 #: packages/web/src/components/AppHeader.tsx
@@ -747,13 +737,15 @@ msgstr ""
 msgid "Will be installed"
 msgstr ""
 
-#: packages/web/src/components/SelectionAction.tsx
-msgid "Will be installed as a dependency; it cannot be deselected here."
-msgstr ""
-
 #: packages/web/src/components/InstallSetSummary.tsx
 #, c-format
-msgid "Will be installed: %s / %s"
+msgid "Will be installed %s package"
+msgid_plural "Will be installed %s packages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx

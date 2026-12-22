@@ -6,7 +6,6 @@
 import type { Draft } from "./draft.ts";
 import {
   evrcmp,
-  type InstallEstimate,
   type Manifest,
   type PackageIndex,
   type PatternMap,
@@ -211,53 +210,4 @@ export function buildRowState(model: RowModel, inputs: StateInputs): { state: Ui
     if (s & bits) state[r] = s | RowState.Automatic;
   }
   return { state, unavailable };
-}
-
-export interface InstallSetSummary {
-  count: number;
-  /** Bytes, summed from the index (exact mode) or taken from zypper. */
-  installSize: number;
-  downloadSize: number;
-  /** Packages of the set that are not in the shown index (another generation). */
-  missing: number;
-}
-
-/**
- * Sizes of an installation set (§6.4.0 step 3): each package is matched to the variant with the
- * same edition, arch and repository; if there is none (another generation), to the row's best
- * variant. zypper's own totals are used when it reported them.
- */
-export function summarizeInstallSet(model: RowModel, estimate: InstallEstimate): InstallSetSummary {
-  const { index } = model;
-  const aliasOf = new Map([...model.repoById].map(([id, r]) => [id, r.alias]));
-  let installSize = 0;
-  let downloadSize = 0;
-  let missing = 0;
-  for (const p of estimate.packages) {
-    const row = model.rowOfName.get(p.name);
-    if (row === undefined) {
-      missing++;
-      continue;
-    }
-    let variant = model.rowBest[row]!;
-    const first = model.rowFirst[row]!;
-    for (let v = first; v < first + model.rowVariantCount[row]!; v++) {
-      if (
-        index.edition[v] === p.edition &&
-        index.archs[index.arch[v]!] === p.arch &&
-        aliasOf.get(index.repo[v]!) === p.repo
-      ) {
-        variant = v;
-        break;
-      }
-    }
-    installSize += index.installSize[variant]!;
-    downloadSize += index.downloadSize[variant]!;
-  }
-  return {
-    count: estimate.packages.length,
-    installSize: estimate.installedSize ?? installSize,
-    downloadSize: estimate.downloadSize ?? downloadSize,
-    missing,
-  };
 }

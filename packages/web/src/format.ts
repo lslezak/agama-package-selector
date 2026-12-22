@@ -6,16 +6,27 @@ export const formatNumber = (n: number): string => number(n);
 
 const UNITS = ["B", "KiB", "MiB", "GiB", "TiB"];
 
-/** Binary units, as Agama shows sizes: 619 KiB, 2.6 GiB. */
-export function formatSize(bytes: number): string {
+const inUnits = (bytes: number): [number, string] => {
   let v = bytes;
   let u = 0;
   while (v >= 1024 && u < UNITS.length - 1) {
     v /= 1024;
     u++;
   }
-  const digits = u === 0 || v >= 100 ? 0 : 1;
-  return `${number(v, { maximumFractionDigits: digits })} ${UNITS[u]}`;
+  return [v, UNITS[u]!];
+};
+
+/** Binary units: 619 KiB, 2.6 GiB. */
+export function formatSize(bytes: number): string {
+  const [v, unit] = inUnits(bytes);
+  const digits = unit === "B" || v >= 100 ? 0 : 1;
+  return `${number(v, { maximumFractionDigits: digits })} ${unit}`;
+}
+
+/** proposal.software.usedSpace (KiB) with two decimals, as Agama's own pages show it: 6.24 GiB. */
+export function formatUsedSpace(kib: number): string {
+  const [v, unit] = inUnits(kib * 1024);
+  return `${number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unit}`;
 }
 
 export function formatDate(unixSeconds: number): string {

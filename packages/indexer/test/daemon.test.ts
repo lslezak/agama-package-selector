@@ -436,8 +436,6 @@ describe("installation set (§6.4)", () => {
     expect(e.packages.map((p) => p.name)).toEqual(["NetworkManager", "htop", "kernel-default", "libdep"]);
     expect(e.patterns).toEqual(["selinux"]);
     expect(e.products).toEqual(["openSUSE"]);
-    expect(e.downloadSize).toBe(5000);
-    expect(e.agamaUsedSpaceKiB).toBe(1000);
     expect(await t.status()).toMatchObject({ state: "ready", estimateState: "ok", estimateSource: "zypper-dry-run" });
     const [inr, ...runs] = await t.zypperRuns();
     expect(inr).toContain("inr");
