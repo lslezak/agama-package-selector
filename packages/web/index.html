@@ -23,7 +23,9 @@
         } catch (e) {}
       })();
     </script>
-    <!-- Agama's branding (a missing stylesheet is harmless). -->
+    <!-- Agama's styles and branding, in Agama's order (a missing stylesheet is harmless). The build
+         puts the page's own stylesheet before them, so that they override its PatternFly. -->
+    <link rel="stylesheet" href="../index.css" />
     <link rel="stylesheet" href="../assets/appearance/brand.css" />
     <script>
       (function () {

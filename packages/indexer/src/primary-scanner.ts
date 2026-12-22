@@ -32,6 +32,11 @@ export interface RawPackage {
   supplements: string[];
   /** Set when the package provides "pattern() = <name>". */
   patternName?: string;
+  /**
+   * Set when the package provides "pattern-visible()": the name of the package that must exist
+   * for the pattern to be visible, or "" when it is always visible.
+   */
+  patternVisible?: string;
 }
 
 export interface ParseOptions {
@@ -98,6 +103,10 @@ function textAfter(el: string, gt: number): string {
   return decodeXml(el.slice(gt + 1, end < 0 ? el.length : end));
 }
 
+/** Decodes the %XX escapes of pattern package capabilities. */
+const decodeHex = (s: string) =>
+  s.replace(/%([0-9a-fA-F]{2})/g, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
 /**
  * Parses one `<package type="rpm">…</package>` element. Returns undefined for packages that are
  * skipped (source packages, filtered archs) and for malformed elements without a name.
@@ -115,6 +124,7 @@ export function parsePackage(el: string, options: ParseOptions = {}): RawPackage
   let license = "";
   let sourceRpm: string | undefined;
   let patternName: string | undefined;
+  let patternVisible: string | undefined;
   const provides: string[] = [];
   const requires: string[] = [];
   const recommends: string[] = [];
@@ -152,6 +162,12 @@ export function parsePackage(el: string, options: ParseOptions = {}): RawPackage
       switch (section) {
         case PROVIDES:
           if (entry === "pattern()") patternName ??= attr(el, lt, gt, ' ver="');
+          else if (entry === "pattern-visible()") {
+            const ver = attr(el, lt, gt, ' ver="') ?? "";
+            const rel = attr(el, lt, gt, ' rel="');
+            // A name with a dash is split like an edition, or its dashes are written as %2D.
+            patternVisible ??= decodeHex(rel ? `${ver}-${rel}` : ver);
+          }
           provides.push(entry);
           break;
         case REQUIRES:
@@ -246,6 +262,7 @@ export function parsePackage(el: string, options: ParseOptions = {}): RawPackage
     recommends,
     supplements,
     patternName,
+    patternVisible,
   };
 }
 

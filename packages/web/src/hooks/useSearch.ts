@@ -77,16 +77,12 @@ export function useSearch(
     return () => clearTimeout(t);
   }, [view.text, text]);
 
-  const { status, repos, archs, pattern, hide, sort } = view;
+  const { status, repos, pattern, hide, sort } = view;
   const query = useMemo(() => {
     if (!model) return undefined;
     const repoIds = new Map(model.repos.map((r) => [r.alias, r.id]));
-    return toSearchQuery(
-      { text, status, repos, archs, pattern, hide, sort },
-      (a) => repoIds.get(a),
-      (a) => model.index.archs.indexOf(a),
-    );
-  }, [model, text, status, repos, archs, pattern, hide, sort]);
+    return toSearchQuery({ text, status, repos, pattern, hide, sort }, (a) => repoIds.get(a));
+  }, [model, text, status, repos, pattern, hide, sort]);
 
   useEffect(() => {
     if (!ready || !query || sentState !== state) return;

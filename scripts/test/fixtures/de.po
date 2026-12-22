@@ -8,11 +8,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: packages/web/src/components/AppHeader.tsx
+#: packages/web/src/components/StateViews.tsx
 msgid "Back to installer"
 msgstr "Zurück zum Installer"
 
 #: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr "Erweiterung: Paketauswahl"
+
+#: packages/web/src/components/LoginView.tsx
 msgid "Package selection"
 msgstr "Paketauswahl"
 

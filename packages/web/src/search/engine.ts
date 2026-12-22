@@ -2,7 +2,7 @@
 // and synchronous, so it is unit-tested directly.
 
 import { PackageFlag } from "@aps/shared";
-import { isEffectivelySelected, RowState } from "../model/rows.ts";
+import { isEffectivelySelected, labelRank, PENDING, RowState, selectionStatus } from "../model/rows.ts";
 
 /** Columns the worker receives once per generation (structured clone). */
 export interface SearchData {
@@ -14,23 +14,20 @@ export interface SearchData {
   flags: Uint8Array;
   /** Per row: install size of the best variant, bytes. */
   installSize: Float64Array;
-  /** Per row: repo id of the best variant. */
-  bestRepo: Uint16Array;
   rowFirst: Uint32Array;
   rowVariantCount: Uint16Array;
   /** Per variant. */
   variantRepo: Uint16Array;
-  /** Per variant. */
-  variantArch: Uint8Array;
-  /** Sort rank of each repo id for the "repository" sort (by name). */
-  repoRank: Uint16Array;
-  /** Pattern name → rows it requires or recommends. */
+  /** Pattern name → rows of the pattern package itself and of what it requires or recommends. */
   patternRows: Record<string, Uint32Array>;
 }
 
 export type StatusFilter = "selected" | "pending" | "product" | "pattern" | "install" | "not-selected";
 export type HideOption = "debug" | "devel" | "langdoc" | "multilib";
-export type SortOrder = "relevance" | "name" | "size" | "repo";
+/** The sortable table columns. */
+export const SORT_COLUMNS = ["selected", "name", "size", "labels"] as const;
+export type SortColumn = (typeof SORT_COLUMNS)[number];
+export type SortOrder = "relevance" | `${SortColumn}-${"asc" | "desc"}`;
 
 export interface SearchQuery {
   text: string;
@@ -38,9 +35,7 @@ export interface SearchQuery {
   status: StatusFilter[];
   /** A row matches if any variant is in one of them; empty = all. */
   repos: number[];
-  /** A row matches if any variant has one of them (indexes into PackageIndex.archs); empty = all. */
-  archs: number[];
-  /** Rows required or recommended by this pattern. */
+  /** The package of this pattern and what it requires or recommends. */
   pattern?: string | undefined;
   /** Hidden package kinds. Exact name matches are never hidden. */
   hide: HideOption[];
@@ -112,6 +107,9 @@ export class SearchEngine {
   private readonly summaries: string[];
   private readonly buckets: Uint32Array[];
   private state: Uint8Array;
+  /** The state the selection and label sorts use, see setState(). */
+  private sortState: Uint8Array;
+  private lastQuery = "";
 
   constructor(data: SearchData, state?: Uint8Array) {
     this.data = data;
@@ -120,14 +118,20 @@ export class SearchEngine {
     const n = data.names.length;
     this.buckets = Array.from({ length: RANKS }, () => new Uint32Array(n));
     this.state = state ?? new Uint8Array(n);
+    this.sortState = this.state;
   }
 
   get rowCount(): number {
     return this.names.length;
   }
 
+  /**
+   * Pending changes alone do not reorder the rows of the same query: a package that was just
+   * (de)selected must not jump away from under the pointer.
+   */
   setState(state: Uint8Array): void {
     this.state = state;
+    if (state.some((s, r) => ((s ^ this.sortState[r]!) & ~PENDING) !== 0)) this.sortState = state;
   }
 
   /** Rank of row `r` for the tokens, or -1 if it does not match all of them. */
@@ -161,6 +165,11 @@ export class SearchEngine {
   query(q: SearchQuery): SearchResult {
     const d = this.data;
     const n = this.names.length;
+    const queryKey = JSON.stringify(q);
+    if (queryKey !== this.lastQuery) {
+      this.lastQuery = queryKey;
+      this.sortState = this.state;
+    }
     const tokens = parseQuery(q.text);
     let hideMask = 0;
     for (const h of q.hide) hideMask |= HIDE_BITS[h];
@@ -181,7 +190,6 @@ export class SearchEngine {
     const statusFilter = statusMask !== 0 || selected || notSelected;
 
     const repoSet = q.repos.length ? new Set(q.repos) : undefined;
-    const archSet = q.archs.length ? new Set(q.archs) : undefined;
     let patternRows: Set<number> | undefined;
     if (q.pattern !== undefined) patternRows = new Set(d.patternRows[q.pattern] ?? []);
 
@@ -196,12 +204,12 @@ export class SearchEngine {
         }
       }
       if (patternRows && !patternRows.has(r)) continue;
-      if (repoSet || archSet) {
+      if (repoSet) {
         const f = d.rowFirst[r]!;
         const end = f + d.rowVariantCount[r]!;
         let ok = false;
         for (let v = f; v < end && !ok; v++) {
-          ok = (!repoSet || repoSet.has(d.variantRepo[v]!)) && (!archSet || archSet.has(d.variantArch[v]!));
+          ok = repoSet.has(d.variantRepo[v]!);
         }
         if (!ok) continue;
       }
@@ -223,15 +231,23 @@ export class SearchEngine {
       at += counts[k]!;
     }
     // Rows are in name order, and each bucket keeps it: relevance needs no further sort.
-    if (q.sort === "name") rows.sort();
-    else if (q.sort === "size") {
-      const size = d.installSize;
-      rows.sort((a, b) => size[b]! - size[a]! || a - b);
-    } else if (q.sort === "repo") {
-      const rank = d.repoRank;
-      const repo = d.bestRepo;
-      rows.sort((a, b) => rank[repo[a]!]! - rank[repo[b]!]! || a - b);
-    }
+    if (q.sort !== "relevance") this.sort(rows, q.sort);
     return { rows, total };
+  }
+
+  /** Sorts by a column; equal rows are in name order in both directions. */
+  private sort(rows: Uint32Array, order: Exclude<SortOrder, "relevance">): void {
+    const [column, direction] = order.split("-") as [SortColumn, "asc" | "desc"];
+    const sign = direction === "asc" ? 1 : -1;
+    if (column === "name") {
+      rows.sort();
+      if (sign < 0) rows.reverse();
+      return;
+    }
+    const key =
+      column === "size"
+        ? this.data.installSize
+        : this.sortState.map((s) => (column === "labels" ? labelRank(s) : selectionStatus(s)));
+    rows.sort((a, b) => sign * (key[a]! - key[b]!) || a - b);
   }
 }

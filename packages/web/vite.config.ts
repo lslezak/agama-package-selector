@@ -36,11 +36,32 @@ function gzipAssets(): Plugin {
   };
 }
 
+/**
+ * Puts the page's stylesheet before Agama's index.css (§8.5): both contain PatternFly, and Agama's
+ * tokens and overrides must win. (The dev server adds the page's styles last, so there the page
+ * looks more like plain PatternFly.)
+ */
+function ownStylesFirst(): Plugin {
+  return {
+    name: "aps-own-styles-first",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        const own = /\s*<link rel="stylesheet"[^>]* href="\.\/assets\/[^>]*>/.exec(html)?.[0];
+        const agama = '<link rel="stylesheet" href="../index.css" />';
+        if (!own || !html.includes(agama)) throw new Error("index.html: cannot order the stylesheets");
+        return html.replace(own, "").replace(agama, `${own.trim()}\n    ${agama}`);
+      },
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   // Relative in the build, so the page works under /packages/ (and anywhere else); the dev
   // server serves it at /packages/ like Agama does, so that data/ resolves the same way.
   base: command === "build" ? "./" : "/packages/",
-  plugins: [poCatalogPlugin() as Plugin, react(), gzipAssets()],
+  plugins: [poCatalogPlugin() as Plugin, react(), ownStylesFirst(), gzipAssets()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 2000 },
   worker: { format: "es" },
@@ -56,6 +77,8 @@ export default defineConfig(({ command }) => ({
       },
       "/packages/data": { target: agama, secure: false, changeOrigin: true },
       "/assets/appearance": { target: agama, secure: false, changeOrigin: true },
+      "/index.css": { target: agama, secure: false, changeOrigin: true },
+      "/fonts": { target: agama, secure: false, changeOrigin: true },
     },
   },
 }));

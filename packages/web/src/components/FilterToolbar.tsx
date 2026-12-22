@@ -1,4 +1,4 @@
-// Search input, filters and sort order (§8.4, §8.5). The state lives in location.hash.
+// Search input and filters (§8.4, §8.5). The state lives in location.hash.
 
 import {
   Badge,
@@ -21,7 +21,7 @@ import { formatNumber, repoLabel } from "../format.ts";
 import { _, format } from "../i18n.ts";
 import type { RowModel } from "../model/rows.ts";
 import { DEFAULT_VIEW, type ViewState } from "../model/view-state.ts";
-import type { HideOption, SortOrder, StatusFilter } from "../search/engine.ts";
+import type { HideOption, StatusFilter } from "../search/engine.ts";
 
 interface Option<T extends string> {
   value: T;
@@ -44,13 +44,6 @@ const hideOptions = (): Option<HideOption>[] => [
   { value: "devel", label: _("Development packages"), description: _("-devel") },
   { value: "langdoc", label: _("Translations and documentation"), description: _("-lang, -doc") },
   { value: "multilib", label: _("Multilib packages"), description: _("-32bit, -64bit") },
-];
-
-const sortOptions = (): Option<SortOrder>[] => [
-  { value: "relevance", label: _("Best match") },
-  { value: "name", label: _("Name") },
-  { value: "size", label: _("Size") },
-  { value: "repo", label: _("Repository") },
 ];
 
 function MultiSelect<T extends string>({
@@ -184,12 +177,9 @@ export function FilterToolbar({
         })),
     [model.repos],
   );
-  const archOptions = useMemo<Option<string>[]>(
-    () => model.index.archs.map((a) => ({ value: a, label: a })),
-    [model.index.archs],
-  );
   const patternOptions = useMemo<Option<string>[]>(() => {
-    const names = [...model.patternRows.keys()];
+    // Internal patterns are not offered, like in zypper and YaST.
+    const names = [...model.patternRows.keys()].filter((p) => model.patterns[p]?.visible !== false);
     const order = (p: string) => Number(systemPatterns.get(p)?.order ?? 99999);
     return names
       .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
@@ -198,12 +188,12 @@ export function FilterToolbar({
         label: systemPatterns.get(p)?.summary ?? p,
         description: installedPatterns.has(p) ? format(_("%s · will be installed"), p) : p,
       }));
-  }, [model.patternRows, systemPatterns, installedPatterns]);
+  }, [model.patternRows, model.patterns, systemPatterns, installedPatterns]);
 
   const labelOf = <T extends string>(options: Option<T>[], v: string) => options.find((o) => o.value === v)?.label ?? v;
   const hideIsDefault = view.hide.join(",") === DEFAULT_VIEW.hide.join(",");
 
-  const clearAll = () => update({ status: [], repos: [], archs: [], pattern: undefined, hide: DEFAULT_VIEW.hide });
+  const clearAll = () => update({ status: [], repos: [], pattern: undefined, hide: DEFAULT_VIEW.hide });
 
   return (
     <Toolbar clearAllFilters={clearAll} collapseListedFiltersBreakpoint="xl" className="aps-toolbar">
@@ -251,21 +241,6 @@ export function FilterToolbar({
               />
             </ToolbarFilter>
             <ToolbarFilter
-              categoryName={_("Arch")}
-              labels={view.archs}
-              deleteLabel={(_c, l) =>
-                update({ archs: view.archs.filter((a) => a !== (typeof l === "string" ? l : l.key)) })
-              }
-              deleteLabelGroup={() => update({ archs: [] })}
-            >
-              <MultiSelect
-                label={_("Arch")}
-                options={archOptions}
-                selected={view.archs}
-                onChange={(archs) => update({ archs })}
-              />
-            </ToolbarFilter>
-            <ToolbarFilter
               categoryName={_("Pattern")}
               labels={view.pattern ? [{ key: view.pattern, node: labelOf(patternOptions, view.pattern) }] : []}
               deleteLabel={() => update({ pattern: undefined })}
@@ -295,14 +270,6 @@ export function FilterToolbar({
             </ToolbarFilter>
           </ToolbarGroup>
         </ToolbarToggleGroup>
-        <ToolbarItem>
-          <SingleSelect
-            label={_("Sort")}
-            options={sortOptions()}
-            value={view.sort}
-            onChange={(sort) => update({ sort: sort ?? "relevance" })}
-          />
-        </ToolbarItem>
         <ToolbarItem
           align={{ default: "alignEnd" }}
           className="aps-count"

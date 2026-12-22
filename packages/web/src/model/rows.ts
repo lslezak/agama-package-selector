@@ -50,11 +50,39 @@ export const RowState = {
   PendingRemove: 1 << 5,
   /** In the installation set (exact or estimated, see InstallEstimate.source). */
   WillInstall: 1 << 6,
+  /** Installed without being selected by the user, see buildRowState(). */
+  Automatic: 1 << 7,
 } as const;
 
 /** Selected by the user once the draft is applied. */
 export const isEffectivelySelected = (s: number) =>
   (s & RowState.PendingAdd) !== 0 || ((s & RowState.SelectedByUser) !== 0 && (s & RowState.PendingRemove) === 0);
+
+/** What the icon of a row shows; also the order of the selection column. */
+export const SelectionStatus = { None: 0, Auto: 1, User: 2 } as const;
+
+export function selectionStatus(s: number): (typeof SelectionStatus)[keyof typeof SelectionStatus] {
+  if (isEffectivelySelected(s)) return SelectionStatus.User;
+  return s & RowState.Automatic ? SelectionStatus.Auto : SelectionStatus.None;
+}
+
+/** The draft bits: pending changes that are not applied yet. */
+export const PENDING = RowState.PendingAdd | RowState.PendingRemove;
+
+/**
+ * Order of the "Labels" column: rows with the same labels are together, and the label shown first
+ * counts most; 0 without labels. Must match the labels of rowLabels() in PackageTable.tsx.
+ */
+export function labelRank(s: number): number {
+  let rank = 0;
+  if (s & RowState.PendingAdd) rank = 32;
+  else if (s & RowState.PendingRemove) rank = 16;
+  else if (s & RowState.SelectedByUser) rank = 8;
+  if (s & (RowState.ProductMandatory | RowState.ProductOptional)) rank |= 4;
+  if (s & RowState.InSelectedPattern) rank |= 2;
+  if (s & RowState.WillInstall && !(s & (RowState.SelectedByUser | RowState.PendingAdd))) rank |= 1;
+  return rank;
+}
 
 function mostCommonArch(index: PackageIndex): string {
   const counts = new Uint32Array(index.archs.length);
@@ -173,6 +201,14 @@ export function buildRowState(model: RowModel, inputs: StateInputs): { state: Ui
   for (const pattern of inputs.selectedPatterns) {
     const rows = model.patternRows.get(pattern);
     if (rows) for (const r of rows) state[r]! |= RowState.InSelectedPattern;
+  }
+  // The installation set tells what is installed. It also contains the user's own packages, so for
+  // those (when they are about to be removed), and without a set, the product and the patterns count.
+  const requested = RowState.ProductMandatory | RowState.ProductOptional | RowState.InSelectedPattern;
+  for (let r = 0; r < state.length; r++) {
+    const s = state[r]!;
+    const bits = inputs.installSet && !(s & RowState.SelectedByUser) ? RowState.WillInstall : requested;
+    if (s & bits) state[r] = s | RowState.Automatic;
   }
   return { state, unavailable };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { paragraphs, repoLabel, formatSize, safeHttpUrl } from "../src/format.ts";
 import { format } from "../src/i18n.ts";
-import { DEFAULT_VIEW, parseViewState, serializeViewState, toSearchQuery } from "../src/model/view-state.ts";
+import { DEFAULT_VIEW, nextSort, parseViewState, serializeViewState, toSearchQuery } from "../src/model/view-state.ts";
 
 describe("view state in location.hash", () => {
   it("round-trips through the hash", () => {
@@ -10,10 +10,9 @@ describe("view state in location.hash", () => {
       text: "vim plugin",
       status: ["selected" as const],
       repos: ["oss"],
-      archs: ["noarch"],
       pattern: "kde",
       hide: [],
-      sort: "size" as const,
+      sort: "size-desc" as const,
       pkg: "vim",
     };
     expect(parseViewState(serializeViewState(v))).toEqual(v);
@@ -22,20 +21,27 @@ describe("view state in location.hash", () => {
   it("uses the defaults for an empty or broken hash", () => {
     expect(parseViewState("")).toEqual(DEFAULT_VIEW);
     expect(serializeViewState(DEFAULT_VIEW)).toBe("");
-    expect(parseViewState("#status=bogus,selected&sort=nope&hide=debug,x")).toMatchObject({
+    expect(parseViewState("#status=bogus,selected&sort=repo&hide=debug,x")).toMatchObject({
       status: ["selected"],
       sort: "relevance",
       hide: ["debug"],
     });
   });
 
-  it("maps aliases and archs to ids and drops unknown ones", () => {
-    const q = toSearchQuery(
-      { ...DEFAULT_VIEW, repos: ["oss", "gone"], archs: ["x86_64", "nope"] },
-      (a) => (a === "oss" ? 3 : undefined),
-      (a) => (a === "x86_64" ? 1 : -1),
-    );
-    expect(q).toMatchObject({ repos: [3], archs: [1] });
+  it("maps aliases to ids and drops unknown ones", () => {
+    const q = toSearchQuery({ ...DEFAULT_VIEW, repos: ["oss", "gone"] }, (a) => (a === "oss" ? 3 : undefined));
+    expect(q).toMatchObject({ repos: [3] });
+  });
+
+  it("cycles through both directions and the best match", () => {
+    expect(nextSort("relevance", "vim", "name")).toBe("name-asc");
+    expect(nextSort("name-asc", "vim", "name")).toBe("name-desc");
+    expect(nextSort("name-desc", "vim", "name")).toBe("relevance");
+    // Without a query the default is the name order already.
+    expect(nextSort("relevance", "", "name")).toBe("name-desc");
+    expect(nextSort("name-asc", "vim", "size")).toBe("size-desc");
+    expect(nextSort("size-desc", "vim", "size")).toBe("size-asc");
+    expect(nextSort("size-asc", "", "size")).toBe("relevance");
   });
 });
 

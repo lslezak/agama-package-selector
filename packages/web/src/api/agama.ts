@@ -40,7 +40,8 @@ export interface AgamaSystem {
   software?: { patterns?: AgamaPattern[] };
   /** The installer's own locale, which is Agama's UI language ("de_DE.UTF-8", §12a). */
   l10n?: { locale?: string };
-  products?: { id: string; name: string; [key: string]: unknown }[];
+  /** `icon` is a file name in Agama's assets/logos/ ("Tumbleweed.svg"). */
+  products?: { id: string; name: string; icon?: string; [key: string]: unknown }[];
 }
 
 export interface AgamaIssue {

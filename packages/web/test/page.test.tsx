@@ -3,8 +3,19 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fnv1a32, shardName, type DaemonStatus, type InstallEstimate, type PackageDetail } from "@aps/shared";
+import {
+  fnv1a32,
+  shardName,
+  type DaemonStatus,
+  type InstallEstimate,
+  type PackageDetail,
+  type PatternMap,
+} from "@aps/shared";
 import { App, createQueryClient } from "../src/App.tsx";
+import packageAvailableDark from "../src/icons/package-available-dark.svg";
+import packageAvailable from "../src/icons/package-available.svg";
+import packageInstallAuto from "../src/icons/package-install-auto.svg";
+import packageInstall from "../src/icons/package-install.svg";
 import { setCatalogLoaders, setLocale } from "../src/i18n.ts";
 import { compileCatalog } from "../../../scripts/lib/i18n.mjs";
 import { readFileSync } from "node:fs";
@@ -44,6 +55,7 @@ interface Server {
 }
 
 let server: Server;
+let patterns: PatternMap = {};
 
 function json(body: unknown, status = 200, apiVersion: string | null = null): Response {
   const headers: Record<string, string> = {
@@ -118,7 +130,7 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
       case "system":
         return json(
           {
-            products: [{ id: "Tumbleweed", name: "openSUSE Tumbleweed" }],
+            products: [{ id: "Tumbleweed", name: "openSUSE Tumbleweed", icon: "Tumbleweed.svg" }],
             software: { patterns: [] },
             l10n: { locale: server.locale },
           },
@@ -133,7 +145,7 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
   if (!server.daemon) return new Response("", { status: 404 });
   if (data === "manifest.json") return json(manifest);
   if (data === manifest.files.index) return json(index);
-  if (data === manifest.files.patterns) return json({});
+  if (data === manifest.files.patterns) return json(patterns);
   const e = /^estimate-([0-9a-z]+)\.json$/.exec(data);
   if (e && server.estimates[e[1]!]) return json(server.estimates[e[1]!]);
   const m = /details\/([0-9a-f]{2})\.json$/.exec(data);
@@ -180,6 +192,7 @@ beforeEach(() => {
     locale: "en_US.UTF-8",
   };
   sessionStorage.clear();
+  patterns = {};
   FakeWebSocket.instances = [];
   ({ manifest, index } = gen1);
   vi.stubGlobal("fetch", vi.fn(handle));
@@ -237,6 +250,78 @@ describe("package page", () => {
     fireEvent.change(password, { target: { value: "agama" } });
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
     await waitForTable();
+  });
+
+  it("shows the product and the breadcrumbs in the header", async () => {
+    renderApp();
+    await waitForTable();
+    expect(screen.getByText("openSUSE Tumbleweed")).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Breadcrumbs" });
+    expect([...nav.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Installation", "../"],
+      ["Software", "../#/software"],
+    ]);
+    const current = screen.getByRole("heading", { level: 1, name: "Extension: Package selection" });
+    expect(current.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("sorts by clicking the table headers", async () => {
+    renderApp();
+    await waitForTable();
+    const header = (name: string) => screen.getByRole("columnheader", { name });
+    const click = (name: string) => fireEvent.click(header(name).querySelector("button")!);
+    expect(header("Name").getAttribute("aria-sort")).toBe("ascending");
+    click("Name");
+    await waitFor(() => expect(rowNames()[0]).toBe("vim"));
+    expect(location.hash).toBe("#sort=name-desc");
+    expect(header("Name").getAttribute("aria-sort")).toBe("descending");
+    fireEvent.change(screen.getByLabelText("Search packages"), { target: { value: "pkg-0000" } });
+    await waitFor(() => expect(rowNames()[0]).toBe("pkg-00009"));
+
+    // Newly selected packages stay in place while sorted by the selection.
+    click("Selected");
+    await waitFor(() => expect(rowNames()[0]).toBe("pkg-00000"));
+    fireEvent.click(screen.getByLabelText("Select pkg-00005"));
+    await screen.findByText("1 pending change");
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(rowNames()[0]).toBe("pkg-00000");
+    click("Labels");
+    await waitFor(() => expect(rowNames()[0]).toBe("pkg-00005"));
+
+    // Enter on a header sorts instead of opening the details of the current row.
+    fireEvent.keyDown(header("Size").querySelector("button")!, { key: "Enter" });
+    expect(location.hash).not.toContain("pkg=");
+  });
+
+  it("offers only the visible patterns in the filter", async () => {
+    patterns = {
+      kde: { package: "patterns-kde", visible: true, requires: ["htop"], recommends: [] },
+      internal: { package: "patterns-internal", visible: false, requires: ["vim"], recommends: [] },
+    };
+    renderApp();
+    await waitForTable();
+    fireEvent.click(screen.getByRole("button", { name: "Pattern" }));
+    await waitFor(() => expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["kdekde"]));
+    fireEvent.click(screen.getByRole("option"));
+    await waitFor(() => expect(rowNames()).toEqual(["htop"]));
+  });
+
+  it("prefers the dark product logo on the dark theme", async () => {
+    renderApp();
+    await waitForTable();
+    const logo = () => document.querySelector(".aps-product-logo")?.getAttribute("src");
+    expect(logo()).toBe("../assets/logos/Tumbleweed.svg");
+    try {
+      document.documentElement.classList.add("pf-v6-theme-dark");
+      await waitFor(() => expect(logo()).toBe("../assets/logos/Tumbleweed-dark.svg"));
+      // No such file: the normal logo. When that one is missing too, there is no broken image.
+      fireEvent.error(document.querySelector(".aps-product-logo")!);
+      expect(logo()).toBe("../assets/logos/Tumbleweed.svg");
+      fireEvent.error(document.querySelector(".aps-product-logo")!);
+      expect(logo()).toBeUndefined();
+    } finally {
+      document.documentElement.classList.remove("pf-v6-theme-dark");
+    }
   });
 
   it("renders only a window of the rows (virtualization)", async () => {
@@ -519,11 +604,28 @@ describe("installation set (§8.5, M4)", () => {
     const link = await screen.findByRole("button", { name: "Will be installed: 2 packages / 620 KiB" });
     await searchFor("htop", ["htop"]);
     expect(within(dataRows()[0] as HTMLElement).getByText("Will be installed")).toBeTruthy();
+    const checkbox = () => within(dataRows()[0] as HTMLElement).getByRole<HTMLInputElement>("checkbox");
+    const icon = () => checkbox().parentElement!.querySelector("img")!.getAttribute("src");
+    expect(checkbox()).toMatchObject({ checked: false, title: "Installed automatically" });
+    expect(icon()).toBe(packageInstallAuto);
     fireEvent.click(dataRows()[0]!.querySelectorAll("td")[1]!);
     await screen.findByText("Will be installed as a dependency; it cannot be deselected here.");
     // vim is selected by the user: no second label.
     await searchFor("vim", ["vim"]);
     expect(within(dataRows()[0] as HTMLElement).queryByText("Will be installed")).toBeNull();
+    expect(checkbox()).toMatchObject({ checked: true, title: "Selected by you" });
+    expect(icon()).toBe(packageInstall);
+    fireEvent.click(checkbox());
+    expect(checkbox()).toMatchObject({ checked: false, title: "Not selected" });
+    expect(icon()).toBe(packageAvailable);
+    try {
+      document.documentElement.classList.add("pf-v6-theme-dark");
+      await waitFor(() => expect(icon()).toBe(packageAvailableDark));
+    } finally {
+      document.documentElement.classList.remove("pf-v6-theme-dark");
+    }
+    await waitFor(() => expect(icon()).toBe(packageAvailable));
+    fireEvent.click(checkbox());
     fireEvent.change(screen.getByLabelText("Search packages"), { target: { value: "" } });
     fireEvent.click(link);
     await waitFor(() => expect(rowNames()).toEqual(["htop", "vim"]));
@@ -584,8 +686,7 @@ describe("translations (§12a)", () => {
     server.locale = "de_DE.UTF-8";
     renderApp();
     await waitForTable();
-    expect(screen.getByText("Paketauswahl")).toBeTruthy();
-    expect(screen.getByText("Zurück zum Installer")).toBeTruthy();
+    expect(screen.getByText("Erweiterung: Paketauswahl")).toBeTruthy();
     expect(screen.getByText(/4\.999 von 5\.000 Paketen/)).toBeTruthy();
     // Not translated in the catalog: English.
     expect(screen.getByLabelText("Search packages")).toBeTruthy();
@@ -594,7 +695,7 @@ describe("translations (§12a)", () => {
     fireEvent.click(screen.getByLabelText("Select htop"));
     server.locale = "en_US.UTF-8";
     act(() => FakeWebSocket.instances.at(-1)!.emit({ type: "SystemChanged", scope: "l10n" }));
-    await screen.findByText("Package selection");
+    await screen.findByText("Extension: Package selection");
     await waitForTable();
     expect(screen.getByText(/4,999 of 5,000 packages/)).toBeTruthy();
     expect(document.documentElement.lang).toBe("en-US");
@@ -607,7 +708,7 @@ describe("translations (§12a)", () => {
     server.locale = "ja_JP.UTF-8";
     renderApp();
     await waitForTable();
-    expect(screen.getByText("Package selection")).toBeTruthy();
+    expect(screen.getByText("Extension: Package selection")).toBeTruthy();
     expect(screen.getByText(/4,999 of 5,000 packages/)).toBeTruthy();
   });
 

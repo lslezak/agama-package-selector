@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { InstallEstimate } from "@aps/shared";
-import { buildRowModel, buildRowState, RowState, summarizeInstallSet } from "../src/model/rows.ts";
+import {
+  buildRowModel,
+  buildRowState,
+  RowState,
+  summarizeInstallSet,
+  selectionStatus,
+  SelectionStatus,
+  type StateInputs,
+} from "../src/model/rows.ts";
 import { makeGeneration, repo } from "./fixtures.ts";
 
 describe("buildRowModel", () => {
@@ -46,8 +54,8 @@ describe("buildRowModel", () => {
   it("maps patterns to rows both ways", () => {
     const { manifest, index } = makeGeneration([{ name: "a" }, { name: "b" }, { name: "c" }]);
     const m = buildRowModel(manifest, index, {
-      kde: { package: "patterns-kde", requires: ["a", "missing"], recommends: ["b"] },
-      base: { package: "patterns-base", requires: ["b"], recommends: [] },
+      kde: { package: "patterns-kde", visible: true, requires: ["a", "missing"], recommends: ["b"] },
+      base: { package: "patterns-base", visible: true, requires: ["b"], recommends: [] },
     });
     expect([...m.patternRows.get("kde")!]).toEqual([0, 1]);
     expect(m.patternsOfRow.get(1)).toEqual(["kde", "base"]);
@@ -58,7 +66,7 @@ describe("buildRowModel", () => {
 describe("buildRowState", () => {
   it("sets state bits and lists unknown names", () => {
     const { manifest, index } = makeGeneration([{ name: "a" }, { name: "b" }, { name: "c" }]);
-    const m = buildRowModel(manifest, index, { kde: { package: "p", requires: ["c"], recommends: [] } });
+    const m = buildRowModel(manifest, index, { kde: { package: "p", visible: true, requires: ["c"], recommends: [] } });
     const { state, unavailable } = buildRowState(m, {
       selected: ["a", "nope"],
       product: {
@@ -70,9 +78,9 @@ describe("buildRowState", () => {
       },
       selectedPatterns: ["kde", "unknown"],
     });
-    expect(state[0]).toBe(RowState.SelectedByUser | RowState.ProductOptional);
-    expect(state[1]).toBe(RowState.ProductMandatory);
-    expect(state[2]).toBe(RowState.InSelectedPattern);
+    expect(state[0]).toBe(RowState.SelectedByUser | RowState.ProductOptional | RowState.Automatic);
+    expect(state[1]).toBe(RowState.ProductMandatory | RowState.Automatic);
+    expect(state[2]).toBe(RowState.InSelectedPattern | RowState.Automatic);
     expect(unavailable).toEqual(["nope"]);
   });
 });
@@ -108,8 +116,30 @@ describe("installation set", () => {
 
   it("marks the rows of the set", () => {
     const { state } = buildRowState(m, { selected: [], selectedPatterns: [], installSet: ["a", "gone"] });
-    expect(state[0]).toBe(RowState.WillInstall);
+    expect(state[0]).toBe(RowState.WillInstall | RowState.Automatic);
     expect(state[1]).toBe(0);
+  });
+
+  it("tells the user's packages from the automatic ones", () => {
+    const { None, Auto, User } = SelectionStatus;
+    const product = {
+      id: "TW",
+      mandatoryPackages: ["b"],
+      optionalPackages: [],
+      mandatoryPatterns: [],
+      optionalPatterns: [],
+    };
+    const statuses = (inputs: Partial<StateInputs>) =>
+      [...buildRowState(m, { selected: [], selectedPatterns: [], ...inputs }).state].map(selectionStatus);
+    expect(statuses({})).toEqual([None, None]);
+    expect(statuses({ selected: ["a"], installSet: ["a", "b"] })).toEqual([User, Auto]);
+    // The set decides; without one, the product and the patterns.
+    expect(statuses({ product, installSet: ["a"] })).toEqual([Auto, None]);
+    expect(statuses({ product })).toEqual([None, Auto]);
+    // The set still contains the user's own packages: removed ones are not automatic because of it.
+    const draft = { add: [], remove: ["a", "b"] };
+    expect(statuses({ selected: ["a", "b"], product, draft, installSet: ["a", "b"] })).toEqual([None, Auto]);
+    expect(statuses({ draft: { add: ["a"], remove: [] }, installSet: ["a"] })).toEqual([User, None]);
   });
 
   it("sums the sizes of the chosen variants (exact mode)", () => {

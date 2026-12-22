@@ -2,7 +2,7 @@
 // rows for 53k packages, aria-rowcount/aria-rowindex. Keyboard: arrows move, Space toggles the
 // selection, Enter opens the details. The rows are not tab stops; the list itself is.
 
-import { Checkbox, Label, LabelGroup } from "@patternfly/react-core";
+import { Label, LabelGroup } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -10,6 +10,10 @@ import { formatSize } from "../format.ts";
 import { _, format } from "../i18n.ts";
 import type { EstimateSource } from "@aps/shared";
 import { isEffectivelySelected, RowState, type RowModel } from "../model/rows.ts";
+import { useDarkTheme } from "../theme.ts";
+import { SelectionCheckbox } from "./SelectionCheckbox.tsx";
+import { nextSort, shownSort } from "../model/view-state.ts";
+import { SORT_COLUMNS, type SortColumn, type SortOrder } from "../search/engine.ts";
 
 export const ROW_HEIGHT = 36;
 export const OVERSCAN = 10;
@@ -28,10 +32,15 @@ export interface PackageTableProps {
   onOpen: (name: string) => void;
   /** Flips the selection of a package in the draft. */
   onToggle: (name: string) => void;
+  sort: SortOrder;
+  /** Query text: it decides what the default order is. */
+  text: string;
+  onSort: (sort: SortOrder) => void;
   /** Changes when the query or filters change: scroll back to the top. */
   resetKey: string;
 }
 
+/** Keep labelRank() in model/rows.ts, the order of this column, in step with it. */
 export function rowLabels(
   model: RowModel,
   row: number,
@@ -70,6 +79,7 @@ interface RowProps {
   installSource: EstimateSource | undefined;
   isOpen: boolean;
   isFocused: boolean;
+  dark: boolean;
   onOpen: (name: string) => void;
   onToggle: (name: string) => void;
   onFocusPos: (pos: number) => void;
@@ -84,6 +94,7 @@ const PackageRow = memo(function PackageRow({
   installSource,
   isOpen,
   isFocused,
+  dark,
   onOpen,
   onToggle,
   onFocusPos,
@@ -106,11 +117,11 @@ const PackageRow = memo(function PackageRow({
       }}
     >
       <Td className="aps-col-check" onClick={(e) => e.stopPropagation()}>
-        <Checkbox
-          id={`aps-check-${row}`}
-          aria-label={format(_("Select %s"), name)}
-          isChecked={isEffectivelySelected(state)}
-          onChange={() => {
+        <SelectionCheckbox
+          name={name}
+          state={state}
+          dark={dark}
+          onToggle={() => {
             onFocusPos(pos);
             onToggle(name);
           }}
@@ -153,10 +164,14 @@ export function PackageTable({
   openName,
   onOpen,
   onToggle,
+  sort,
+  text,
+  onSort,
   resetKey,
 }: PackageTableProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [focusPos, setFocusPos] = useState(0);
+  const dark = useDarkTheme();
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
@@ -215,12 +230,23 @@ export function PackageTable({
         if (row !== undefined) onToggle(model.index.name[model.rowFirst[row]!]!);
       },
     };
+    // Enter and Space press the sort buttons in the header.
+    if ((e.key === "Enter" || e.key === " ") && (e.target as Element).closest("thead")) return;
     const action = keys[e.key];
     if (action && rows.length) {
       e.preventDefault();
       action();
     }
   };
+
+  const sorted = shownSort(sort, text);
+  const sortProps = (column: SortColumn) => ({
+    sort: {
+      columnIndex: SORT_COLUMNS.indexOf(column),
+      sortBy: sorted ? { index: SORT_COLUMNS.indexOf(sorted.column), direction: sorted.direction } : {},
+      onSort: () => onSort(nextSort(sort, text, column)),
+    },
+  });
 
   return (
     <div
@@ -233,18 +259,28 @@ export function PackageTable({
       <Table
         aria-label={_("Packages")}
         variant="compact"
+        // No stacked layout in narrow windows: the rows have a fixed height, and it hides the headers.
+        gridBreakPoint=""
         isStickyHeader
         aria-rowcount={rows.length + 1}
         className="aps-table"
       >
         <Thead>
           <Tr aria-rowindex={1}>
-            <Th className="aps-col-check" screenReaderText={_("Selected")} />
-            <Th className="aps-col-name">{_("Name")}</Th>
+            <Th className="aps-col-check" {...sortProps("selected")}>
+              <span className="pf-v6-u-screen-reader">{_("Selected")}</span>
+            </Th>
+            <Th className="aps-col-name" {...sortProps("name")}>
+              {_("Name")}
+            </Th>
             <Th className="aps-col-summary">{_("Summary")}</Th>
             <Th className="aps-col-version">{_("Version")}</Th>
-            <Th className="aps-col-size">{_("Size")}</Th>
-            <Th className="aps-col-labels">{_("Labels")}</Th>
+            <Th className="aps-col-size" {...sortProps("size")}>
+              {_("Size")}
+            </Th>
+            <Th className="aps-col-labels" {...sortProps("labels")}>
+              {_("Labels")}
+            </Th>
           </Tr>
         </Thead>
         <Tbody>
@@ -263,6 +299,7 @@ export function PackageTable({
                 installSource={installSource}
                 isOpen={name === openName}
                 isFocused={item.index === focusPos}
+                dark={dark}
                 onOpen={onOpen}
                 onToggle={onToggle}
                 onFocusPos={setFocusPos}

@@ -19,6 +19,7 @@ import { changeCount, loadDraft, saveDraft, EMPTY_DRAFT } from "../model/draft.t
 
 /** Agama's own UI, relative to /packages/. */
 export const INSTALLER_URL = "../";
+export const SOFTWARE_URL = `${INSTALLER_URL}#/software`;
 
 export function Loading({ text = _("Loading…") }: { text?: string }) {
   return (

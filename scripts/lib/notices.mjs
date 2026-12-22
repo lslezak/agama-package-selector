@@ -8,7 +8,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
 
-/** Fonts that PatternFly ships without a license file of their own. */
+/** Files without a license file of their own: fonts of PatternFly and our copies of icons. */
 const EXTRA = [
   {
     name: "Red Hat Display, Red Hat Text, Red Hat Mono fonts (bundled with @patternfly/patternfly)",
@@ -16,6 +16,18 @@ const EXTRA = [
     text:
       "SIL Open Font License, Version 1.1: https://openfontlicense.org/open-font-license-official-text/\n" +
       "Copyright 2021 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)",
+  },
+  {
+    name: "Package status icons (packages/web/src/icons), from libyui-qt-pkg",
+    license: "LGPL-2.1-only OR LGPL-3.0-only",
+    text:
+      "Copied from https://github.com/libyui/libyui (libyui-qt-pkg/src/icons).\n" +
+      "GNU Lesser General Public License, version 2.1: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html\n" +
+      "or version 3: https://www.gnu.org/licenses/lgpl-3.0.html\n" +
+      "Copyright (C) 2018 Stasiek Michalski <hellcp@opensuse.org>\n" +
+      "The headers of the files name the Creative Commons Attribution-ShareAlike 4.0 International license:\n" +
+      "https://creativecommons.org/licenses/by-sa/4.0/legalcode\n" +
+      "The *-dark.svg files are modified versions with other colors (2026-12-22).",
   },
 ];
 

@@ -68,6 +68,7 @@ interface Variant {
 interface PatternSource {
   name: string;
   variant: Variant;
+  visible?: string | undefined;
   requires: string[];
   recommends: string[];
 }
@@ -157,6 +158,7 @@ export class GenerationBuilder {
       this.patternSources.push({
         name: detach(pkg.patternName),
         variant,
+        visible: pkg.patternVisible === undefined ? undefined : detach(pkg.patternVisible),
         requires: pkg.requires.map(detach),
         recommends: pkg.recommends.map(detach),
       });
@@ -242,7 +244,12 @@ export class GenerationBuilder {
     for (const p of sources) {
       if (patterns[p.name]) continue;
       const resolve = (list: string[]) => [...new Set(list.filter((cap) => names.has(cap)))];
-      patterns[p.name] = { package: p.variant.name, requires: resolve(p.requires), recommends: resolve(p.recommends) };
+      patterns[p.name] = {
+        package: p.variant.name,
+        visible: p.visible !== undefined && (p.visible === "" || names.has(p.visible)),
+        requires: resolve(p.requires),
+        recommends: resolve(p.recommends),
+      };
     }
 
     return { index, shard, patterns, packageCount: n, nameCount, repoCounts: this.repoCounts };

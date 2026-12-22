@@ -61,7 +61,7 @@ function Installer() {
   const language = useUiLanguage(agama.system.data?.l10n?.locale, agama.system.isSuccess || agama.system.isError);
   const products = agama.system.data?.products;
   const productId = agama.config.data?.product?.id;
-  const productName = products?.find((p) => p.id === productId)?.name ?? productId;
+  const product = products?.find((p) => p.id === productId) ?? (productId ? { name: productId } : undefined);
   const stage = agama.status.data?.stage;
 
   let body;
@@ -78,7 +78,7 @@ function Installer() {
   // the session storage and the location hash.
   return (
     <div className="aps-app" key={language}>
-      <AppHeader product={productName} connection={agama.connection} />
+      <AppHeader product={product} connection={agama.connection} />
       {body}
     </div>
   );

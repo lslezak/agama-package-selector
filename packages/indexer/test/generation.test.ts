@@ -91,9 +91,27 @@ describe("GenerationBuilder", () => {
     );
     const { patterns, index } = b.build();
     expect(patterns).toEqual({
-      console: { package: "patterns-base-console", requires: ["vim"], recommends: ["htop"] },
+      console: { package: "patterns-base-console", visible: false, requires: ["vim"], recommends: ["htop"] },
     });
     expect(index.flags[index.name.indexOf("patterns-base-console")]! & PackageFlag.Pattern).toBeTruthy();
+  });
+
+  it("marks visible patterns like libzypp", () => {
+    const b = new GenerationBuilder();
+    const add = (name: string, visible?: string | [string, string]) =>
+      b.add(0, 99, raw({ name: `patterns-${name}`, provides: [["pattern()", name], ...(visible ? [visible] : [])] }));
+    add("kde", "pattern-visible()");
+    add("internal");
+    add("conditional", ["pattern-visible()", "yast2%2Dbasis"]);
+    add("missing", ["pattern-visible()", "nope"]);
+    b.add(0, 99, raw({ name: "yast2-basis" }));
+    const { patterns } = b.build();
+    expect(Object.fromEntries(Object.entries(patterns).map(([n, p]) => [n, p.visible]))).toEqual({
+      kde: true,
+      internal: false,
+      conditional: true,
+      missing: false,
+    });
   });
 });
 

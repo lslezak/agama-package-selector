@@ -134,6 +134,8 @@ export type PatternMap = Record<
   {
     /** e.g. "patterns-kde-kde" */
     package: string;
+    /** Meant to be offered to the user ("pattern-visible()", like libzypp's userVisible()). */
+    visible: boolean;
     /** Package names present in the index. */
     requires: string[];
     recommends: string[];

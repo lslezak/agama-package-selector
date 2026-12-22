@@ -43,7 +43,7 @@ beforeAll(async () => {
 afterAll(() => (dir ? rm(dir, { recursive: true, force: true }) : undefined));
 
 const query = (q: Partial<SearchQuery>) =>
-  engine.query({ text: "", status: [], repos: [], archs: [], hide: DEFAULT_HIDE, sort: "relevance", ...q });
+  engine.query({ text: "", status: [], repos: [], hide: DEFAULT_HIDE, sort: "relevance", ...q });
 const names = (rows: Uint32Array, n = 5) => [...rows.subarray(0, n)].map((r) => model.index.name[model.rowFirst[r]!]);
 
 describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
@@ -58,7 +58,8 @@ describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
   it("knows the patterns", () => {
     // Direct requires/recommends only; kde pulls in more through other patterns.
     expect(model.patternRows.get("kde")?.length).toBeGreaterThan(5);
-    expect(query({ pattern: "kde", hide: [] }).total).toBe(model.patternRows.get("kde")!.length);
+    // The filter also shows the pattern package itself.
+    expect(query({ pattern: "kde", hide: [] }).total).toBe(model.patternRows.get("kde")!.length + 1);
     expect(model.patternsOfRow.get(model.rowOfName.get("htop")!) ?? []).not.toContain("kde");
   });
 
@@ -87,7 +88,6 @@ describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
       summaries: Array.from({ length: copies }, () => base.summaries).flat(),
       flags: new Uint8Array(base.flags.length * copies),
       installSize: new Float64Array(base.installSize.length * copies),
-      bestRepo: new Uint16Array(base.bestRepo.length * copies),
       rowFirst: new Uint32Array(base.rowFirst.length * copies),
       rowVariantCount: new Uint16Array(base.rowVariantCount.length * copies).fill(1),
     });
@@ -96,7 +96,7 @@ describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
     for (let round = 0; round < 3; round++) {
       for (const text of ["a", "lib", "process viewer", "zzzz-nothing", "*-devel", "server"]) {
         const t0 = performance.now();
-        big.query({ text, status: [], repos: [], archs: [], hide: DEFAULT_HIDE, sort: "relevance" });
+        big.query({ text, status: [], repos: [], hide: DEFAULT_HIDE, sort: "relevance" });
         times.push(performance.now() - t0);
       }
     }

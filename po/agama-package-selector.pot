@@ -167,16 +167,16 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx
+#: packages/web/src/components/DetailsPanel.tsx
 msgid "Arch"
 msgstr ""
 
-#: packages/web/src/components/AppHeader.tsx packages/web/src/components/StateViews.tsx
+#: packages/web/src/components/StateViews.tsx
 msgid "Back to installer"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Best match"
+#: packages/web/src/components/AppHeader.tsx
+msgid "Breadcrumbs"
 msgstr ""
 
 #: packages/web/src/components/DetailsPanel.tsx
@@ -278,6 +278,10 @@ msgstr ""
 msgid "Estimated: %s / %s (%s%d %% vs Agama)"
 msgstr ""
 
+#: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr ""
+
 #: packages/web/src/components/InstallSetSummary.tsx
 msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
 msgstr ""
@@ -324,9 +328,18 @@ msgstr[1] ""
 msgid "Individually selected packages, in addition to the patterns."
 msgstr ""
 
+#. TRANSLATORS: First breadcrumb item, the link to the installer's main page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Installation"
+msgstr ""
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Installed anyway because of %s; it cannot be deselected here."
+msgstr ""
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Installed automatically"
 msgstr ""
 
 #: packages/web/src/components/PackageTable.tsx
@@ -365,7 +378,7 @@ msgstr ""
 msgid "Multilib packages"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
 msgid "Name"
 msgstr ""
 
@@ -385,6 +398,10 @@ msgstr ""
 msgid "Not found"
 msgstr ""
 
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
+msgstr ""
+
 #: packages/web/src/components/FilterToolbar.tsx
 msgid "Not selected by me"
 msgstr ""
@@ -401,7 +418,7 @@ msgstr ""
 msgid "Package list; use the arrow keys to move, Space to select and Enter to show details"
 msgstr ""
 
-#: packages/web/src/components/AppHeader.tsx packages/web/src/components/LoginView.tsx
+#: packages/web/src/components/LoginView.tsx
 msgid "Package selection"
 msgstr ""
 
@@ -518,7 +535,7 @@ msgstr ""
 msgid "Search packages"
 msgstr ""
 
-#: packages/web/src/components/PackageTable.tsx
+#: packages/web/src/components/SelectionCheckbox.tsx
 #, c-format
 msgid "Select %s"
 msgstr ""
@@ -547,6 +564,10 @@ msgstr ""
 msgid "Selected by me"
 msgstr ""
 
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Selected by you"
+msgstr ""
+
 #: packages/web/src/components/PackagesPage.tsx
 msgid "Selection applied"
 msgstr ""
@@ -559,16 +580,17 @@ msgstr ""
 msgid "Show the issues"
 msgstr ""
 
-#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackageTable.tsx
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
 msgid "Size"
+msgstr ""
+
+#. TRANSLATORS: Breadcrumb item, the link to the installer's Software page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Software"
 msgstr ""
 
 #: packages/web/src/components/StateViews.tsx
 msgid "Something went wrong"
-msgstr ""
-
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Sort"
 msgstr ""
 
 #: packages/web/src/components/DetailsPanel.tsx

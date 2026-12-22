@@ -21,11 +21,11 @@ const PKGS: Pkg[] = [
 function setup(pkgs = PKGS) {
   const { manifest, index } = makeGeneration(pkgs, [repo(0, "oss"), repo(1, "update", 90)]);
   const model = buildRowModel(manifest, index, {
-    console: { package: "patterns-console", requires: ["htop"], recommends: ["vim"] },
+    console: { package: "patterns-console", visible: true, requires: ["htop"], recommends: ["vim"] },
   });
   const engine = new SearchEngine(buildSearchData(model));
   const q = (query: Partial<SearchQuery>) => {
-    const r = engine.query({ text: "", status: [], repos: [], archs: [], hide: [], sort: "relevance", ...query });
+    const r = engine.query({ text: "", status: [], repos: [], hide: [], sort: "relevance", ...query });
     return [...r.rows].map((row) => model.index.name[model.rowFirst[row]!]!);
   };
   return { model, engine, q, index };
@@ -81,7 +81,6 @@ describe("SearchEngine", () => {
   it("filters by repository (any variant), architecture and pattern", () => {
     const { q } = setup();
     expect(q({ repos: [1] })).toEqual(["atop", "vim"]);
-    expect(q({ archs: [1] })).toEqual(["libfoo1-32bit"]);
     expect(q({ pattern: "console" })).toEqual(["htop", "vim"]);
     expect(q({ pattern: "nope" })).toEqual([]);
   });
@@ -115,18 +114,50 @@ describe("SearchEngine", () => {
     ]);
   });
 
-  it("sorts by name, size and repository", () => {
+  it("shows the pattern package in the pattern filter", () => {
+    const { q } = setup([...PKGS, { name: "patterns-console", summary: "Console tools" }]);
+    expect(q({ pattern: "console" })).toEqual(["htop", "patterns-console", "vim"]);
+    expect(q({ pattern: "console", text: "vi" })).toEqual(["vim", "htop"]);
+  });
+
+  it("sorts by name and size", () => {
     const { q } = setup();
-    expect(q({ text: "top", sort: "name" })).toEqual(["atop", "btop", "htop", "htop-debuginfo", "htop-lang"]);
+    expect(q({ text: "top", sort: "name-asc" })).toEqual(["atop", "btop", "htop", "htop-debuginfo", "htop-lang"]);
+    expect(q({ text: "top", sort: "name-desc" })).toEqual(["htop-lang", "htop-debuginfo", "htop", "btop", "atop"]);
     expect(q({ text: "process", sort: "relevance" })).toEqual(["atop", "btop", "htop", "python3-numpy"]);
-    expect(q({ text: "top", sort: "size" }).slice(0, 2)).toEqual(["atop", "htop"]);
-    // "oss" sorts before "update"; atop is from update.
-    expect(q({ text: "top", sort: "repo" }).at(-1)).toBe("atop");
+    expect(q({ text: "top", sort: "size-desc" }).slice(0, 2)).toEqual(["atop", "htop"]);
+    expect(q({ text: "top", sort: "size-asc" }).slice(-2)).toEqual(["htop", "atop"]);
+  });
+
+  it("sorts by selection and labels, and pending changes do not move rows", () => {
+    const { q, engine, model } = setup();
+    const set = (selected: string[], add: string[] = [], installSet: string[] = []) =>
+      engine.setState(
+        buildRowState(model, { selected, draft: { add, remove: [] }, selectedPatterns: ["console"], installSet }).state,
+      );
+    set(["libfoo1", "vim"], ["python3-numpy"], ["atop", "vim"]);
+    const bySelection = { sort: "selected-desc", hide: ["debug"] } as const;
+    const query = { ...bySelection, hide: [...bySelection.hide] };
+    expect(q(query).slice(0, 4)).toEqual(["libfoo1", "python3-numpy", "vim", "atop"]);
+    expect(q({ ...query, sort: "selected-asc" }).slice(-3)).toEqual(["libfoo1", "python3-numpy", "vim"]);
+    // Pending add; selected + pattern; selected; pattern; installed; no label.
+    const labels = ["python3-numpy", "vim", "libfoo1", "htop", "atop", "btop"];
+    expect(q({ ...query, sort: "labels-desc" }).slice(0, 6)).toEqual(labels);
+
+    // Only the draft changes: the order stays, until the query or the applied state changes.
+    set(["libfoo1", "vim"], ["btop"], ["atop", "vim"]);
+    expect(q({ ...query, sort: "labels-desc" }).slice(0, 6)).toEqual(labels);
+    expect(q(query).slice(0, 3)).toEqual(["btop", "libfoo1", "vim"]);
+    set(["btop", "libfoo1", "vim"], ["atop"]);
+    expect(q(query).slice(0, 4)).toEqual(["atop", "btop", "libfoo1", "vim"]);
+    // Selected by the user, then installed automatically, then the others.
+    set(["libfoo1"], [], ["libfoo1", "vim"]);
+    expect(q(query).slice(0, 3)).toEqual(["libfoo1", "vim", "atop"]);
   });
 
   it("reports the total and returns every row for an empty query", () => {
     const { engine, model } = setup();
-    const r = engine.query({ text: "", status: [], repos: [], archs: [], hide: [], sort: "relevance" });
+    const r = engine.query({ text: "", status: [], repos: [], hide: [], sort: "relevance" });
     expect(r.total).toBe(model.rowCount);
     expect(r.rows.length).toBe(model.rowCount);
   });

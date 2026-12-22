@@ -26,6 +26,7 @@ import { _, format, n_ } from "../i18n.ts";
 import { changeCount, isEmpty } from "../model/draft.ts";
 import { buildRowState, RowState, type RowModel } from "../model/rows.ts";
 import { serializeViewState } from "../model/view-state.ts";
+import type { SortOrder } from "../search/engine.ts";
 import { DetailsPanel } from "./DetailsPanel.tsx";
 import { FilterToolbar } from "./FilterToolbar.tsx";
 import { PackageTable } from "./PackageTable.tsx";
@@ -230,6 +231,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
     [toggleName],
   );
   const onOpen = useCallback((name: string) => update({ pkg: name }), [update]);
+  const onSort = useCallback((sort: SortOrder) => update({ sort }), [update]);
   const [modal, setModal] = useState<"review" | "selected">();
 
   const { pkg, ...queryView } = view;
@@ -367,6 +369,9 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
                 openName={pkg}
                 onOpen={onOpen}
                 onToggle={onToggle}
+                sort={view.sort}
+                text={view.text}
+                onSort={onSort}
                 resetKey={resetKey}
               />
               {!search.busy && shown?.total === 0 && (

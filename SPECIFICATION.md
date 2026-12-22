@@ -979,10 +979,15 @@ Built from pattern packages (packages that provide `pattern() = <name>`).
 ```ts
 type PatternMap = Record<string /* pattern name */, {
   package: string;               // e.g. "patterns-kde-kde"
+  visible: boolean;              // offered to the user, see below
   requires: string[];            // package names (capabilities that resolve to a package name in the index)
   recommends: string[];
 }>;
 ```
+
+`visible` follows libzypp's `Pattern::userVisible()`: the package provides `pattern-visible()`, or
+`pattern-visible() = <package>` and that package is in the index. On Tumbleweed 103 of 224
+patterns are visible.
 
 The page builds the reverse map (package → patterns) itself.
 
@@ -1792,16 +1797,19 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   `"exact"` asks for an exact name, and `*`/`?` are glob characters (name only).
 * **Ranking**: exact name, then name prefix, then name substring, then summary only. With several
   tokens, a row gets the best rank of any of its tokens (all of them must match). A glob match
-  ranks as a name substring. Within a rank, rows are sorted by name. Other sort orders: name,
-  install size (largest first), repository (by its display name).
-* The repository and architecture filters match a row if **any** of its variants matches. The
+  ranks as a name substring. Within a rank, rows are sorted by name.
+* **Other sort orders**, in both directions: selection (by the user, automatic, none), name, install size and labels
+  (rows with the same labels together, in the order of the labels in the column). Equal rows are
+  sorted by name. The selection and label orders ignore new pending changes until the query or
+  the applied state changes, so that a package does not jump away when it is (de)selected.
+* The repository filter matches a row if **any** of its variants matches. The
   hide toggles never hide an exact name match: typing `foo-devel` shows it even with `-devel`
   hidden.
 * Filters, applied as bitmask and set checks in the same pass:
   * Status: selected by me / product package / in a selected pattern / not selected by me /
     pending changes / in the installation set (ORed).
-  * Repository (multi-select); architecture.
-  * Pattern: packages required or recommended by pattern X.
+  * Repository (multi-select).
+  * Pattern: the package of pattern X and the packages it requires or recommends. Only visible patterns (§5.5) are offered.
   * Hide toggles: debuginfo/debugsource, `-devel`, `-lang`/`-doc`, multilib (`-32bit`). Debug
     packages are hidden by default.
 * Protocol: `{seq, query, filters, sort}` → `{seq, rows: Uint32Array (transferred), total}`. Stale
@@ -1813,11 +1821,11 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 ### 8.5 Layout (PatternFly)
 
 ```
-┌ Masthead: "Package selection" · product name · stage label · [Back to installer ↗] ┐
+┌ Header: logo · product name / Installation › Software › Extension: Package selection                 ┐
 ├ Alerts: Agama software issues (PF Alert, expandable) · data-status banner                    ┤
 ├ Summary bar: 12 selected by you · 3 pending · Agama used space 2.6 GiB ·                   ┤
 │              Estimated: 1,402 packages / 3.1 GiB (≈ +2% vs Agama)                           │
-├ Toolbar: [SearchInput……………] [Status ▾] [Repository ▾] [Arch ▾] [Pattern ▾] [Hide ▾]    ┤
+├ Toolbar: [SearchInput……………] [Status ▾] [Repository ▾] [Pattern ▾] [Hide ▾]             ┤
 │          chips of active filters · "1,234 of 53,330 packages"                               │
 ├──────────────────────────────────────────────┬─────────────────────────────────────────────┤
 │ Virtualized Table (sticky header)            │ Drawer panel (details of focused package):  │
@@ -1830,14 +1838,26 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* The header is a plain bar (title, product label, a "Connection lost" label while the WebSocket
-  is down, and "Back to installer"); the PF `Masthead` layout overlapped the title and the label.
+* The header looks like Agama's: the product logo (`assets/logos/<icon>` of Agama, the `-dark`
+  variant on the dark theme when there is one), the product name and below it the breadcrumbs
+  "Installation" (`/#/`) › "Software" (`/#/software`) › "Extension: Package selection" (the `h1`).
+  Without a product only the last item is shown. Then follows a "Connection lost" label while the
+  WebSocket is down. It is a plain bar; the PF `Masthead` layout
+  overlapped the title and the label.
 * Repositories without a name of their own are shown by their shortened URL (§2.10).
+* The table keeps its columns in narrow windows and scrolls sideways (no stacked layout).
 * Rows have a fixed height (`isCompact`; 36 px) with an overscan of 10. `aria-rowcount` and
   `aria-rowindex` are set on the virtualized rows. Navigation works with the arrow keys, Space
   toggles a row, and Enter opens the details.
-* A checkbox column toggles the selection of a row; the checkbox shows the effective state (the
-  applied list with the draft on top). Clicking elsewhere in a row opens the details, where a
+* Clicking a table header (selection, name, size or labels) sorts by it, a second click reverses
+  the order and a third one returns to the best match. The first click shows the selected, the
+  largest or the labelled packages first. Without a query the best match is the name order, and
+  the Name header is marked as sorted. The order is kept in the location hash (`sort=size-desc`).
+* A checkbox column toggles the selection of a row. The checkboxes are shown as package status
+  icons (`src/icons/`, `*-dark.svg` on the dark theme): not selected, selected by the user (the applied list with the draft on
+  top), and installed automatically. The last one means the installation set (§5.7); without a
+  set, the packages of the product and of the selected patterns. It is not a checked checkbox: a
+  click adds the package to the user's selection. Clicking elsewhere in a row opens the details, where a
   button ("Select for installation", "Remove from my selection", "Undo the addition/removal")
   does the same. The details also say when a package is installed anyway because of the product
   or a selected pattern (§11.1), so deselecting it does not remove it.
@@ -1882,8 +1902,13 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   `agm-color-scheme` and `agm-contrast` (JSON strings: `"light"`/`"dark"`/`"system"`,
   `"high"`/`"system"`) and toggles `pf-v6-theme-dark` and `pf-v6-theme-high-contrast`, with
   `prefers-color-scheme` / `prefers-contrast` used for `"system"`. A `storage` event listener
-  follows changes made in an open Agama tab. Agama's `brand.css` and product stylesheet are
-  linked as well (`../assets/appearance/…`), so branding matches.
+  follows changes made in an open Agama tab.
+* **Agama's styles:** the page links Agama's own stylesheet (`../index.css`: its fonts, design
+  tokens and PatternFly overrides), then `brand.css` and the product stylesheet
+  (`../assets/appearance/…`), so it looks like the installer. The build puts the page's own
+  stylesheet before them, because both contain PatternFly and Agama's must win; rules in
+  `app.css` that compete with Agama's need a higher specificity. The page keeps its own PatternFly,
+  so it still works when a stylesheet is missing or Agama uses another PatternFly version.
 * The texts follow Agama's UI language, like the UI extension (§8.9). They come from gettext
   catalogs, with English as the fallback (§12a).
 
@@ -2075,8 +2100,8 @@ without the extension. `scripts/check-agama-anchors.mjs` checks the matching Aga
    leaves the overview during installation, so in practice the summary is not visible then. The extension
    closes its WebSocket, stops polling and stays inert.
 9. **Link target:** a plain navigation to `/packages/` (the section's buttons; the overview
-   summary has no link). The package selector page has a
-   "Back to installer" link to `/#/` (§8.5).
+   summary has no link). The breadcrumbs of the package
+   selector page link back to `/#/` and `/#/software` (§8.5).
 10. **Software page section** (M6): an "Additional packages" section on Agama's Software page,
    after "Additional patterns". It is described below.
 
@@ -2379,7 +2404,7 @@ Bundled third-party code is listed in a generated `THIRD-PARTY-NOTICES.txt` that
 tarball and the RPM (in `/usr/lib/agama-package-selector/`, next to `LICENSE`). It lists the
 runtime dependency closure of the page and the daemon (26 packages: React, PatternFly, TanStack,
 … under MIT, `yaml` under ISC, `tslib` under 0BSD) with their license texts, plus the Red Hat
-fonts that PatternFly bundles (OFL-1.1). The closure covers everything the bundlers can include;
+fonts that PatternFly bundles (OFL-1.1) and the package status icons from libyui (LGPL-2.1-only OR LGPL-3.0-only). The closure covers everything the bundlers can include;
 a package that is only partly bundled is still listed whole.
 
 Release artifacts and their build are described in §7.4. Local hosting is described in §7.5.
