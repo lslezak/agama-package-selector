@@ -941,8 +941,16 @@ interface PackageIndex {
   downloadSize: number[];        // bytes (<size package>)
   license: number[];             // index into licenses
   flags: number[];               // bit 0: is a pattern package (provides "pattern()"),
-                                 // bit 1: -debuginfo/-debugsource, bit 2: -devel,
-                                 // bit 3: -lang/-doc, bit 4: -32bit/-64bit (multilib)
+                                 // bit 1: -debuginfo/-debugsource, bit 2: -devel (not for patterns),
+                                 // bit 3: not used, bit 4: -32bit/-64bit (multilib, not for patterns),
+                                 // bit 5: hardware ("modalias(...)", also inside a rich dependency, in the
+                                 //        supplements, enhances or provides),
+                                 // bit 6: localization (provides "locale(...)"),
+                                 // bit 7: product (provides "product(<name>)"),
+                                 // bit 8: documentation (-doc, -docs, -doc-html, -doc-pdf),
+                                 // bit 9: desktop application (provides "application()")
+  patternNames?: Record<string, string>;   // package name → name in its "pattern() = <name>"
+  productNames?: Record<string, string>;   // package name → name in its "product(<name>)"
 }
 ```
 
@@ -975,7 +983,8 @@ drawer is opened, and kept in an in-memory LRU of 32 shards.
 
 ### 5.5 `<generation>/patterns.json`
 
-Built from pattern packages (packages that provide `pattern() = <name>`).
+Built from pattern packages (packages that provide `pattern() = <name>`). As in libsolv, `%2d` in the
+name is decoded (`base%2d32bit` is `base-32bit`).
 
 ```ts
 type PatternMap = Record<string /* pattern name */, {
@@ -1290,8 +1299,8 @@ index to publish it.
      the transaction without the conflicting requests, and the page labels them as such.
    * Other line types (for example `erase`) are counted, logged at debug level and ignored.
 3. The file carries no sizes. The page shows Agama's own `usedSpace` instead (§8.5).
-4. Publish with `source: "agama-testcase"`. The page shows **"Will be installed"** instead of
-   "Estimated".
+4. Publish with `source: "agama-testcase"`. The page shows **"Will be installed"**
+   instead of "Estimated".
 5. Never modify or delete the testcase directory, which belongs to Agama.
 
 Without the boot option, Agama still writes a testcase after a failed solve (§2.8.5). The source
@@ -1801,16 +1810,14 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   (rows with the same labels together, in the order of the labels in the column). Equal rows are
   sorted by name. The selection and label orders ignore new pending changes until the query or
   the applied state changes, so that a package does not jump away when it is (de)selected.
-* The repository filter matches a row if **any** of its variants matches. The
-  hide toggles never hide an exact name match: typing `foo-devel` shows it even with `-devel`
-  hidden.
+* The repository filter matches a row if **any** of its variants matches.
 * Filters, applied as bitmask and set checks in the same pass:
-  * Status: selected by me / product package / in a selected pattern / not selected by me /
+  * Status: manually selected / default package (of the product) / in a selected pattern / not manually selected /
     pending changes / in the installation set (ORed).
   * Repository (multi-select).
   * Pattern: the package of pattern X and the packages it requires or recommends. Only visible patterns (§5.5) are offered.
-  * Hide toggles: debuginfo/debugsource, `-devel`, `-lang`/`-doc`, multilib (`-32bit`). Debug
-    packages are hidden by default.
+  * Label: the kind labels of §8.5 (product, pattern, application, …, multi-lib), ORed. The other
+    labels have their options in the status filter. No package is hidden by default.
 * Protocol: `{seq, query, filters, sort}` → `{seq, rows: Uint32Array (transferred), total}`. Stale
   `seq` responses are dropped, and the input is debounced by 80 ms.
 * **Budget: ≤ 50 ms p95 per query over 60k rows** on the VM's Firefox; the M2 benchmark gate
@@ -1822,14 +1829,14 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 ```
 ┌ Header: logo · product name / Installation › Software › Extension: Package selection                 ┐
 ├ Alerts: Agama software issues (PF Alert, expandable) · data-status banner                    ┤
-├ Summary bar: 12 selected by you · 3 pending · Estimated 1,402 packages / 3.14 GiB          ┤
-├ Toolbar: [SearchInput……………] [Status ▾] [Repository ▾] [Pattern ▾] [Hide ▾]             ┤
-│          chips of active filters · "1,234 of 53,330 packages"                               │
+├ Summary bar: 12 manually selected packages · 3 pending · Estimated 1,402 packages / 3.14 GiB ┤
+├ Toolbar: [SearchInput……………] [Status ▾] [Repository ▾] [Pattern ▾] [Label ▾]            ┤
+│          chips of active filters · "Showing 1,234 of 53,330 packages"                       │
 ├──────────────────────────────────────────────┬─────────────────────────────────────────────┤
 │ Virtualized Table (sticky header)            │ Drawer panel (details of focused package):  │
 │ ☐ │ Name │ Summary │ Version │ Size │ Labels │  name, summary, versions table (repo/arch/   │
 │ ☑ │ htop │ An Interactive … │ 3.5.3 │ 619 KiB │ │  edition/size), description, URL, license, │
-│   │      │                  │       │ [Selected]│  patterns, requires/recommends (expand),  │
+│   │      │                  │       │ [Default] │  patterns, requires/recommends (expand),  │
 │ … about 40 rows rendered of 53k               │  [Select for installation] button          │
 ├──────────────────────────────────────────────┴─────────────────────────────────────────────┤
 │ Footer action bar (visible when the draft is non-empty): "+5 −1 changes" [Review] [Discard] [Apply] │
@@ -1846,7 +1853,7 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 * The table keeps its columns in narrow windows and scrolls sideways (no stacked layout).
 * Rows have a fixed height (`isCompact`; 36 px) with an overscan of 10. `aria-rowcount` and
   `aria-rowindex` are set on the virtualized rows. Navigation works with the arrow keys, Space
-  toggles a row, and Enter opens the details.
+  toggles a row, and Enter shows or hides the details.
 * Clicking a table header (selection, name, size or labels) sorts by it, a second click reverses
   the order and a third one returns to the best match. The first click shows the selected, the
   largest or the labelled packages first. Without a query the best match is the name order, and
@@ -1855,11 +1862,12 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   icons (`src/icons/`, `*-dark.svg` on the dark theme): not selected, selected by the user (the applied list with the draft on
   top), and installed automatically. The last one means the installation set (§5.7); without a
   set, the packages of the product and of the selected patterns. It is not a checked checkbox: a
-  click adds the package to the user's selection. Clicking elsewhere in a row opens the details, where a
+  click adds the package to the user's selection. Clicking elsewhere in a row shows the details of the
+  package (a second click on the same row hides them), where a
   button ("Select for installation", "Remove from my selection", "Undo the addition/removal")
   does the same. The details also say when a package is installed anyway because of the product
   or a selected pattern (§11.1), so deselecting it does not remove it.
-* The summary bar shows "N packages selected by you" as a link to the quick view, "M pending
+* The summary bar shows "N manually selected packages" as a link to the quick view, "M pending
   changes", and the installation set with Agama's used space (below). Agama's software issues are
   shown in an expandable warning above it.
 * The **footer action bar** appears when the draft is not empty, while an apply runs, or after
@@ -1869,15 +1877,22 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   proposal did not finish within the timeout).
 * The **Review** modal lists the pending additions and removals with their summaries and an
   "Undo" per entry. Names that are not in the index are shown with a red "Not found" label.
-* A "Selected by me" quick view lists the whole `software.packages` list plus the pending
+* A "Manually selected" quick view lists the whole `software.packages` list plus the pending
   additions, unknown names included, with "Remove"/"Undo" per entry and the pending labels.
 * The Status filter has a "Pending changes" option.
-* Labels: `Selected` (blue), `Pending add`/`Pending remove` (orange, outlined), `Product`
-  (grey), `Pattern: kde` (grey), `Will be installed` (green, exact mode) or `Estimated install`
-  (green, outlined), `Not found` (red).
-* `Will be installed` / `Estimated install` is shown only for packages that are not already
-  `Selected` or pending; the details panel says "Will be installed as a dependency; it cannot be
-  deselected here." (or "Estimated to be installed as a dependency; …").
+* Labels: `Pending add`/`Pending remove` (orange, outlined), `Default` (grey, outlined, a package of
+  the product), `In pattern: kde` (grey, outlined, a package of a selected pattern), `Not found`
+  (red). There is no label for selected and automatically installed packages: the icon shows that.
+* Labels for the kind of a package (after the others, whatever is selected): `Product: openSUSE`,
+  `Pattern: kde`, `Application` (a desktop application), `Hardware`, `Localization`, `Development`
+  (`-devel`, also inside the name, like `glibc-devel-32bit`), `Debug` (`-debuginfo`,
+  `-debugsource`), `Documentation` (`-doc`, `-docs`, `-doc-html`, `-doc-pdf`) and `Multi-lib`
+  (`-32bit`, `-64bit`), see §5.3. Each kind has its own color (filled; `KIND_COLOR` in
+  `kind-label.ts`), and the Label filter shows its options as labels in the same colors. Pattern
+  packages have no `Development` and `Multi-lib` labels. Hardware packages declare their devices
+  with `Supplements: modalias(…)`: in Tumbleweed 115 packages do, 3 use `Enhances`, none `Provides`.
+* For a package that is installed only as a dependency the details panel says "Will be installed as
+  a dependency; it cannot be deselected here." (or "Estimated to be installed as a dependency; …").
 * **Installation set in the summary bar** (M4):
   * Exact mode: "Will be installed 873 packages / 2.65 GiB". Estimate mode: "Estimated 836
     packages / 2.65 GiB", plus a help button whose popover explains what the estimate includes (the
@@ -1895,7 +1910,7 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
     "Dependency conflicts" label with the problems in a popover (the set leaves out the
     conflicting requests), "No installation set" with zypper's message when it failed, and
     "without x, y" for names zypper did not find.
-* Patterns in the installation set count as selected for the `Pattern: …` labels, even when the
+* Patterns in the installation set count as selected for the `In pattern: …` labels, even when the
   proposal does not list them (patterns pulled in by other patterns). The Pattern filter
   describes such patterns as "… · will be installed".
 * **Theme follows Agama's own setting:** at startup (an inline script in `index.html`, before
@@ -2458,7 +2473,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
   [search-bench] [install-set] [ui-extension] [extra-repo] [screenshots]`; the default is the
   first five): `e2e/*.ts` are bundled with `puppeteer-core`, copied over SSH and run on the
   VM against its own Firefox and `https://localhost` (`AGAMA_PASSWORD`, default `agama`).
-  * `smoke` (M2): login, data loading, virtualization, search ranking, hidden debug packages, the
+  * `smoke` (M2): login, data loading, virtualization, search ranking, the label filter, the
     hash state and its restore after a reload, the details panel, keyboard navigation, scrolling
     to the end, and no console errors.
   * `search-bench` (M2 gate): page load times and search latency p95 ≤ 50 ms.

@@ -11,7 +11,7 @@ describe("view state in location.hash", () => {
       status: ["selected" as const],
       repos: ["oss"],
       pattern: "kde",
-      hide: [],
+      labels: ["application" as const, "debug" as const],
       sort: "size-desc" as const,
       pkg: "vim",
     };
@@ -21,10 +21,10 @@ describe("view state in location.hash", () => {
   it("uses the defaults for an empty or broken hash", () => {
     expect(parseViewState("")).toEqual(DEFAULT_VIEW);
     expect(serializeViewState(DEFAULT_VIEW)).toBe("");
-    expect(parseViewState("#status=bogus,selected&sort=repo&hide=debug,x")).toMatchObject({
+    expect(parseViewState("#status=bogus,selected&sort=repo&label=debug,x&hide=devel")).toMatchObject({
       status: ["selected"],
       sort: "relevance",
-      hide: ["debug"],
+      labels: ["debug"],
     });
   });
 

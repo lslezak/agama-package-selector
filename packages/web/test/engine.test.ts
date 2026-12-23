@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PackageFlag, type ProductInfo } from "@aps/shared";
 import { buildRowModel, buildRowState } from "../src/model/rows.ts";
 import { buildSearchData } from "../src/search/data.ts";
 import { parseQuery, SearchEngine, type SearchQuery } from "../src/search/engine.ts";
@@ -25,7 +26,7 @@ function setup(pkgs = PKGS) {
   });
   const engine = new SearchEngine(buildSearchData(model));
   const q = (query: Partial<SearchQuery>) => {
-    const r = engine.query({ text: "", status: [], repos: [], hide: [], sort: "relevance", ...query });
+    const r = engine.query({ text: "", status: [], repos: [], labels: [], sort: "relevance", ...query });
     return [...r.rows].map((row) => model.index.name[model.rowFirst[row]!]!);
   };
   return { model, engine, q, index };
@@ -69,13 +70,12 @@ describe("SearchEngine", () => {
     expect(q({ text: "?top" })).toEqual(["atop", "btop", "htop"]);
   });
 
-  it("hides package kinds, except for exact name matches", () => {
+  it("filters by the labels of the package kinds", () => {
     const { q } = setup();
-    const hide = ["debug", "devel", "langdoc", "multilib"] as const;
-    expect(q({ text: "htop", hide: [...hide] })).toEqual(["htop"]);
-    expect(q({ text: "htop-debuginfo", hide: [...hide] })).toEqual(["htop-debuginfo"]);
-    expect(q({ text: "libfoo", hide: [...hide] })).toEqual(["libfoo1"]);
-    expect(q({ text: "libfoo", hide: ["debug"] })).toEqual(["libfoo-devel", "libfoo1", "libfoo1-32bit"]);
+    expect(q({ labels: ["debug"] })).toEqual(["htop-debuginfo"]);
+    expect(q({ labels: ["development", "multilib"] })).toEqual(["libfoo-devel", "libfoo1-32bit"]);
+    expect(q({ labels: ["development"], text: "htop" })).toEqual([]);
+    expect(q({ labels: ["application"] })).toEqual([]);
   });
 
   it("filters by repository (any variant), architecture and pattern", () => {
@@ -129,6 +129,58 @@ describe("SearchEngine", () => {
     expect(q({ text: "top", sort: "size-asc" }).slice(-2)).toEqual(["htop", "atop"]);
   });
 
+  it("sorts by the labels of the package kinds after those of the selection", () => {
+    const flags = {
+      openSUSE: PackageFlag.Product,
+      kde: PackageFlag.Pattern,
+      game: PackageFlag.Application,
+      firmware: PackageFlag.Hardware,
+      fonts: PackageFlag.Localization,
+      "foo-devel": PackageFlag.Devel,
+      "foo-debuginfo": PackageFlag.Debug,
+      "foo-doc": PackageFlag.Documentation,
+      "foo-32bit": PackageFlag.Multilib,
+    };
+    const { q, engine, model } = setup([
+      { name: "a" },
+      { name: "htop" },
+      { name: "vim" },
+      ...Object.entries(flags).map(([name, f]) => ({ name, flags: f })),
+    ]);
+    // Selected and automatically installed packages have no label.
+    const inputs = {
+      selected: ["a"],
+      selectedPatterns: [],
+      installSet: ["a", "vim"],
+      product: {
+        id: "test",
+        mandatoryPackages: ["vim"],
+        optionalPackages: [],
+        mandatoryPatterns: [],
+        optionalPatterns: [],
+      } satisfies ProductInfo,
+    };
+    engine.setState(buildRowState(model, { ...inputs, draft: { add: ["fonts"], remove: [] } }).state);
+    const sorted = [
+      "fonts",
+      "vim",
+      "openSUSE",
+      "kde",
+      "game",
+      "firmware",
+      "foo-devel",
+      "foo-debuginfo",
+      "foo-doc",
+      "foo-32bit",
+      "a",
+      "htop",
+    ];
+    expect(q({ sort: "labels-desc" })).toEqual(sorted);
+    // A pending change counts more than the kind of a package.
+    engine.setState(buildRowState(model, { ...inputs, draft: { add: ["foo-32bit"], remove: [] } }).state);
+    expect(q({ sort: "labels-desc", labels: ["product", "multilib"] })).toEqual(["foo-32bit", "openSUSE"]);
+  });
+
   it("sorts by selection and labels, and pending changes do not move rows", () => {
     const { q, engine, model } = setup();
     const set = (selected: string[], add: string[] = [], installSet: string[] = []) =>
@@ -136,17 +188,16 @@ describe("SearchEngine", () => {
         buildRowState(model, { selected, draft: { add, remove: [] }, selectedPatterns: ["console"], installSet }).state,
       );
     set(["libfoo1", "vim"], ["python3-numpy"], ["atop", "vim"]);
-    const bySelection = { sort: "selected-desc", hide: ["debug"] } as const;
-    const query = { ...bySelection, hide: [...bySelection.hide] };
+    const query = { sort: "selected-desc" } as const;
     expect(q(query).slice(0, 4)).toEqual(["libfoo1", "python3-numpy", "vim", "atop"]);
     expect(q({ ...query, sort: "selected-asc" }).slice(-3)).toEqual(["libfoo1", "python3-numpy", "vim"]);
-    // Pending add; selected + pattern; selected; pattern; installed; no label.
-    const labels = ["python3-numpy", "vim", "libfoo1", "htop", "atop", "btop"];
-    expect(q({ ...query, sort: "labels-desc" }).slice(0, 6)).toEqual(labels);
+    // Pending add; pattern (twice); development. Selected and installed packages have no label.
+    const labels = ["python3-numpy", "htop", "vim", "libfoo-devel"];
+    expect(q({ ...query, sort: "labels-desc" }).slice(0, 4)).toEqual(labels);
 
     // Only the draft changes: the order stays, until the query or the applied state changes.
     set(["libfoo1", "vim"], ["btop"], ["atop", "vim"]);
-    expect(q({ ...query, sort: "labels-desc" }).slice(0, 6)).toEqual(labels);
+    expect(q({ ...query, sort: "labels-desc" }).slice(0, 4)).toEqual(labels);
     expect(q(query).slice(0, 3)).toEqual(["btop", "libfoo1", "vim"]);
     set(["btop", "libfoo1", "vim"], ["atop"]);
     expect(q(query).slice(0, 4)).toEqual(["atop", "btop", "libfoo1", "vim"]);
@@ -157,7 +208,7 @@ describe("SearchEngine", () => {
 
   it("reports the total and returns every row for an empty query", () => {
     const { engine, model } = setup();
-    const r = engine.query({ text: "", status: [], repos: [], hide: [], sort: "relevance" });
+    const r = engine.query({ text: "", status: [], repos: [], labels: [], sort: "relevance" });
     expect(r.total).toBe(model.rowCount);
     expect(r.rows.length).toBe(model.rowCount);
   });

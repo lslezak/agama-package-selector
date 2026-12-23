@@ -114,7 +114,9 @@ describe("catalogs", () => {
     const t = new Translator();
     t.use(compileCatalog(DE, "de"), "de-DE");
     expect(t._("Package selection")).toBe("Paketauswahl");
-    expect(t.format(t._("%s of %s packages"), t.number(4999), t.number(5000))).toBe("4.999 von 5.000 Paketen");
+    expect(t.format(t._("Showing %s of %s packages"), t.number(4999), t.number(5000))).toBe(
+      "4.999 von 5.000 Paketen werden angezeigt",
+    );
     expect(t.format(t.n_("%s package selected", "%s packages selected", 2), 2)).toBe("2 Pakete ausgewählt");
     expect(t._("Name")).toBe("Name");
   });

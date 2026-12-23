@@ -2,6 +2,7 @@
 
 import {
   Badge,
+  Label,
   MenuToggle,
   SearchInput,
   Select,
@@ -13,38 +14,55 @@ import {
   ToolbarGroup,
   ToolbarItem,
   ToolbarToggleGroup,
+  type LabelProps,
 } from "@patternfly/react-core";
 import { FilterIcon } from "@patternfly/react-icons";
 import { useMemo, useState } from "react";
 import type { AgamaPattern } from "../api/agama.ts";
 import { formatNumber, repoLabel } from "../format.ts";
 import { _, format } from "../i18n.ts";
-import type { RowModel } from "../model/rows.ts";
-import { DEFAULT_VIEW, type ViewState } from "../model/view-state.ts";
-import type { HideOption, StatusFilter } from "../search/engine.ts";
+import { PACKAGE_KINDS, type PackageKind, type RowModel } from "../model/rows.ts";
+import type { ViewState } from "../model/view-state.ts";
+import type { StatusFilter } from "../search/engine.ts";
+import { KIND_COLOR, kindLabel } from "./kind-label.ts";
 
 interface Option<T extends string> {
   value: T;
   label: string;
   description?: string | undefined;
+  /** Shown as a label of this color, like in the table. */
+  color?: LabelProps["color"];
 }
 
 // Functions, not constants: the texts are translated when they are rendered (§12a).
 const statusOptions = (): Option<StatusFilter>[] => [
-  { value: "selected", label: _("Selected by me") },
+  { value: "selected", label: _("Manually selected") },
   { value: "pending", label: _("Pending changes") },
   { value: "install", label: _("In the installation set") },
-  { value: "product", label: _("Product packages") },
+  { value: "product", label: _("Default packages") },
   { value: "pattern", label: _("In a selected pattern") },
-  { value: "not-selected", label: _("Not selected by me") },
+  { value: "not-selected", label: _("Not manually selected") },
 ];
 
-const hideOptions = (): Option<HideOption>[] => [
-  { value: "debug", label: _("Debug packages"), description: _("-debuginfo, -debugsource") },
-  { value: "devel", label: _("Development packages"), description: _("-devel") },
-  { value: "langdoc", label: _("Translations and documentation"), description: _("-lang, -doc") },
-  { value: "multilib", label: _("Multilib packages"), description: _("-32bit, -64bit") },
-];
+const labelOptions = (): Option<PackageKind>[] => {
+  const descriptions: Record<PackageKind, string> = {
+    product: _("Release packages of products"),
+    pattern: _("Packages that define a pattern"),
+    application: _("Desktop applications"),
+    hardware: _("Drivers and firmware for certain hardware"),
+    localization: _("Translations and language support"),
+    development: "-devel",
+    debug: "-debuginfo, -debugsource",
+    documentation: "-doc, -docs, -doc-html, -doc-pdf",
+    multilib: "-32bit, -64bit",
+  };
+  return PACKAGE_KINDS.map((kind) => ({
+    value: kind,
+    label: kindLabel(kind),
+    description: descriptions[kind],
+    color: KIND_COLOR[kind],
+  }));
+};
 
 function MultiSelect<T extends string>({
   label,
@@ -91,7 +109,13 @@ function MultiSelect<T extends string>({
             isSelected={selected.includes(o.value)}
             description={o.description}
           >
-            {o.label}
+            {o.color ? (
+              <Label color={o.color} isCompact>
+                {o.label}
+              </Label>
+            ) : (
+              o.label
+            )}
           </SelectOption>
         ))}
       </SelectList>
@@ -191,9 +215,8 @@ export function FilterToolbar({
   }, [model.patternRows, model.patterns, systemPatterns, installedPatterns]);
 
   const labelOf = <T extends string>(options: Option<T>[], v: string) => options.find((o) => o.value === v)?.label ?? v;
-  const hideIsDefault = view.hide.join(",") === DEFAULT_VIEW.hide.join(",");
 
-  const clearAll = () => update({ status: [], repos: [], pattern: undefined, hide: DEFAULT_VIEW.hide });
+  const clearAll = () => update({ status: [], repos: [], pattern: undefined, labels: [] });
 
   return (
     <Toolbar clearAllFilters={clearAll} collapseListedFiltersBreakpoint="xl" className="aps-toolbar">
@@ -254,18 +277,18 @@ export function FilterToolbar({
               />
             </ToolbarFilter>
             <ToolbarFilter
-              categoryName={_("Hidden")}
-              labels={hideIsDefault ? [] : view.hide.map((h) => ({ key: h, node: labelOf(hideOptions(), h) }))}
+              categoryName={_("Label")}
+              labels={view.labels.map((k) => ({ key: k, node: kindLabel(k) }))}
               deleteLabel={(_c, l) =>
-                update({ hide: view.hide.filter((h) => h !== (typeof l === "string" ? l : l.key)) })
+                update({ labels: view.labels.filter((k) => k !== (typeof l === "string" ? l : l.key)) })
               }
-              deleteLabelGroup={() => update({ hide: DEFAULT_VIEW.hide })}
+              deleteLabelGroup={() => update({ labels: [] })}
             >
               <MultiSelect
-                label={_("Hide")}
-                options={hideOptions()}
-                selected={view.hide}
-                onChange={(hide) => update({ hide })}
+                label={_("Label")}
+                options={labelOptions()}
+                selected={view.labels}
+                onChange={(labels) => update({ labels })}
               />
             </ToolbarFilter>
           </ToolbarGroup>
@@ -278,7 +301,7 @@ export function FilterToolbar({
           data-busy={busy}
         >
           <span className={busy ? "aps-muted" : undefined}>
-            {format(_("%s of %s packages"), formatNumber(shown), formatNumber(model.rowCount))}
+            {format(_("Showing %s of %s packages"), formatNumber(shown), formatNumber(model.rowCount))}
           </span>
         </ToolbarItem>
       </ToolbarContent>

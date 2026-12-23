@@ -154,7 +154,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
   const estimate = data.estimate.data;
   const installSource = estimate?.result === "failed" ? undefined : estimate?.source;
   // Patterns of the proposal plus those of the installation set (also the ones nobody selected,
-  // for example minimal_base), for the "Pattern: x" labels and the reasons (M4).
+  // for example minimal_base), for the "In pattern: x" labels and the reasons (M4).
   const selectedPatterns = useMemo(
     () => [...new Set([...patternsOf(proposal), ...(estimate?.patterns ?? [])])],
     [proposal, estimate],
@@ -230,7 +230,12 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
     },
     [toggleName],
   );
-  const onOpen = useCallback((name: string) => update({ pkg: name }), [update]);
+  const pkgRef = useRef(view.pkg);
+  pkgRef.current = view.pkg;
+  const onToggleDetails = useCallback(
+    (name: string) => update({ pkg: pkgRef.current === name ? undefined : name }),
+    [update],
+  );
   const onSort = useCallback((sort: SortOrder) => update({ sort }), [update]);
   const [modal, setModal] = useState<"review" | "selected">();
 
@@ -305,7 +310,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
         <div className="aps-summary" aria-label={_("Summary")}>
           <Button variant="link" isInline onClick={() => setModal("selected")} className="aps-selected-link">
             {format(
-              n_("%s package selected by you", "%s packages selected by you", selected.length),
+              n_("%s manually selected package", "%s manually selected packages", selected.length),
               formatNumber(selected.length),
             )}
           </Button>
@@ -362,9 +367,8 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
                 rows={rows}
                 state={shownState?.state ?? NO_STATE}
                 selectedPatterns={selectedPatternSet}
-                installSource={installSource}
                 openName={pkg}
-                onOpen={onOpen}
+                onToggleDetails={onToggleDetails}
                 onToggle={onToggle}
                 sort={view.sort}
                 text={view.text}

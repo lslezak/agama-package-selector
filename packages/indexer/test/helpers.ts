@@ -20,6 +20,7 @@ export interface FakePackage {
   requires?: string[];
   recommends?: string[];
   supplements?: string[];
+  enhances?: string[];
   type?: string;
 }
 
@@ -55,7 +56,7 @@ export function packageXml(p: FakePackage): string {
     <rpm:buildhost>build</rpm:buildhost>
     <rpm:sourcerpm>${esc(p.name)}-1.0-1.1.src.rpm</rpm:sourcerpm>
     <rpm:header-range start="1" end="2"/>
-${entries("provides", p.provides ?? [[p.name, p.ver ?? "1.0"]])}${entries("requires", p.requires)}${entries("recommends", p.recommends)}${entries("supplements", p.supplements)}    <file>/usr/bin/${esc(p.name)}</file>
+${entries("provides", p.provides ?? [[p.name, p.ver ?? "1.0"]])}${entries("requires", p.requires)}${entries("recommends", p.recommends)}${entries("supplements", p.supplements)}${entries("enhances", p.enhances)}    <file>/usr/bin/${esc(p.name)}</file>
   </format>
 </package>
 `;

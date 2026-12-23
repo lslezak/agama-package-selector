@@ -46,6 +46,11 @@ const rowLabels = (page: Page, name: string) =>
     [...r.querySelectorAll(".pf-v6-c-label")].map((l) => l.textContent),
   );
 
+/** Selected according to the icon, with no change pending. */
+const isApplied = async (page: Page, name: string) =>
+  (await page.$eval(`input[aria-label="Select ${name}"]`, (e) => (e as HTMLInputElement).title)) ===
+    "Manually selected" && !(await rowLabels(page, name)).includes("Pending add");
+
 const actionBarText = (page: Page) =>
   page.evaluate(() => document.querySelector(".aps-actionbar-text")?.textContent ?? null);
 
@@ -123,7 +128,7 @@ try {
   const afterAdd = await configuredPackages(page);
   check(JSON.stringify(afterAdd) === JSON.stringify([UNKNOWN, "htop"]), `config has htop (${afterAdd.join(", ")})`);
   await page.waitForFunction(() => !document.querySelector(".aps-actionbar"), { timeout: 10_000 });
-  check((await rowLabels(page, "htop")).includes("Selected"), "htop is labelled Selected");
+  check(await isApplied(page, "htop"), "htop is marked as selected");
 
   // Deselect htop, remove the unknown name in the quick view, apply both.
   await page.click('input[aria-label="Select htop"]');
@@ -158,7 +163,7 @@ try {
   check((await actionBarText(page)) !== null, "htop is pending again");
   await api(page, "config", "PATCH", { update: { software: { packages: ["htop"] } } });
   await page.waitForFunction(() => !document.querySelector(".aps-actionbar"), { timeout: 15_000 });
-  check((await rowLabels(page, "htop")).includes("Selected"), "an external change rebases the draft");
+  check(await isApplied(page, "htop"), "an external change rebases the draft");
 
   // A pending change survives a reload; Discard drops it.
   await search(page, "mc");

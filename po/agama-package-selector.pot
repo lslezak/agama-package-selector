@@ -53,22 +53,17 @@ msgstr ""
 msgid "%s (%d)"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
+#: packages/web/src/components/PackagesPage.tsx
 #, c-format
-msgid "%s of %s packages"
-msgstr ""
+msgid "%s manually selected package"
+msgid_plural "%s manually selected packages"
+msgstr[0] ""
+msgstr[1] ""
 
 #: packages/ui-extension/src/view.ts
 #, c-format
 msgid "%s package not found"
 msgid_plural "%s packages not found"
-msgstr[0] ""
-msgstr[1] ""
-
-#: packages/web/src/components/PackagesPage.tsx
-#, c-format
-msgid "%s package selected by you"
-msgid_plural "%s packages selected by you"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -111,22 +106,6 @@ msgstr ""
 msgid "+%d"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "-32bit, -64bit"
-msgstr ""
-
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "-debuginfo, -debugsource"
-msgstr ""
-
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "-devel"
-msgstr ""
-
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "-lang, -doc"
-msgstr ""
-
 #: packages/web/src/components/InstallSetSummary.tsx
 msgid "About the estimate"
 msgstr ""
@@ -154,6 +133,10 @@ msgstr ""
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
+msgstr ""
+
+#: packages/web/src/components/kind-label.ts
+msgid "Application"
 msgstr ""
 
 #: packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
@@ -216,8 +199,16 @@ msgstr ""
 msgid "Could not log in. Please, make sure that the password is correct."
 msgstr ""
 
+#: packages/web/src/components/kind-label.ts
+msgid "Debug"
+msgstr ""
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Default"
+msgstr ""
+
 #: packages/web/src/components/FilterToolbar.tsx
-msgid "Debug packages"
+msgid "Default packages"
 msgstr ""
 
 #: packages/web/src/components/InstallSetSummary.tsx
@@ -228,17 +219,25 @@ msgstr ""
 msgid "Dependency conflicts (estimate)"
 msgstr ""
 
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Desktop applications"
+msgstr ""
+
 #: packages/web/src/components/DetailsPanel.tsx
 #, c-format
 msgid "Details are shown for version %s."
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Development packages"
+#: packages/web/src/components/kind-label.ts
+msgid "Development"
 msgstr ""
 
 #: packages/web/src/components/PackagesPage.tsx
 msgid "Discard"
+msgstr ""
+
+#: packages/web/src/components/kind-label.ts
+msgid "Documentation"
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
@@ -249,16 +248,16 @@ msgstr ""
 msgid "Download size"
 msgstr ""
 
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Drivers and firmware for certain hardware"
+msgstr ""
+
 #: packages/web/src/components/InstallSetSummary.tsx
 #, c-format
 msgid "Estimated %s package"
 msgid_plural "Estimated %s packages"
 msgstr[0] ""
 msgstr[1] ""
-
-#: packages/web/src/components/PackageTable.tsx
-msgid "Estimated install"
-msgstr ""
 
 #: packages/web/src/components/InstallSetSummary.tsx
 msgid "Estimated installation set"
@@ -276,12 +275,8 @@ msgstr ""
 msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Hidden"
-msgstr ""
-
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Hide"
+#: packages/web/src/components/kind-label.ts
+msgid "Hardware"
 msgstr ""
 
 #: packages/web/src/components/PackagesPage.tsx
@@ -294,6 +289,11 @@ msgstr ""
 
 #: packages/web/src/components/FilterToolbar.tsx
 msgid "In a selected pattern"
+msgstr ""
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "In pattern: %s"
 msgstr ""
 
 #: packages/web/src/components/FilterToolbar.tsx
@@ -332,6 +332,10 @@ msgstr ""
 msgid "Installed automatically"
 msgstr ""
 
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Label"
+msgstr ""
+
 #: packages/web/src/components/PackageTable.tsx
 msgid "Labels"
 msgstr ""
@@ -352,6 +356,10 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
+#: packages/web/src/components/kind-label.ts
+msgid "Localization"
+msgstr ""
+
 #: packages/web/src/components/LoginView.tsx
 msgid "Log in"
 msgstr ""
@@ -364,8 +372,16 @@ msgstr ""
 msgid "Manage my selection"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Multilib packages"
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionCheckbox.tsx
+msgid "Manually selected"
+msgstr ""
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Manually selected packages"
+msgstr ""
+
+#: packages/web/src/components/kind-label.ts
+msgid "Multi-lib"
 msgstr ""
 
 #: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
@@ -388,12 +404,12 @@ msgstr ""
 msgid "Not found"
 msgstr ""
 
-#: packages/web/src/components/SelectionCheckbox.tsx
-msgid "Not selected"
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Not manually selected"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Not selected by me"
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
 msgstr ""
 
 #: packages/ui-extension/src/view.ts
@@ -405,7 +421,7 @@ msgid "Package list updated"
 msgstr ""
 
 #: packages/web/src/components/PackageTable.tsx
-msgid "Package list; use the arrow keys to move, Space to select and Enter to show details"
+msgid "Package list; use the arrow keys to move, Space to select and Enter to show or hide the details"
 msgstr ""
 
 #: packages/web/src/components/LoginView.tsx
@@ -421,11 +437,11 @@ msgid "Packages"
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
-msgid "Packages selected by me"
+msgid "Packages that are not found in the repositories make the installer report an issue."
 msgstr ""
 
-#: packages/web/src/components/SelectionModals.tsx
-msgid "Packages that are not found in the repositories make the installer report an issue."
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Packages that define a pattern"
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
@@ -440,11 +456,11 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/kind-label.ts
 msgid "Pattern"
 msgstr ""
 
-#: packages/web/src/components/PackageTable.tsx
+#: packages/web/src/components/kind-label.ts
 #, c-format
 msgid "Pattern: %s"
 msgstr ""
@@ -465,12 +481,13 @@ msgstr ""
 msgid "Pending remove"
 msgstr ""
 
-#: packages/web/src/components/PackageTable.tsx
+#: packages/web/src/components/kind-label.ts
 msgid "Product"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Product packages"
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Product: %s"
 msgstr ""
 
 #: packages/web/src/components/DetailsPanel.tsx
@@ -483,6 +500,10 @@ msgstr ""
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "Recommends"
+msgstr ""
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Release packages of products"
 msgstr ""
 
 #: packages/web/src/components/StateViews.tsx
@@ -550,14 +571,6 @@ msgstr ""
 msgid "Selected"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionModals.tsx
-msgid "Selected by me"
-msgstr ""
-
-#: packages/web/src/components/SelectionCheckbox.tsx
-msgid "Selected by you"
-msgstr ""
-
 #: packages/web/src/components/PackagesPage.tsx
 msgid "Selection applied"
 msgstr ""
@@ -568,6 +581,11 @@ msgstr ""
 
 #: packages/web/src/components/PackagesPage.tsx
 msgid "Show the issues"
+msgstr ""
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "Showing %s of %s packages"
 msgstr ""
 
 #: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
@@ -698,7 +716,7 @@ msgid "This page updates itself as soon as the service has published the data."
 msgstr ""
 
 #: packages/web/src/components/FilterToolbar.tsx
-msgid "Translations and documentation"
+msgid "Translations and language support"
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
@@ -731,10 +749,6 @@ msgstr ""
 
 #: packages/web/src/components/StateViews.tsx
 msgid "Waiting for the installer to load the repositories…"
-msgstr ""
-
-#: packages/web/src/components/PackageTable.tsx
-msgid "Will be installed"
 msgstr ""
 
 #: packages/web/src/components/InstallSetSummary.tsx

@@ -7,7 +7,7 @@ export function buildSearchData(model: RowModel): SearchData {
   const { index, rowCount, rowBest } = model;
   const names = new Array<string>(rowCount);
   const summaries = new Array<string>(rowCount);
-  const flags = new Uint8Array(rowCount);
+  const flags = new Uint16Array(rowCount);
   const installSize = new Float64Array(rowCount);
   for (let r = 0; r < rowCount; r++) {
     const v = rowBest[r]!;

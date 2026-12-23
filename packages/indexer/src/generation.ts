@@ -39,14 +39,28 @@ function capped(list: string[], cap: number): string[] | undefined {
   return out;
 }
 
-export function flagsOf(pkg: Pick<RawPackage, "name" | "patternName" | "provides">): number {
+const DOCUMENTATION = /-(docs?|doc-html|doc-pdf)$/;
+
+/** Also inside a rich dependency: "(kernel and modalias(...))". */
+const MODALIAS = /(^|[ (])modalias\(/;
+
+export function flagsOf(
+  pkg: Pick<RawPackage, "name" | "patternName" | "productName" | "provides" | "supplements" | "enhances">,
+): number {
   const n = pkg.name;
   let f = 0;
-  if (pkg.patternName !== undefined || pkg.provides.includes("pattern()")) f |= PackageFlag.Pattern;
+  const pattern = pkg.patternName !== undefined || pkg.provides.includes("pattern()");
+  if (pattern) f |= PackageFlag.Pattern;
   if (n.endsWith("-debuginfo") || n.endsWith("-debugsource")) f |= PackageFlag.Debug;
-  if (n.endsWith("-devel") || n.includes("-devel-")) f |= PackageFlag.Devel;
-  if (n.endsWith("-lang") || n.endsWith("-doc")) f |= PackageFlag.LangDoc;
-  if (n.endsWith("-32bit") || n.endsWith("-64bit")) f |= PackageFlag.Multilib;
+  // Not for patterns, like patterns-devel-base-devel_basis-32bit: they contain no such files.
+  if (!pattern && (n.endsWith("-devel") || n.includes("-devel-"))) f |= PackageFlag.Devel;
+  if (DOCUMENTATION.test(n)) f |= PackageFlag.Documentation;
+  if (!pattern && (n.endsWith("-32bit") || n.endsWith("-64bit"))) f |= PackageFlag.Multilib;
+  if ([pkg.supplements, pkg.enhances, pkg.provides].some((list) => list.some((c) => MODALIAS.test(c))))
+    f |= PackageFlag.Hardware;
+  if (pkg.provides.some((c) => c.startsWith("locale("))) f |= PackageFlag.Localization;
+  if (pkg.provides.includes("application()")) f |= PackageFlag.Application;
+  if (pkg.productName !== undefined) f |= PackageFlag.Product;
   return f;
 }
 
@@ -61,6 +75,8 @@ interface Variant {
   downloadSize: number;
   license: number;
   flags: number;
+  patternName?: string | undefined;
+  productName?: string | undefined;
   /** UTF-8 JSON of the PackageDetail. */
   detail: Buffer;
 }
@@ -150,13 +166,15 @@ export class GenerationBuilder {
       downloadSize: pkg.downloadSize,
       license: this.licenses.id(pkg.license),
       flags: flagsOf(pkg),
+      patternName: pkg.patternName === undefined ? undefined : detach(pkg.patternName),
+      productName: pkg.productName === undefined ? undefined : detach(pkg.productName),
       detail: Buffer.from(JSON.stringify(detail), "utf8"),
     };
     this.variants.push(variant);
     this.repoCounts.set(repo, (this.repoCounts.get(repo) ?? 0) + 1);
-    if (pkg.patternName !== undefined) {
+    if (variant.patternName !== undefined) {
       this.patternSources.push({
-        name: detach(pkg.patternName),
+        name: variant.patternName,
         variant,
         visible: pkg.patternVisible === undefined ? undefined : detach(pkg.patternVisible),
         requires: pkg.requires.map(detach),
@@ -195,6 +213,9 @@ export class GenerationBuilder {
       flags: new Array<number>(n),
     };
 
+    const patternNames: Record<string, string> = {};
+    const productNames: Record<string, string> = {};
+
     // Per shard: [first, end) ranges of variants sharing a name, in index order.
     const shardRanges: number[][] = Array.from({ length: DETAIL_SHARD_COUNT }, () => []);
     let nameCount = 0;
@@ -213,10 +234,15 @@ export class GenerationBuilder {
         index.downloadSize[i] = v.downloadSize;
         index.license[i] = v.license;
         index.flags[i] = v.flags;
+        // The best variant comes first.
+        if (v.patternName !== undefined) patternNames[name] ??= v.patternName;
+        if (v.productName !== undefined) productNames[name] ??= v.productName;
       }
       shardRanges[shardOf(name)]!.push(first, i);
       nameCount++;
     }
+    index.patternNames = patternNames;
+    index.productNames = productNames;
     const variants = this.variants;
     const shard = (k: number): Buffer => {
       const ranges = shardRanges[k]!;

@@ -23,7 +23,7 @@ export function SelectionCheckbox({ name, state, dark, onToggle }: Props) {
   const status = selectionStatus(state);
   const [icon, title] =
     status === SelectionStatus.User
-      ? [dark ? packageInstallDark : packageInstall, _("Selected by you")]
+      ? [dark ? packageInstallDark : packageInstall, _("Manually selected")]
       : status === SelectionStatus.Auto
         ? [dark ? packageInstallAutoDark : packageInstallAuto, _("Installed automatically")]
         : [dark ? packageAvailableDark : packageAvailable, _("Not selected")];

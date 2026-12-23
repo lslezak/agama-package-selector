@@ -6,6 +6,7 @@
 import type { Draft } from "./draft.ts";
 import {
   evrcmp,
+  PackageFlag,
   type Manifest,
   type PackageIndex,
   type PatternMap,
@@ -68,18 +69,44 @@ export function selectionStatus(s: number): (typeof SelectionStatus)[keyof typeo
 /** The draft bits: pending changes that are not applied yet. */
 export const PENDING = RowState.PendingAdd | RowState.PendingRemove;
 
+/** The kinds of packages that have a label, in the order of the labels. */
+export const PACKAGE_KINDS = [
+  "product",
+  "pattern",
+  "application",
+  "hardware",
+  "localization",
+  "development",
+  "debug",
+  "documentation",
+  "multilib",
+] as const;
+export type PackageKind = (typeof PACKAGE_KINDS)[number];
+
+export const KIND_FLAG: Record<PackageKind, number> = {
+  product: PackageFlag.Product,
+  pattern: PackageFlag.Pattern,
+  application: PackageFlag.Application,
+  hardware: PackageFlag.Hardware,
+  localization: PackageFlag.Localization,
+  development: PackageFlag.Devel,
+  debug: PackageFlag.Debug,
+  documentation: PackageFlag.Documentation,
+  multilib: PackageFlag.Multilib,
+};
+
 /**
  * Order of the "Labels" column: rows with the same labels are together, and the label shown first
- * counts most; 0 without labels. Must match the labels of rowLabels() in PackageTable.tsx.
+ * counts most; 0 without labels. Up to 13 bits: the state, then the kind of the package
+ * (PACKAGE_KINDS). Must match the labels of rowLabels() in PackageTable.tsx.
  */
-export function labelRank(s: number): number {
+export function labelRank(s: number, flags: number): number {
   let rank = 0;
-  if (s & RowState.PendingAdd) rank = 32;
-  else if (s & RowState.PendingRemove) rank = 16;
-  else if (s & RowState.SelectedByUser) rank = 8;
-  if (s & (RowState.ProductMandatory | RowState.ProductOptional)) rank |= 4;
-  if (s & RowState.InSelectedPattern) rank |= 2;
-  if (s & RowState.WillInstall && !(s & (RowState.SelectedByUser | RowState.PendingAdd))) rank |= 1;
+  if (s & RowState.PendingAdd) rank = 8;
+  else if (s & RowState.PendingRemove) rank = 4;
+  if (s & (RowState.ProductMandatory | RowState.ProductOptional)) rank |= 2;
+  if (s & RowState.InSelectedPattern) rank |= 1;
+  for (const kind of PACKAGE_KINDS) rank = (rank << 1) | (flags & KIND_FLAG[kind] ? 1 : 0);
   return rank;
 }
 

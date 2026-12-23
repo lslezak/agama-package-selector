@@ -30,7 +30,7 @@ export function flagsFor(name: string): number {
   let f = 0;
   if (/-debug(info|source)$/.test(name)) f |= PackageFlag.Debug;
   if (/-devel$/.test(name)) f |= PackageFlag.Devel;
-  if (/-(lang|doc)$/.test(name)) f |= PackageFlag.LangDoc;
+  if (/-(docs?|doc-html|doc-pdf)$/.test(name)) f |= PackageFlag.Documentation;
   if (/-(32|64)bit$/.test(name)) f |= PackageFlag.Multilib;
   return f;
 }

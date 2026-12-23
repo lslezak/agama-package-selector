@@ -127,7 +127,7 @@ export function DetailsPanel({
   const first = model.rowFirst[row]!;
   const count = model.rowVariantCount[row]!;
   const variants = Array.from({ length: count }, (_v, i) => first + i);
-  const labels = rowLabels(model, row, state[row] ?? 0, selectedPatterns, installSource);
+  const labels = rowLabels(model, row, state[row] ?? 0, selectedPatterns);
   const detailList: PackageDetail[] = detailQuery.data ?? [];
   const bestDetail = detailList[best - first];
   const url = safeHttpUrl(bestDetail?.url);

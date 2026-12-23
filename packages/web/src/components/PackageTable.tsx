@@ -1,16 +1,23 @@
 // Virtualized package table (SPECIFICATION.md §8.5): fixed 36 px rows, overscan 10, about 40 DOM
 // rows for 53k packages, aria-rowcount/aria-rowindex. Keyboard: arrows move, Space toggles the
-// selection, Enter opens the details. The rows are not tab stops; the list itself is.
+// selection, Enter shows or hides the details. The rows are not tab stops; the list itself is.
 
-import { Label, LabelGroup } from "@patternfly/react-core";
+import { Label, LabelGroup, type LabelProps } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { formatSize } from "../format.ts";
 import { _, format } from "../i18n.ts";
-import type { EstimateSource } from "@aps/shared";
-import { isEffectivelySelected, RowState, type RowModel } from "../model/rows.ts";
+import {
+  isEffectivelySelected,
+  KIND_FLAG,
+  PACKAGE_KINDS,
+  RowState,
+  type PackageKind,
+  type RowModel,
+} from "../model/rows.ts";
 import { useDarkTheme } from "../theme.ts";
+import { KIND_COLOR, kindLabel } from "./kind-label.ts";
 import { SelectionCheckbox } from "./SelectionCheckbox.tsx";
 import { nextSort, shownSort } from "../model/view-state.ts";
 import { SORT_COLUMNS, type SortColumn, type SortOrder } from "../search/engine.ts";
@@ -23,13 +30,12 @@ export interface PackageTableProps {
   /** Rows to show, in order (from the search worker). */
   rows: Uint32Array;
   state: Uint8Array;
-  /** Selected patterns (proposal state "user"/"auto"), for the "Pattern: x" label. */
+  /** Selected patterns (proposal state "user"/"auto"), for the "In pattern: x" label. */
   selectedPatterns: ReadonlySet<string>;
-  /** Source of the installation set; it decides the install label (§8.5). */
-  installSource?: EstimateSource | undefined;
   /** Package shown in the details panel. */
   openName?: string | undefined;
-  onOpen: (name: string) => void;
+  /** Shows the details of a package, or hides them when they are shown already. */
+  onToggleDetails: (name: string) => void;
   /** Flips the selection of a package in the draft. */
   onToggle: (name: string) => void;
   sort: SortOrder;
@@ -40,32 +46,33 @@ export interface PackageTableProps {
   resetKey: string;
 }
 
-/** Keep labelRank() in model/rows.ts, the order of this column, in step with it. */
-export function rowLabels(
-  model: RowModel,
-  row: number,
-  state: number,
-  selectedPatterns: ReadonlySet<string>,
-  installSource?: EstimateSource,
-) {
-  const labels: { text: string; color: "blue" | "grey" | "orange" | "green" | "red"; variant?: "outline" }[] = [];
+/**
+ * The labels of a package. Whether it is selected or installed automatically is shown by the icon.
+ * Keep labelRank() in model/rows.ts, the order of this column, in step with it.
+ */
+export function rowLabels(model: RowModel, row: number, state: number, selectedPatterns: ReadonlySet<string>) {
+  const labels: { text: string; color: NonNullable<LabelProps["color"]>; variant?: "outline" }[] = [];
   if (state & RowState.PendingAdd) labels.push({ text: _("Pending add"), color: "orange", variant: "outline" });
   else if (state & RowState.PendingRemove)
     labels.push({ text: _("Pending remove"), color: "orange", variant: "outline" });
-  else if (state & RowState.SelectedByUser) labels.push({ text: _("Selected"), color: "blue" });
   if (state & (RowState.ProductMandatory | RowState.ProductOptional))
-    labels.push({ text: _("Product"), color: "grey" });
+    labels.push({ text: _("Default"), color: "grey", variant: "outline" });
   if (state & RowState.InSelectedPattern) {
     const pattern = model.patternsOfRow.get(row)?.find((p) => selectedPatterns.has(p));
-    if (pattern) labels.push({ text: format(_("Pattern: %s"), pattern), color: "grey" });
+    if (pattern) labels.push({ text: format(_("In pattern: %s"), pattern), color: "grey", variant: "outline" });
   }
-  // Packages the user selected already say so; the install label marks the others (§8.5).
-  if (state & RowState.WillInstall && !(state & (RowState.SelectedByUser | RowState.PendingAdd))) {
-    labels.push(
-      installSource === "agama-testcase"
-        ? { text: _("Will be installed"), color: "green" }
-        : { text: _("Estimated install"), color: "green", variant: "outline" },
-    );
+  // What kind of package it is, whatever is selected.
+  const { index } = model;
+  const best = model.rowBest[row]!;
+  const flags = index.flags[best]!;
+  const name = index.name[best]!;
+  const names: Partial<Record<PackageKind, string | undefined>> = {
+    product: index.productNames?.[name],
+    pattern: index.patternNames?.[name],
+  };
+  for (const kind of PACKAGE_KINDS) {
+    if (!(flags & KIND_FLAG[kind])) continue;
+    labels.push({ text: kindLabel(kind, names[kind]), color: KIND_COLOR[kind] });
   }
   return labels;
 }
@@ -76,11 +83,10 @@ interface RowProps {
   pos: number;
   state: number;
   selectedPatterns: ReadonlySet<string>;
-  installSource: EstimateSource | undefined;
   isOpen: boolean;
   isFocused: boolean;
   dark: boolean;
-  onOpen: (name: string) => void;
+  onToggleDetails: (name: string) => void;
   onToggle: (name: string) => void;
   onFocusPos: (pos: number) => void;
 }
@@ -91,11 +97,10 @@ const PackageRow = memo(function PackageRow({
   pos,
   state,
   selectedPatterns,
-  installSource,
   isOpen,
   isFocused,
   dark,
-  onOpen,
+  onToggleDetails,
   onToggle,
   onFocusPos,
 }: RowProps) {
@@ -103,7 +108,7 @@ const PackageRow = memo(function PackageRow({
   const v = model.rowBest[row]!;
   const name = index.name[v]!;
   const variants = model.rowVariantCount[row]!;
-  const labels = rowLabels(model, row, state, selectedPatterns, installSource);
+  const labels = rowLabels(model, row, state, selectedPatterns);
   return (
     <Tr
       isRowSelected={isOpen}
@@ -113,7 +118,7 @@ const PackageRow = memo(function PackageRow({
       data-name={name}
       onClick={() => {
         onFocusPos(pos);
-        onOpen(name);
+        onToggleDetails(name);
       }}
     >
       <Td className="aps-col-check" onClick={(e) => e.stopPropagation()}>
@@ -160,9 +165,8 @@ export function PackageTable({
   rows,
   state,
   selectedPatterns,
-  installSource,
   openName,
-  onOpen,
+  onToggleDetails,
   onToggle,
   sort,
   text,
@@ -223,7 +227,7 @@ export function PackageTable({
       End: () => moveFocus(rows.length - 1),
       Enter: () => {
         const row = rows[focusPos];
-        if (row !== undefined) onOpen(model.index.name[model.rowFirst[row]!]!);
+        if (row !== undefined) onToggleDetails(model.index.name[model.rowFirst[row]!]!);
       },
       " ": () => {
         const row = rows[focusPos];
@@ -254,7 +258,7 @@ export function PackageTable({
       className="aps-table-scroll"
       tabIndex={0}
       onKeyDown={onKeyDown}
-      aria-label={_("Package list; use the arrow keys to move, Space to select and Enter to show details")}
+      aria-label={_("Package list; use the arrow keys to move, Space to select and Enter to show or hide the details")}
     >
       <Table
         aria-label={_("Packages")}
@@ -296,11 +300,10 @@ export function PackageTable({
                 pos={item.index}
                 state={state[row] ?? 0}
                 selectedPatterns={selectedPatterns}
-                installSource={installSource}
                 isOpen={name === openName}
                 isFocused={item.index === focusPos}
                 dark={dark}
-                onOpen={onOpen}
+                onToggleDetails={onToggleDetails}
                 onToggle={onToggle}
                 onFocusPos={setFocusPos}
               />

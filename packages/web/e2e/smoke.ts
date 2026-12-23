@@ -19,7 +19,6 @@ try {
   await search(page, "htop");
   const names = await rowNames(page);
   check(names[0] === "htop", `"htop" is the first result (${names.slice(0, 3).join(", ")})`);
-  check(!names.includes("htop-debuginfo"), "debug packages are hidden by default");
   check((await page.evaluate(() => location.hash)).includes("q=htop"), "the query is in location.hash");
 
   await page.click('tr.aps-row[data-name="htop"]');
@@ -27,6 +26,16 @@ try {
   const description = await page.$eval(".aps-details .aps-description", (e) => e.textContent ?? "");
   check(description.length > 20, "details panel shows the description");
   check((await page.evaluate(() => location.hash)).includes("pkg=htop"), "the open package is in location.hash");
+
+  // A second click hides the details, a third one shows them again.
+  const shown = () =>
+    page.evaluate(() => location.hash.includes("pkg=htop") && !!document.querySelector(".aps-details"));
+  await page.click('tr.aps-row[data-name="htop"]');
+  await page.waitForFunction(() => !document.querySelector(".aps-details"), { timeout: 5000 });
+  check(!(await shown()), "a second click hides the details");
+  await page.click('tr.aps-row[data-name="htop"]');
+  await page.waitForSelector(".aps-details", { timeout: 5000 });
+  check(await shown(), "another click shows them again");
 
   // Keyboard: focus the list, move down, Enter opens the next package.
   await page.focus(".aps-table-scroll");
@@ -52,6 +61,27 @@ try {
     last.length < 80 && last.at(-1)?.startsWith("z"),
     `scrolled to the end (${last.at(-1)}), ${last.length} DOM rows`,
   );
+
+  // The label filter: every row it shows has the label.
+  await page.evaluate(() => (location.hash = "label=application"));
+  await page.waitForFunction(
+    () => {
+      const rows = [...document.querySelectorAll(".aps-table tbody tr.aps-row")];
+      return rows.length > 10 && rows.every((r) => r.querySelector(".aps-col-labels")!.textContent!.trim() !== "");
+    },
+    { timeout: 10_000 },
+  );
+  const applications = await countText(page);
+  const unlabelled = await page.$$eval(
+    ".aps-table tbody tr.aps-row",
+    // A row with more than two labels shows only the first ones.
+    (rows) => rows.filter((r) => !/Application|more/.test(r.querySelector(".aps-col-labels")!.textContent!)).length,
+  );
+  check(
+    /^Showing [\d,]+ of/.test(applications) && unlabelled === 0,
+    `the label filter shows the applications (${applications})`,
+  );
+  await page.evaluate(() => (location.hash = ""));
 
   // Reload keeps the view state.
   await search(page, "vim");

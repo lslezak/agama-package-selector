@@ -1,4 +1,4 @@
-// The Review modal (pending changes) and the "Selected by me" quick view (§8.5).
+// The Review modal (pending changes) and the "Manually selected" quick view (§8.5).
 
 import { Button, Label, Modal, ModalBody, ModalFooter, ModalHeader, Title } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
@@ -167,7 +167,7 @@ export function SelectedModal({
   const adding = new Set(draft.add);
   return (
     <Modal isOpen onClose={onClose} variant="medium" aria-labelledby="aps-selected-title">
-      <ModalHeader title={_("Selected by me")} labelId="aps-selected-title" />
+      <ModalHeader title={_("Manually selected packages")} labelId="aps-selected-title" />
       <ModalBody>
         {names.length === 0 ? (
           <p>{_("You have not selected any packages.")}</p>
@@ -175,7 +175,7 @@ export function SelectedModal({
           <NameList
             model={model}
             names={names}
-            label={_("Packages selected by me")}
+            label={_("Manually selected packages")}
             action={(n) =>
               adding.has(n) ? _("Undo the addition") : removing.has(n) ? _("Undo the removal") : _("Remove")
             }

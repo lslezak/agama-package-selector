@@ -74,12 +74,21 @@ export const PackageFlag = {
   Pattern: 1 << 0,
   /** -debuginfo / -debugsource */
   Debug: 1 << 1,
-  /** -devel */
+  /** -devel, except for pattern packages */
   Devel: 1 << 2,
-  /** -lang / -doc */
-  LangDoc: 1 << 3,
-  /** -32bit / -64bit (multilib) */
+  // Bit 3 is not used any more.
+  /** -32bit / -64bit (multilib), except for pattern packages */
   Multilib: 1 << 4,
+  /** For certain hardware: "modalias(...)" in the supplements, enhances or provides. */
+  Hardware: 1 << 5,
+  /** The package provides "locale(...)". */
+  Localization: 1 << 6,
+  /** The package provides "product(<name>)". */
+  Product: 1 << 7,
+  /** -doc, -docs, -doc-html, -doc-pdf */
+  Documentation: 1 << 8,
+  /** A desktop application: the package provides "application()". */
+  Application: 1 << 9,
 } as const;
 
 /** `<generation>/index.json` (§5.3): one entry per variant, column-oriented. */
@@ -107,6 +116,10 @@ export interface PackageIndex {
   license: number[];
   /** PackageFlag bits. */
   flags: number[];
+  /** Pattern packages: package name → pattern name, also of patterns that another package defines. */
+  patternNames?: Record<string, string>;
+  /** Release packages: package name → product name. */
+  productNames?: Record<string, string>;
 }
 
 /** One variant in a detail shard (§5.4). */

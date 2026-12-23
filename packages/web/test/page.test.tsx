@@ -29,7 +29,7 @@ const PKGS: Pkg[] = [
     summary: `Package number ${i}`,
   })),
   { name: "htop", summary: "An interactive process viewer", installSize: 633_856 },
-  { name: "htop-debuginfo", summary: "Debug information for package htop" },
+  { name: "kmod-debuginfo", summary: "Debug information for package kmod" },
   { name: "vim", summary: "Vi IMproved" },
 ];
 const gen1 = makeGeneration(PKGS);
@@ -306,6 +306,32 @@ describe("package page", () => {
     await waitFor(() => expect(rowNames()).toEqual(["htop"]));
   });
 
+  it("filters by the package labels", async () => {
+    renderApp();
+    await waitForTable();
+    fireEvent.click(screen.getByRole("button", { name: "Label" }));
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((i) => i.querySelector(".pf-v6-c-menu__item-text")!.textContent)).toEqual([
+      "Product",
+      "Pattern",
+      "Application",
+      "Hardware",
+      "Localization",
+      "Development",
+      "Debug",
+      "Documentation",
+      "Multi-lib",
+    ]);
+    for (const item of items) expect(item.querySelector(".pf-v6-c-menu__item-description")?.textContent).toBeTruthy();
+    expect(items[6]!.querySelector(".pf-v6-c-label")!.classList).toContain("pf-m-red");
+    fireEvent.click(screen.getByLabelText(/^Debug/));
+    await waitFor(() => expect(rowNames()).toEqual(["kmod-debuginfo"]));
+    expect(location.hash).toBe("#label=debug");
+    fireEvent.click(screen.getAllByRole("button", { name: "Clear all filters" })[0]!);
+    await waitFor(() => expect(rowNames().length).toBeGreaterThan(1));
+    expect(location.hash).toBe("");
+  });
+
   it("prefers the dark product logo on the dark theme", async () => {
     renderApp();
     await waitForTable();
@@ -328,11 +354,10 @@ describe("package page", () => {
     renderApp();
     await waitForTable();
     const table = screen.getByRole("grid", { name: "Packages" });
-    // htop-debuginfo is hidden by default.
-    expect(table.getAttribute("aria-rowcount")).toBe(String(N - 1 + 1));
+    expect(table.getAttribute("aria-rowcount")).toBe(String(N + 1));
     expect(dataRows().length).toBeGreaterThan(10);
     expect(dataRows().length).toBeLessThan(60);
-    expect(screen.getByText(/4,999 of 5,000 packages/)).toBeTruthy();
+    expect(screen.getByText("Showing 5,000 of 5,000 packages")).toBeTruthy();
     expect(dataRows()[0]!.getAttribute("aria-rowindex")).toBe("2");
   });
 
@@ -350,23 +375,45 @@ describe("package page", () => {
     expect(location.hash).toBe("#q=htop");
   });
 
-  it("shows the selected label, the status filter and unknown selected names", async () => {
+  it("hides the details with a second click and switches to another package", async () => {
+    renderApp();
+    await waitForTable();
+    const click = (pos: number) => fireEvent.click(dataRows()[pos]!.querySelectorAll("td")[1]!);
+    const [first, second] = rowNames();
+    const shown = () => screen.queryByRole("button", { name: "Close details" });
+    click(0);
+    expect(location.hash).toBe(`#pkg=${first}`);
+    click(1);
+    expect(location.hash).toBe(`#pkg=${second}`);
+    expect(screen.getByRole("heading", { name: second! })).toBeTruthy();
+    click(1);
+    expect(location.hash).toBe("");
+    expect(shown()).toBeNull();
+    // The keyboard does the same.
+    const scroller = screen.getByRole("grid", { name: "Packages" }).closest(".aps-table-scroll")!;
+    fireEvent.keyDown(scroller, { key: "Enter" });
+    expect(shown()).toBeTruthy();
+    fireEvent.keyDown(scroller, { key: "Enter" });
+    expect(shown()).toBeNull();
+  });
+
+  it("shows the selected icon, the status filter and unknown selected names", async () => {
     renderApp();
     await waitForTable();
     await screen.findByText(/1 selected package is not available: not-there/);
-    expect(screen.getByText("2 packages selected by you")).toBeTruthy();
+    expect(screen.getByText("2 manually selected packages")).toBeTruthy();
     act(() => {
       history.replaceState(null, "", "/#status=selected");
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
     await waitFor(() => expect(rowNames()).toEqual(["vim"]));
-    expect(within(dataRows()[0] as HTMLElement).getByText("Selected")).toBeTruthy();
+    expect(within(dataRows()[0] as HTMLElement).getByTitle("Manually selected")).toBeTruthy();
   });
 
   it("restores the view from the hash", async () => {
-    history.replaceState(null, "", "/#q=debuginfo&hide=");
+    history.replaceState(null, "", "/#q=debuginfo&label=debug");
     renderApp();
-    await waitFor(() => expect(rowNames()).toEqual(["htop-debuginfo"]));
+    await waitFor(() => expect(rowNames()).toEqual(["kmod-debuginfo"]));
     expect((screen.getByLabelText("Search packages") as HTMLInputElement).value).toBe("debuginfo");
   });
 
@@ -459,8 +506,9 @@ describe("selection (§8.6)", () => {
     await screen.findByText("Selection applied");
     expect(packagesSent()).toEqual([["vim", "not-there", "htop"]]);
     await waitFor(() => expect(bar()).toBeNull());
-    await screen.findByText("3 packages selected by you");
-    expect(within(dataRows()[0] as HTMLElement).getByText("Selected")).toBeTruthy();
+    await screen.findByText("3 manually selected packages");
+    expect(within(dataRows()[0] as HTMLElement).getByTitle("Manually selected")).toBeTruthy();
+    expect(within(dataRows()[0] as HTMLElement).queryByText("Pending add")).toBeNull();
     expect(sessionStorage.getItem("aps-draft")).toBeNull();
   });
 
@@ -522,7 +570,8 @@ describe("selection (§8.6)", () => {
     server.packages = ["vim", "htop"];
     act(() => FakeWebSocket.instances.at(-1)!.emit({ type: "ConfigChanged", scope: "software" }));
     await waitFor(() => expect(bar()).toBeNull());
-    expect(within(dataRows()[0] as HTMLElement).getByText("Selected")).toBeTruthy();
+    expect(within(dataRows()[0] as HTMLElement).getByTitle("Manually selected")).toBeTruthy();
+    expect(within(dataRows()[0] as HTMLElement).queryByText("Pending add")).toBeNull();
     expect(server.patches).toEqual([]);
   });
 
@@ -595,7 +644,7 @@ function installSet(id: string, over: Partial<InstallEstimate> = {}): InstallEst
 }
 
 describe("installation set (§8.5, M4)", () => {
-  it("labels the rows, shows Agama's size only and filters by the set", async () => {
+  it("marks the rows, shows Agama's size only and filters by the set", async () => {
     server.estimates.e1 = installSet("e1");
     server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
     renderApp();
@@ -605,17 +654,14 @@ describe("installation set (§8.5, M4)", () => {
     const summary = screen.getByLabelText("Summary").textContent!;
     expect(summary.match(/[\d.]+ [KMGT]iB/g)).toEqual(["2.60 GiB"]);
     await searchFor("htop", ["htop"]);
-    expect(within(dataRows()[0] as HTMLElement).getByText("Will be installed")).toBeTruthy();
     const checkbox = () => within(dataRows()[0] as HTMLElement).getByRole<HTMLInputElement>("checkbox");
     const icon = () => checkbox().parentElement!.querySelector("img")!.getAttribute("src");
     expect(checkbox()).toMatchObject({ checked: false, title: "Installed automatically" });
     expect(icon()).toBe(packageInstallAuto);
     fireEvent.click(dataRows()[0]!.querySelectorAll("td")[1]!);
     await screen.findByText("Will be installed as a dependency; it cannot be deselected here.");
-    // vim is selected by the user: no second label.
     await searchFor("vim", ["vim"]);
-    expect(within(dataRows()[0] as HTMLElement).queryByText("Will be installed")).toBeNull();
-    expect(checkbox()).toMatchObject({ checked: true, title: "Selected by you" });
+    expect(checkbox()).toMatchObject({ checked: true, title: "Manually selected" });
     expect(icon()).toBe(packageInstall);
     fireEvent.click(checkbox());
     expect(checkbox()).toMatchObject({ checked: false, title: "Not selected" });
@@ -654,7 +700,7 @@ describe("installation set (§8.5, M4)", () => {
     fireEvent.click(screen.getByText("Dependency conflicts (estimate)"));
     await screen.findByText("postfix conflicts with exim");
     await searchFor("htop", ["htop"]);
-    expect(within(dataRows()[0] as HTMLElement).getByText("Estimated install")).toBeTruthy();
+    expect(within(dataRows()[0] as HTMLElement).getByTitle("Installed automatically")).toBeTruthy();
   });
 
   it("shows Agama's used space alone without a set", async () => {
@@ -696,7 +742,7 @@ describe("translations (§12a)", () => {
     renderApp();
     await waitForTable();
     expect(screen.getByText("Erweiterung: Paketauswahl")).toBeTruthy();
-    expect(screen.getByText(/4\.999 von 5\.000 Paketen/)).toBeTruthy();
+    expect(screen.getByText("5.000 von 5.000 Paketen werden angezeigt")).toBeTruthy();
     // Not translated in the catalog: English.
     expect(screen.getByLabelText("Search packages")).toBeTruthy();
     expect(document.documentElement.lang).toBe("de-DE");
@@ -706,7 +752,7 @@ describe("translations (§12a)", () => {
     act(() => FakeWebSocket.instances.at(-1)!.emit({ type: "SystemChanged", scope: "l10n" }));
     await screen.findByText("Extension: Package selection");
     await waitForTable();
-    expect(screen.getByText(/4,999 of 5,000 packages/)).toBeTruthy();
+    expect(screen.getByText("Showing 5,000 of 5,000 packages")).toBeTruthy();
     expect(document.documentElement.lang).toBe("en-US");
     // The page was remounted; the pending change is still there.
     await screen.findByText("1 pending change");
@@ -718,7 +764,7 @@ describe("translations (§12a)", () => {
     renderApp();
     await waitForTable();
     expect(screen.getByText("Extension: Package selection")).toBeTruthy();
-    expect(screen.getByText(/4,999 of 5,000 packages/)).toBeTruthy();
+    expect(screen.getByText("Showing 5,000 of 5,000 packages")).toBeTruthy();
   });
 
   it("does not remount for other system changes", async () => {

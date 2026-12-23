@@ -96,6 +96,18 @@ describe("GenerationBuilder", () => {
     expect(index.flags[index.name.indexOf("patterns-base-console")]! & PackageFlag.Pattern).toBeTruthy();
   });
 
+  it("names the patterns and products of the packages that provide them", () => {
+    const b = new GenerationBuilder();
+    b.add(0, 99, raw({ name: "patterns-lxqt-lxqt", provides: [["pattern()", "lxqt"]] }));
+    // Another package with the same pattern: patterns.json has only the first one.
+    b.add(0, 99, raw({ name: "patterns-lxqt-wayland", provides: [["pattern()", "lxqt"]] }));
+    b.add(0, 99, raw({ name: "openSUSE-release", provides: [["product(openSUSE)", "20261206"]] }));
+    b.add(0, 99, raw({ name: "vim" }));
+    const { index } = b.build();
+    expect(index.patternNames).toEqual({ "patterns-lxqt-lxqt": "lxqt", "patterns-lxqt-wayland": "lxqt" });
+    expect(index.productNames).toEqual({ "openSUSE-release": "openSUSE" });
+  });
+
   it("marks visible patterns like libzypp", () => {
     const b = new GenerationBuilder();
     const add = (name: string, visible?: string | [string, string]) =>
@@ -121,12 +133,37 @@ describe("flagsOf", () => {
     ["foo-debugsource", PackageFlag.Debug],
     ["libfoo-devel", PackageFlag.Devel],
     ["libfoo-devel-static", PackageFlag.Devel],
-    ["foo-lang", PackageFlag.LangDoc],
-    ["foo-doc", PackageFlag.LangDoc],
+    ["foo-lang", 0],
+    ["foo-doc", PackageFlag.Documentation],
+    ["foo-docs", PackageFlag.Documentation],
+    ["foo-doc-html", PackageFlag.Documentation],
+    ["foo-doc-pdf", PackageFlag.Documentation],
+    ["foo-doc-de", 0],
+    ["foo-64bit", PackageFlag.Multilib],
     ["libfoo1-32bit", PackageFlag.Multilib],
     ["foo", 0],
   ])("%s", (name, flag) => {
-    expect(flagsOf({ name, provides: [], patternName: undefined })).toBe(flag);
+    expect(flagsOf(raw({ name, provides: [] }))).toBe(flag);
+  });
+
+  it.each<[string, Partial<FakePackage>, number]>([
+    ["a driver", { supplements: ["modalias(pci:v00009005d*sv*sd*bc*sc*i*)"] }, PackageFlag.Hardware],
+    ["a rich dependency", { supplements: ["(kernel and modalias(dmi:*svnFoo*))"] }, PackageFlag.Hardware],
+    ["enhances", { enhances: ["modalias(usb:*ic0Bisc00d*dc*dsc*dp*ic*isc*ip*)"] }, PackageFlag.Hardware],
+    ["provides", { provides: ["modalias(usb:v1235p8002*)"] }, PackageFlag.Hardware],
+    ["requires", { requires: ["modalias(usb:v1235p8002*)"] }, 0],
+    ["translations", { provides: ["locale(foo:de)"] }, PackageFlag.Localization],
+    ["an arch-specific provide", { provides: ["gcc-locale(x86-64)"] }, 0],
+    ["an application", { provides: ["application()", "application(foo.desktop)"] }, PackageFlag.Application],
+    ["a similar name", { provides: ["foo-application()"] }, 0],
+    ["a product", { provides: [["product(openSUSE)", "20261206"]] }, PackageFlag.Product],
+  ])("%s", (_what, pkg, flag) => {
+    expect(flagsOf(raw({ name: "foo", provides: [], ...pkg }))).toBe(flag);
+  });
+
+  it("does not mark patterns as development or multilib packages", () => {
+    for (const name of ["patterns-devel-base-devel_basis", "patterns-foo-devel", "patterns-base-32bit"])
+      expect(flagsOf(raw({ name, provides: ["pattern()"] }))).toBe(PackageFlag.Pattern);
   });
 });
 

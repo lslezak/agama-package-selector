@@ -1,10 +1,9 @@
 // View state in location.hash (§8.1): query, filters, sort and the focused package.
 
+import { PACKAGE_KINDS, type PackageKind } from "./rows.ts";
 import {
-  DEFAULT_HIDE,
   SORT_COLUMNS,
   type SortColumn,
-  type HideOption,
   type SearchQuery,
   type SortOrder,
   type StatusFilter,
@@ -16,7 +15,8 @@ export interface ViewState {
   /** Repository aliases (stable across generations, unlike ids). */
   repos: string[];
   pattern?: string | undefined;
-  hide: HideOption[];
+  /** Package kinds, by their label. */
+  labels: PackageKind[];
   sort: SortOrder;
   /** Package shown in the details panel. */
   pkg?: string | undefined;
@@ -26,12 +26,11 @@ export const DEFAULT_VIEW: ViewState = {
   text: "",
   status: [],
   repos: [],
-  hide: DEFAULT_HIDE,
+  labels: [],
   sort: "relevance",
 };
 
 const STATUS: StatusFilter[] = ["selected", "pending", "install", "product", "pattern", "not-selected"];
-const HIDE: HideOption[] = ["debug", "devel", "langdoc", "multilib"];
 const SORT: SortOrder[] = ["relevance", ...SORT_COLUMNS.flatMap((c) => [`${c}-asc`, `${c}-desc`] as const)];
 
 /** Direction of the first click on a header: the largest, the selected and the labelled first. */
@@ -67,9 +66,7 @@ export function parseViewState(hash: string): ViewState {
     status: list(p.get("status")).filter((s): s is StatusFilter => STATUS.includes(s as StatusFilter)),
     repos: list(p.get("repo")),
     pattern: p.get("pattern") ?? undefined,
-    hide: p.has("hide")
-      ? list(p.get("hide")).filter((h): h is HideOption => HIDE.includes(h as HideOption))
-      : DEFAULT_HIDE,
+    labels: list(p.get("label")).filter((k): k is PackageKind => PACKAGE_KINDS.includes(k as PackageKind)),
     sort: sort && SORT.includes(sort) ? sort : "relevance",
     pkg: p.get("pkg") ?? undefined,
   };
@@ -81,7 +78,7 @@ export function serializeViewState(v: ViewState): string {
   if (v.status.length) p.set("status", v.status.join(","));
   if (v.repos.length) p.set("repo", v.repos.join(","));
   if (v.pattern) p.set("pattern", v.pattern);
-  if (v.hide.join(",") !== DEFAULT_HIDE.join(",")) p.set("hide", v.hide.join(","));
+  if (v.labels.length) p.set("label", v.labels.join(","));
   if (v.sort !== "relevance") p.set("sort", v.sort);
   if (v.pkg) p.set("pkg", v.pkg);
   const s = p.toString();
@@ -95,7 +92,7 @@ export function toSearchQuery(v: ViewState, repoIdOf: (alias: string) => number 
     status: v.status,
     repos: v.repos.map(repoIdOf).filter((id): id is number => id !== undefined),
     pattern: v.pattern,
-    hide: v.hide,
+    labels: v.labels,
     sort: v.sort,
   };
 }

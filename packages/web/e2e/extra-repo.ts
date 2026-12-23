@@ -104,12 +104,12 @@ try {
   check((await rowNames(page)).includes(name), `"${name}" is found`);
 
   // The repository filter.
-  await page.goto(`${BASE}/packages/#repo=${encodeURIComponent(repo.alias)}&hide=`);
+  await page.goto(`${BASE}/packages/#repo=${encodeURIComponent(repo.alias)}`);
   await page.reload();
   await page.waitForSelector(".aps-table tbody tr.aps-row", { timeout: 30_000 });
   await search(page, "");
   const count = await countText(page);
-  const shown = Number(/^([\d,]+) of/.exec(count)?.[1]?.replace(/,/g, ""));
+  const shown = Number(/^Showing ([\d,]+) of/.exec(count)?.[1]?.replace(/,/g, ""));
   check(shown > 0 && shown <= repo.packageCount, `the repository filter shows ${count}`);
 
   // Removing it again (restore) publishes a generation without it.

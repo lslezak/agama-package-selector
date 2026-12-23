@@ -199,7 +199,7 @@ body,
 }
 
 .aps-table .aps-col-summary {
-  width: 28%;
+  width: 26%;
 }
 
 .aps-table .aps-col-version {
@@ -211,7 +211,7 @@ body,
 }
 
 .aps-table .aps-col-labels {
-  width: 25%;
+  width: 27%;
 }
 
 /* One line: the rows have a fixed height. */

@@ -11,7 +11,7 @@ import { reindex } from "../../indexer/src/indexer.ts";
 import { discoverRepos } from "../../indexer/src/repos.ts";
 import { buildRowModel, type RowModel } from "../src/model/rows.ts";
 import { buildSearchData } from "../src/search/data.ts";
-import { DEFAULT_HIDE, SearchEngine, type SearchQuery } from "../src/search/engine.ts";
+import { SearchEngine, type SearchQuery } from "../src/search/engine.ts";
 
 const FIXTURE = path.resolve(import.meta.dirname, "../../../sources/repodata");
 // The fixture is not in git (§14): without it, this file is skipped.
@@ -43,7 +43,7 @@ beforeAll(async () => {
 afterAll(() => (dir ? rm(dir, { recursive: true, force: true }) : undefined));
 
 const query = (q: Partial<SearchQuery>) =>
-  engine.query({ text: "", status: [], repos: [], hide: DEFAULT_HIDE, sort: "relevance", ...q });
+  engine.query({ text: "", status: [], repos: [], labels: [], sort: "relevance", ...q });
 const names = (rows: Uint32Array, n = 5) => [...rows.subarray(0, n)].map((r) => model.index.name[model.rowFirst[r]!]);
 
 describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
@@ -59,7 +59,7 @@ describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
     // Direct requires/recommends only; kde pulls in more through other patterns.
     expect(model.patternRows.get("kde")?.length).toBeGreaterThan(5);
     // The filter also shows the pattern package itself.
-    expect(query({ pattern: "kde", hide: [] }).total).toBe(model.patternRows.get("kde")!.length + 1);
+    expect(query({ pattern: "kde" }).total).toBe(model.patternRows.get("kde")!.length + 1);
     expect(model.patternsOfRow.get(model.rowOfName.get("htop")!) ?? []).not.toContain("kde");
   });
 
@@ -86,7 +86,7 @@ describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
       ...base,
       names: Array.from({ length: copies }, (_v, c) => base.names.map((n) => (c ? `${n}-copy${c}` : n))).flat(),
       summaries: Array.from({ length: copies }, () => base.summaries).flat(),
-      flags: new Uint8Array(base.flags.length * copies),
+      flags: new Uint16Array(base.flags.length * copies),
       installSize: new Float64Array(base.installSize.length * copies),
       rowFirst: new Uint32Array(base.rowFirst.length * copies),
       rowVariantCount: new Uint16Array(base.rowVariantCount.length * copies).fill(1),
@@ -96,7 +96,7 @@ describe.runIf(HAS_FIXTURE)("search on the Tumbleweed fixture", () => {
     for (let round = 0; round < 3; round++) {
       for (const text of ["a", "lib", "process viewer", "zzzz-nothing", "*-devel", "server"]) {
         const t0 = performance.now();
-        big.query({ text, status: [], repos: [], hide: DEFAULT_HIDE, sort: "relevance" });
+        big.query({ text, status: [], repos: [], labels: [], sort: "relevance" });
         times.push(performance.now() - t0);
       }
     }

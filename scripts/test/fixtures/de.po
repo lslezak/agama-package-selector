@@ -22,8 +22,8 @@ msgstr "Paketauswahl"
 
 #: packages/web/src/components/FilterToolbar.tsx
 #, c-format
-msgid "%s of %s packages"
-msgstr "%1$s von %2$s Paketen"
+msgid "Showing %s of %s packages"
+msgstr "%1$s von %2$s Paketen werden angezeigt"
 
 #: packages/ui-extension/src/card.ts
 msgid "Packages"

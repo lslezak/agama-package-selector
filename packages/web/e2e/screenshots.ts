@@ -27,7 +27,7 @@ try {
   await page.waitForSelector(".aps-details .aps-description", { timeout: 30_000 });
   await page.waitForFunction(
     () =>
-      document.body.textContent?.includes("selected by you") &&
+      document.body.textContent?.includes("manually selected package") &&
       !document.body.textContent.includes("0 packages selected"),
     { timeout: 20_000 },
   );
@@ -63,14 +63,14 @@ try {
   await new Promise((r) => setTimeout(r, 500)); // the fade-in
   await page.screenshot({ path: `${OUT}/aps-5-review.png` });
   await clickText('[role="dialog"]', "Cancel");
-  await clickText(".aps-summary", "3 packages selected by you");
+  await clickText(".aps-summary", "3 manually selected packages");
   await page.waitForSelector('[role="dialog"]');
   await new Promise((r) => setTimeout(r, 500)); // the fade-in
   await page.screenshot({ path: `${OUT}/aps-6-selected.png` });
   await clickText('[role="dialog"]', "Done");
   await clickText(".aps-actionbar", "Discard");
 
-  await page.goto(`${BASE}/packages/#pattern=kde&hide=`);
+  await page.goto(`${BASE}/packages/#pattern=kde`);
   await search(page, "");
   await page.screenshot({ path: `${OUT}/aps-2-pattern.png` });
 

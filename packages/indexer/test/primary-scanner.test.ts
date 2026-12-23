@@ -95,6 +95,19 @@ describe("parsePackage", () => {
     )!;
     expect(p.patternName).toBe("kde");
     expect(p.provides).toContain("pattern()");
+    const name = (attrs: string) =>
+      parsePackage(packageXml({ name: "p", provides: ["pattern()"] }).replace('"pattern()"', `"pattern()" ${attrs}`))!
+        .patternName;
+    expect(name('flags="EQ" epoch="0" ver="base%2d32bit"')).toBe("base-32bit");
+    expect(name('flags="EQ" epoch="0" ver="minimal_base" rel="conflicts"')).toBe("minimal_base-conflicts");
+    expect(name("")).toBeUndefined();
+  });
+
+  it("detects the product of a release package", () => {
+    const product = (...provides: (string | [string, string])[]) =>
+      parsePackage(packageXml({ name: "r", provides }))!.productName;
+    expect(product(["product()", "openSUSE"], ["product(openSUSE)", "20261206"])).toBe("openSUSE");
+    expect(product("product_flavor()", ["product_flavor(openSUSE)", "20261206"], "product-builder")).toBeUndefined();
   });
 
   it("skips source packages and filtered archs", () => {
@@ -105,7 +118,7 @@ describe("parsePackage", () => {
     expect(parsePackage(packageXml({ name: "a", arch: "noarch" }), accept)?.arch).toBe("noarch");
   });
 
-  it("ignores conflicts/obsoletes/suggests/enhances", () => {
+  it("ignores conflicts/obsoletes/suggests", () => {
     const el = packageXml({ name: "a" }).replace(
       "<file>",
       '<rpm:conflicts>\n<rpm:entry name="c"/>\n</rpm:conflicts>\n<rpm:obsoletes><rpm:entry name="o"/></rpm:obsoletes>\n<file>',

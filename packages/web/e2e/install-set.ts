@@ -90,17 +90,21 @@ try {
   const max = Math.max(...latencies);
   check(max <= budget, `shown at most ${max} ms after the proposal (budget ${budget} ms)`);
 
-  // The set in the table: a dependency of the last selection carries the install label.
-  await page.goto(page.url().replace(/#.*$/, "") + "#status=install&hide=");
+  // The set in the table: a dependency of the last selection has the icon of automatic packages.
+  await page.goto(page.url().replace(/#.*$/, "") + "#status=install");
   await page.reload();
   await page.waitForSelector(".aps-table tbody tr.aps-row", { timeout: 30_000 });
   await search(page, "");
   const count = await page.$eval(".aps-count", (e) => e.textContent ?? "");
-  check(/^[\d,]+ of/.test(count), `the "In the installation set" filter shows ${count}`);
+  check(/^Showing [\d,]+ of/.test(count), `the "In the installation set" filter shows ${count}`);
   await search(page, "glibc");
-  const label = exact ? "Will be installed" : "Estimated install";
-  const glibc = await page.$eval('tr.aps-row[data-name="glibc"]', (r) => r.textContent ?? "").catch(() => "");
-  check(glibc.includes(label), `glibc is labelled "${label}" (${(await rowNames(page)).length} rows)`);
+  const glibc = await page
+    .$eval('tr.aps-row[data-name="glibc"]', (r) => r.querySelector("input")?.title ?? "")
+    .catch(() => "");
+  check(
+    glibc === "Installed automatically",
+    `glibc is marked as installed automatically (${(await rowNames(page)).length} rows)`,
+  );
 
   check(log.errors.length === 0, `no console errors${log.errors.length ? `:\n${log.errors.join("\n")}` : ""}`);
 } finally {

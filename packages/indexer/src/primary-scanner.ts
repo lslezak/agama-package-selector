@@ -30,8 +30,11 @@ export interface RawPackage {
   requires: string[];
   recommends: string[];
   supplements: string[];
+  enhances: string[];
   /** Set when the package provides "pattern() = <name>". */
   patternName?: string;
+  /** Set when the package provides "product(<name>)". */
+  productName?: string;
   /**
    * Set when the package provides "pattern-visible()": the name of the package that must exist
    * for the pattern to be visible, or "" when it is always visible.
@@ -84,7 +87,8 @@ const PROVIDES = 1;
 const REQUIRES = 2;
 const RECOMMENDS = 3;
 const SUPPLEMENTS = 4;
-const OTHER = 5;
+const ENHANCES = 5;
+const OTHER = 6;
 
 const SECTIONS: Record<string, number> = {
   "rpm:provides": PROVIDES,
@@ -94,7 +98,7 @@ const SECTIONS: Record<string, number> = {
   "rpm:conflicts": OTHER,
   "rpm:obsoletes": OTHER,
   "rpm:suggests": OTHER,
-  "rpm:enhances": OTHER,
+  "rpm:enhances": ENHANCES,
 };
 
 /** Text content after the start tag ending at `gt`, decoded. */
@@ -106,6 +110,16 @@ function textAfter(el: string, gt: number): string {
 /** Decodes the %XX escapes of pattern package capabilities. */
 const decodeHex = (s: string) =>
   s.replace(/%([0-9a-fA-F]{2})/g, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
+/**
+ * The name in the version of a capability like "pattern() = <name>", in el[from, to). A name with a
+ * dash is split like an edition, or its dashes are written as %2D.
+ */
+function nameInVersion(el: string, from: number, to: number): string {
+  const ver = attr(el, from, to, ' ver="') ?? "";
+  const rel = attr(el, from, to, ' rel="');
+  return decodeHex(rel ? `${ver}-${rel}` : ver);
+}
 
 /**
  * Parses one `<package type="rpm">…</package>` element. Returns undefined for packages that are
@@ -125,10 +139,12 @@ export function parsePackage(el: string, options: ParseOptions = {}): RawPackage
   let sourceRpm: string | undefined;
   let patternName: string | undefined;
   let patternVisible: string | undefined;
+  let productName: string | undefined;
   const provides: string[] = [];
   const requires: string[] = [];
   const recommends: string[] = [];
   const supplements: string[] = [];
+  const enhances: string[] = [];
   let section = NONE;
 
   // The first tag is <package ...>; start after it.
@@ -161,13 +177,9 @@ export function parsePackage(el: string, options: ParseOptions = {}): RawPackage
       if (entry === undefined) continue;
       switch (section) {
         case PROVIDES:
-          if (entry === "pattern()") patternName ??= attr(el, lt, gt, ' ver="');
-          else if (entry === "pattern-visible()") {
-            const ver = attr(el, lt, gt, ' ver="') ?? "";
-            const rel = attr(el, lt, gt, ' rel="');
-            // A name with a dash is split like an edition, or its dashes are written as %2D.
-            patternVisible ??= decodeHex(rel ? `${ver}-${rel}` : ver);
-          }
+          if (entry === "pattern()") patternName ??= nameInVersion(el, lt, gt) || undefined;
+          else if (entry === "pattern-visible()") patternVisible ??= nameInVersion(el, lt, gt);
+          else if (entry.startsWith("product(") && entry.length > 9) productName ??= entry.slice(8, -1);
           provides.push(entry);
           break;
         case REQUIRES:
@@ -178,6 +190,9 @@ export function parsePackage(el: string, options: ParseOptions = {}): RawPackage
           break;
         case SUPPLEMENTS:
           supplements.push(entry);
+          break;
+        case ENHANCES:
+          enhances.push(entry);
           break;
       }
       continue;
@@ -261,8 +276,10 @@ export function parsePackage(el: string, options: ParseOptions = {}): RawPackage
     requires,
     recommends,
     supplements,
+    enhances,
     patternName,
     patternVisible,
+    productName,
   };
 }
 

@@ -1,8 +1,15 @@
 // Search and filtering over the row model (SPECIFICATION.md §8.4). Runs in a Web Worker; pure
 // and synchronous, so it is unit-tested directly.
 
-import { PackageFlag } from "@aps/shared";
-import { isEffectivelySelected, labelRank, PENDING, RowState, selectionStatus } from "../model/rows.ts";
+import {
+  isEffectivelySelected,
+  KIND_FLAG,
+  labelRank,
+  PENDING,
+  RowState,
+  selectionStatus,
+  type PackageKind,
+} from "../model/rows.ts";
 
 /** Columns the worker receives once per generation (structured clone). */
 export interface SearchData {
@@ -11,7 +18,7 @@ export interface SearchData {
   /** Per row: summary of the best variant. */
   summaries: string[];
   /** Per row: PackageFlag bits of the best variant. */
-  flags: Uint8Array;
+  flags: Uint16Array;
   /** Per row: install size of the best variant, bytes. */
   installSize: Float64Array;
   rowFirst: Uint32Array;
@@ -23,7 +30,6 @@ export interface SearchData {
 }
 
 export type StatusFilter = "selected" | "pending" | "product" | "pattern" | "install" | "not-selected";
-export type HideOption = "debug" | "devel" | "langdoc" | "multilib";
 /** The sortable table columns. */
 export const SORT_COLUMNS = ["selected", "name", "size", "labels"] as const;
 export type SortColumn = (typeof SORT_COLUMNS)[number];
@@ -37,12 +43,10 @@ export interface SearchQuery {
   repos: number[];
   /** The package of this pattern and what it requires or recommends. */
   pattern?: string | undefined;
-  /** Hidden package kinds. Exact name matches are never hidden. */
-  hide: HideOption[];
+  /** Package kinds, by their label. ORed; empty = all. */
+  labels: PackageKind[];
   sort: SortOrder;
 }
-
-export const DEFAULT_HIDE: HideOption[] = ["debug"];
 
 export interface SearchResult {
   rows: Uint32Array;
@@ -93,13 +97,6 @@ export function parseQuery(text: string): Token[] {
   }
   return tokens;
 }
-
-const HIDE_BITS: Record<HideOption, number> = {
-  debug: PackageFlag.Debug,
-  devel: PackageFlag.Devel,
-  langdoc: PackageFlag.LangDoc,
-  multilib: PackageFlag.Multilib,
-};
 
 export class SearchEngine {
   private readonly data: SearchData;
@@ -171,8 +168,8 @@ export class SearchEngine {
       this.sortState = this.state;
     }
     const tokens = parseQuery(q.text);
-    let hideMask = 0;
-    for (const h of q.hide) hideMask |= HIDE_BITS[h];
+    let labelMask = 0;
+    for (const kind of q.labels) labelMask |= KIND_FLAG[kind];
 
     // Status filters are ORed. "selected" and "not-selected" are about the effective selection
     // (applied plus the draft); the others are plain state bits.
@@ -203,6 +200,7 @@ export class SearchEngine {
           if (!((selected && effective) || (notSelected && !effective))) continue;
         }
       }
+      if (labelMask !== 0 && (d.flags[r]! & labelMask) === 0) continue;
       if (patternRows && !patternRows.has(r)) continue;
       if (repoSet) {
         const f = d.rowFirst[r]!;
@@ -218,7 +216,6 @@ export class SearchEngine {
         rank = this.rank(r, tokens);
         if (rank < 0) continue;
       }
-      if (rank !== Rank.Exact && (d.flags[r]! & hideMask) !== 0) continue;
       this.buckets[rank]![counts[rank]!++] = r;
     }
 
@@ -247,7 +244,9 @@ export class SearchEngine {
     const key =
       column === "size"
         ? this.data.installSize
-        : this.sortState.map((s) => (column === "labels" ? labelRank(s) : selectionStatus(s)));
+        : Uint16Array.from(this.sortState, (s, r) =>
+            column === "labels" ? labelRank(s, this.data.flags[r]!) : selectionStatus(s),
+          );
     rows.sort((a, b) => sign * (key[a]! - key[b]!) || a - b);
   }
 }
