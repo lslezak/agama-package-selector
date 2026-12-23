@@ -151,6 +151,8 @@ describe("flagsOf", () => {
     ["a rich dependency", { supplements: ["(kernel and modalias(dmi:*svnFoo*))"] }, PackageFlag.Hardware],
     ["enhances", { enhances: ["modalias(usb:*ic0Bisc00d*dc*dsc*dp*ic*isc*ip*)"] }, PackageFlag.Hardware],
     ["provides", { provides: ["modalias(usb:v1235p8002*)"] }, PackageFlag.Hardware],
+    ["firmware", { provides: ["firmware(regulatory.db)"] }, PackageFlag.Hardware],
+    ["an arch-specific firmware provide", { provides: ["gnome-firmware(x86-64)"] }, 0],
     ["requires", { requires: ["modalias(usb:v1235p8002*)"] }, 0],
     ["translations", { provides: ["locale(foo:de)"] }, PackageFlag.Localization],
     ["an arch-specific provide", { provides: ["gcc-locale(x86-64)"] }, 0],

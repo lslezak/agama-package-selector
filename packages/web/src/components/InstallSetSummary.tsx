@@ -1,7 +1,7 @@
-// The installation set in the summary bar (§8.5): "Will be installed 877 packages / 2.65 GiB"
-// (exact) or "Estimated 836 packages / 2.65 GiB" (zypper), conflicts and failures with details in a
-// popover, and a spinner while the daemon computes a new set. The size is always the one Agama
-// reports; without a set it is shown alone.
+// The selection in the summary bar (§8.5): "7 packages manually selected, 1,009 packages selected in
+// total / 6.24 GiB", where the total is the installation set. Conflicts and failures have their details
+// in a popover, and a spinner is shown while the daemon computes a new set. The size is always the one
+// Agama reports; without a set it is shown alone.
 
 import { Button, Label, Popover, Spinner } from "@patternfly/react-core";
 import { OutlinedQuestionCircleIcon } from "@patternfly/react-icons";
@@ -10,11 +10,15 @@ import { formatNumber, formatUsedSpace } from "../format.ts";
 import { _, format, n_ } from "../i18n.ts";
 
 interface Props {
+  /** Number of the manually selected packages. */
+  manualCount: number;
+  /** Shows them in the table. */
+  onShowManual: () => void;
   status: DaemonStatus | undefined;
   estimate: InstallEstimate | undefined;
   /** proposal.software.usedSpace (KiB). */
   usedSpaceKiB: number | undefined;
-  /** Shows the set in the table (status filter "install"). */
+  /** Shows the set in the table (the manually and the automatically selected packages). */
   onShow: () => void;
 }
 
@@ -28,15 +32,31 @@ function ProblemList({ problems }: { problems: string[] }) {
   );
 }
 
-export function InstallSetSummary({ status, estimate, usedSpaceKiB, onShow }: Props) {
+export function InstallSetSummary({ manualCount, onShowManual, status, estimate, usedSpaceKiB, onShow }: Props) {
+  const manual = manualCount > 0 && (
+    <Button variant="link" isInline onClick={onShowManual} className="aps-selected-link">
+      {format(
+        n_("%s package manually selected", "%s packages manually selected", manualCount),
+        formatNumber(manualCount),
+      )}
+    </Button>
+  );
   const size = usedSpaceKiB === undefined ? undefined : formatUsedSpace(usedSpaceKiB);
   const sizeOnly = size !== undefined && <span>{format(_("Agama used space %s"), size)}</span>;
-  if (!status || status.estimateState === "disabled") return sizeOnly || null;
+  if (!status || status.estimateState === "disabled") {
+    return (
+      <>
+        {manual}
+        {sizeOnly}
+      </>
+    );
+  }
   const pending = status.state === "estimating" || status.estimateState === "pending";
   const spinner = pending && <Spinner size="sm" aria-label={_("Updating the installation set")} />;
   if (!estimate) {
     return (
       <>
+        {manual}
         {sizeOnly}
         {pending && (
           <span className="aps-install-set">
@@ -51,6 +71,7 @@ export function InstallSetSummary({ status, estimate, usedSpaceKiB, onShow }: Pr
   if (estimate.result === "failed") {
     return (
       <>
+        {manual}
         {sizeOnly}
         <span className="aps-install-set">
           <Popover
@@ -70,16 +91,23 @@ export function InstallSetSummary({ status, estimate, usedSpaceKiB, onShow }: Pr
   const n = estimate.packages.length;
   const count = format(
     exact
-      ? n_("Will be installed %s package", "Will be installed %s packages", n)
-      : n_("Estimated %s package", "Estimated %s packages", n),
+      ? n_("%s package selected in total", "%s packages selected in total", n)
+      : n_("%s package selected in total (estimate)", "%s packages selected in total (estimate)", n),
     formatNumber(n),
   );
 
   return (
     <span className="aps-install-set" data-estimate={estimate.id}>
-      <Button variant="link" isInline onClick={onShow} className="aps-install-set-link">
-        {size === undefined ? count : `${count} / ${size}`}
-      </Button>
+      <span>
+        {manual}
+        {
+          // TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+          manual && _(", ")
+        }
+        <Button variant="link" isInline onClick={onShow} className="aps-install-set-link">
+          {size === undefined ? count : `${count} / ${size}`}
+        </Button>
+      </span>
       {!exact && (
         <Popover
           headerContent={_("Estimated installation set")}

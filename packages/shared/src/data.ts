@@ -79,7 +79,7 @@ export const PackageFlag = {
   // Bit 3 is not used any more.
   /** -32bit / -64bit (multilib), except for pattern packages */
   Multilib: 1 << 4,
-  /** For certain hardware: "modalias(...)" in the supplements, enhances or provides. */
+  /** For certain hardware: "modalias(...)" in the supplements, enhances or provides, or provides "firmware(...)". */
   Hardware: 1 << 5,
   /** The package provides "locale(...)". */
   Localization: 1 << 6,

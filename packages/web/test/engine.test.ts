@@ -100,18 +100,26 @@ describe("SearchEngine", () => {
       installSet: ["vim", "libfoo1"],
     });
     engine.setState(state);
-    expect(q({ status: ["install"] })).toEqual(["libfoo1", "vim"]);
     expect(q({ status: ["selected"] })).toEqual(["vim"]);
+    expect(q({ status: ["auto"] })).toEqual(["libfoo1"]);
+    // The whole installation set.
+    expect(q({ status: ["selected", "auto"] })).toEqual(["libfoo1", "vim"]);
     expect(q({ status: ["product"] })).toEqual(["btop"]);
-    expect(q({ status: ["pattern"] })).toEqual(["htop", "vim"]);
+    expect(q({ status: ["pending"] })).toEqual([]);
     expect(q({ status: ["selected", "product"] })).toEqual(["btop", "vim"]);
-    expect(q({ status: ["not-selected"], text: "top" })).toEqual([
-      "atop",
-      "btop",
-      "htop",
-      "htop-debuginfo",
-      "htop-lang",
-    ]);
+
+    // The draft counts: atop is added and vim, which nothing else needs, is removed.
+    engine.setState(
+      buildRowState(model, {
+        selected: ["vim"],
+        selectedPatterns: [],
+        installSet: ["vim", "libfoo1"],
+        draft: { add: ["atop"], remove: ["vim"] },
+      }).state,
+    );
+    expect(q({ status: ["selected"] })).toEqual(["atop"]);
+    expect(q({ status: ["auto"] })).toEqual(["libfoo1"]);
+    expect(q({ status: ["pending"] })).toEqual(["atop", "vim"]);
   });
 
   it("shows the pattern package in the pattern filter", () => {

@@ -3,6 +3,7 @@
 import { PACKAGE_KINDS, type PackageKind } from "./rows.ts";
 import {
   SORT_COLUMNS,
+  STATUS_FILTERS,
   type SortColumn,
   type SearchQuery,
   type SortOrder,
@@ -30,7 +31,6 @@ export const DEFAULT_VIEW: ViewState = {
   sort: "relevance",
 };
 
-const STATUS: StatusFilter[] = ["selected", "pending", "install", "product", "pattern", "not-selected"];
 const SORT: SortOrder[] = ["relevance", ...SORT_COLUMNS.flatMap((c) => [`${c}-asc`, `${c}-desc`] as const)];
 
 /** Direction of the first click on a header: the largest, the selected and the labelled first. */
@@ -63,7 +63,7 @@ export function parseViewState(hash: string): ViewState {
   const sort = p.get("sort") as SortOrder | null;
   return {
     text: p.get("q") ?? "",
-    status: list(p.get("status")).filter((s): s is StatusFilter => STATUS.includes(s as StatusFilter)),
+    status: list(p.get("status")).filter((s): s is StatusFilter => STATUS_FILTERS.includes(s as StatusFilter)),
     repos: list(p.get("repo")),
     pattern: p.get("pattern") ?? undefined,
     labels: list(p.get("label")).filter((k): k is PackageKind => PACKAGE_KINDS.includes(k as PackageKind)),

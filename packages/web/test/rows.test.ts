@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { compareNames } from "../src/model/names.ts";
 import {
   buildRowModel,
   buildRowState,
@@ -47,6 +48,27 @@ describe("buildRowModel", () => {
     );
     const m = buildRowModel(manifest, index);
     expect(index.edition[m.rowBest[0]!]).toBe("1.10-1");
+  });
+
+  it("sorts the rows by name, ignoring the case", () => {
+    const { manifest, index } = makeGeneration([
+      { name: "zsh" },
+      { name: "Mesa" },
+      { name: "mesa" },
+      { name: "aaa_base" },
+      { name: "NetworkManager", edition: "1.0-1", arch: "i586" },
+      { name: "NetworkManager", edition: "2.0-1" },
+      { name: "nano" },
+    ]);
+    const m = buildRowModel(manifest, index);
+    const names = [...m.rowFirst].map((v) => index.name[v]!);
+    expect(names).toEqual(["aaa_base", "Mesa", "mesa", "nano", "NetworkManager", "zsh"]);
+    expect(names.toSorted(compareNames)).toEqual(names);
+    // The other columns follow.
+    const row = m.rowOfName.get("NetworkManager")!;
+    expect(row).toBe(4);
+    expect(m.rowVariantCount[row]).toBe(2);
+    expect(index.edition[m.rowBest[row]!]).toBe("2.0-1");
   });
 
   it("maps patterns to rows both ways", () => {

@@ -91,12 +91,13 @@ try {
   check(max <= budget, `shown at most ${max} ms after the proposal (budget ${budget} ms)`);
 
   // The set in the table: a dependency of the last selection has the icon of automatic packages.
-  await page.goto(page.url().replace(/#.*$/, "") + "#status=install");
+  await page.goto(page.url().replace(/#.*$/, "") + "#status=selected,auto");
   await page.reload();
   await page.waitForSelector(".aps-table tbody tr.aps-row", { timeout: 30_000 });
   await search(page, "");
   const count = await page.$eval(".aps-count", (e) => e.textContent ?? "");
-  check(/^Showing [\d,]+ of/.test(count), `the "In the installation set" filter shows ${count}`);
+  const set = /[\d,]+(?= packages)/.exec((await summary()) ?? "")?.[0];
+  check(count.startsWith(`Showing ${set} of`), `the selected and automatic packages are the set (${count})`);
   await search(page, "glibc");
   const glibc = await page
     .$eval('tr.aps-row[data-name="glibc"]', (r) => r.querySelector("input")?.title ?? "")

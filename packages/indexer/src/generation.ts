@@ -58,6 +58,7 @@ export function flagsOf(
   if (!pattern && (n.endsWith("-32bit") || n.endsWith("-64bit"))) f |= PackageFlag.Multilib;
   if ([pkg.supplements, pkg.enhances, pkg.provides].some((list) => list.some((c) => MODALIAS.test(c))))
     f |= PackageFlag.Hardware;
+  if (pkg.provides.some((c) => c.startsWith("firmware("))) f |= PackageFlag.Hardware;
   if (pkg.provides.some((c) => c.startsWith("locale("))) f |= PackageFlag.Localization;
   if (pkg.provides.includes("application()")) f |= PackageFlag.Application;
   if (pkg.productName !== undefined) f |= PackageFlag.Product;

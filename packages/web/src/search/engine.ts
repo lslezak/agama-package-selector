@@ -2,11 +2,11 @@
 // and synchronous, so it is unit-tested directly.
 
 import {
-  isEffectivelySelected,
   KIND_FLAG,
   labelRank,
   PENDING,
   RowState,
+  SelectionStatus,
   selectionStatus,
   type PackageKind,
 } from "../model/rows.ts";
@@ -29,7 +29,9 @@ export interface SearchData {
   patternRows: Record<string, Uint32Array>;
 }
 
-export type StatusFilter = "selected" | "pending" | "product" | "pattern" | "install" | "not-selected";
+/** Manually selected and automatically selected (like the icons), changed in the draft, default packages. */
+export const STATUS_FILTERS = ["selected", "auto", "pending", "product"] as const;
+export type StatusFilter = (typeof STATUS_FILTERS)[number];
 /** The sortable table columns. */
 export const SORT_COLUMNS = ["selected", "name", "size", "labels"] as const;
 export type SortColumn = (typeof SORT_COLUMNS)[number];
@@ -171,20 +173,15 @@ export class SearchEngine {
     let labelMask = 0;
     for (const kind of q.labels) labelMask |= KIND_FLAG[kind];
 
-    // Status filters are ORed. "selected" and "not-selected" are about the effective selection
-    // (applied plus the draft); the others are plain state bits.
+    // Status filters are ORed. "selected" and "auto" are what the icon shows (the applied selection
+    // plus the draft); the others are plain state bits.
     let statusMask = 0;
-    let selected = false;
-    let notSelected = false;
-    for (const s of q.status) {
-      if (s === "selected") selected = true;
-      else if (s === "not-selected") notSelected = true;
-      else if (s === "pending") statusMask |= RowState.PendingAdd | RowState.PendingRemove;
-      else if (s === "product") statusMask |= RowState.ProductMandatory | RowState.ProductOptional;
-      else if (s === "install") statusMask |= RowState.WillInstall;
-      else statusMask |= RowState.InSelectedPattern;
+    for (const f of q.status) {
+      if (f === "pending") statusMask |= PENDING;
+      else if (f === "product") statusMask |= RowState.ProductMandatory | RowState.ProductOptional;
     }
-    const statusFilter = statusMask !== 0 || selected || notSelected;
+    const selected = q.status.includes("selected");
+    const auto = q.status.includes("auto");
 
     const repoSet = q.repos.length ? new Set(q.repos) : undefined;
     let patternRows: Set<number> | undefined;
@@ -193,11 +190,11 @@ export class SearchEngine {
     const counts = new Uint32Array(RANKS);
     const state = this.state;
     for (let r = 0; r < n; r++) {
-      if (statusFilter) {
+      if (q.status.length) {
         const s = state[r]!;
         if ((s & statusMask) === 0) {
-          const effective = isEffectivelySelected(s);
-          if (!((selected && effective) || (notSelected && !effective))) continue;
+          const icon = selectionStatus(s);
+          if (!((selected && icon === SelectionStatus.User) || (auto && icon === SelectionStatus.Auto))) continue;
         }
       }
       if (labelMask !== 0 && (d.flags[r]! & labelMask) === 0) continue;

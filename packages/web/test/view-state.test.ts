@@ -21,7 +21,7 @@ describe("view state in location.hash", () => {
   it("uses the defaults for an empty or broken hash", () => {
     expect(parseViewState("")).toEqual(DEFAULT_VIEW);
     expect(serializeViewState(DEFAULT_VIEW)).toBe("");
-    expect(parseViewState("#status=bogus,selected&sort=repo&label=debug,x&hide=devel")).toMatchObject({
+    expect(parseViewState("#status=bogus,install,selected&sort=repo&label=debug,x&hide=devel")).toMatchObject({
       status: ["selected"],
       sort: "relevance",
       labels: ["debug"],

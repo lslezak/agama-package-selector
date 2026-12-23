@@ -944,7 +944,7 @@ interface PackageIndex {
                                  // bit 1: -debuginfo/-debugsource, bit 2: -devel (not for patterns),
                                  // bit 3: not used, bit 4: -32bit/-64bit (multilib, not for patterns),
                                  // bit 5: hardware ("modalias(...)", also inside a rich dependency, in the
-                                 //        supplements, enhances or provides),
+                                 //        supplements, enhances or provides; or provides "firmware(...)"),
                                  // bit 6: localization (provides "locale(...)"),
                                  // bit 7: product (provides "product(<name>)"),
                                  // bit 8: documentation (-doc, -docs, -doc-html, -doc-pdf),
@@ -1299,8 +1299,8 @@ index to publish it.
      the transaction without the conflicting requests, and the page labels them as such.
    * Other line types (for example `erase`) are counted, logged at debug level and ignored.
 3. The file carries no sizes. The page shows Agama's own `usedSpace` instead (§8.5).
-4. Publish with `source: "agama-testcase"`. The page shows **"Will be installed"**
-   instead of "Estimated".
+4. Publish with `source: "agama-testcase"`. The page shows the
+   number of packages without "(estimate)".
 5. Never modify or delete the testcase directory, which belongs to Agama.
 
 Without the boot option, Agama still writes a testcase after a failed solve (§2.8.5). The source
@@ -1363,7 +1363,7 @@ uses the zypper result, which reports the same conflict.
      (`select_locale`), while zypper uses the target's requested locales;
    * products of registration add-ons, the special handling of removed patterns, and the solver
      workaround for release packages.
-   The page labels the result *"Estimated"* and explains the gap in a help popover (§8.5).
+   The page labels the result *"(estimate)"* and explains the gap in a help popover (§8.5).
 
 ### 6.5 Robustness
 
@@ -1805,19 +1805,20 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   `"exact"` asks for an exact name, and `*`/`?` are glob characters (name only).
 * **Ranking**: exact name, then name prefix, then name substring, then summary only. With several
   tokens, a row gets the best rank of any of its tokens (all of them must match). A glob match
-  ranks as a name substring. Within a rank, rows are sorted by name.
+  ranks as a name substring. Within a rank, rows are sorted by name, ignoring the case.
 * **Other sort orders**, in both directions: selection (by the user, automatic, none), name, install size and labels
   (rows with the same labels together, in the order of the labels in the column). Equal rows are
   sorted by name. The selection and label orders ignore new pending changes until the query or
   the applied state changes, so that a package does not jump away when it is (de)selected.
 * The repository filter matches a row if **any** of its variants matches.
 * Filters, applied as bitmask and set checks in the same pass:
-  * Status: manually selected / default package (of the product) / in a selected pattern / not manually selected /
-    pending changes / in the installation set (ORed).
+  * Status: manually selected / automatically selected / pending changes / default package (of the
+    product), ORed.
   * Repository (multi-select).
   * Pattern: the package of pattern X and the packages it requires or recommends. Only visible patterns (§5.5) are offered.
-  * Label: the kind labels of §8.5 (product, pattern, application, …, multi-lib), ORed. The other
-    labels have their options in the status filter. No package is hidden by default.
+  * Label: the kind labels of §8.5 (product, pattern, application, …, multi-lib), ORed. "Default"
+    and the pending labels have their options in the status filter, "In pattern" has none. No package is
+    hidden by default.
 * Protocol: `{seq, query, filters, sort}` → `{seq, rows: Uint32Array (transferred), total}`. Stale
   `seq` responses are dropped, and the input is debounced by 80 ms.
 * **Budget: ≤ 50 ms p95 per query over 60k rows** on the VM's Firefox; the M2 benchmark gate
@@ -1829,7 +1830,7 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 ```
 ┌ Header: logo · product name / Installation › Software › Extension: Package selection                 ┐
 ├ Alerts: Agama software issues (PF Alert, expandable) · data-status banner                    ┤
-├ Summary bar: 12 manually selected packages · 3 pending · Estimated 1,402 packages / 3.14 GiB ┤
+├ Summary bar: 12 packages manually selected, 1,402 packages selected in total / 3.14 GiB      ┤
 ├ Toolbar: [SearchInput……………] [Status ▾] [Repository ▾] [Pattern ▾] [Label ▾]            ┤
 │          chips of active filters · "Showing 1,234 of 53,330 packages"                       │
 ├──────────────────────────────────────────────┬─────────────────────────────────────────────┤
@@ -1858,18 +1859,20 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   the order and a third one returns to the best match. The first click shows the selected, the
   largest or the labelled packages first. Without a query the best match is the name order, and
   the Name header is marked as sorted. The order is kept in the location hash (`sort=size-desc`).
-* A checkbox column toggles the selection of a row. The checkboxes are shown as package status
-  icons (`src/icons/`, `*-dark.svg` on the dark theme): not selected, selected by the user (the applied list with the draft on
-  top), and installed automatically. The last one means the installation set (§5.7); without a
-  set, the packages of the product and of the selected patterns. It is not a checked checkbox: a
-  click adds the package to the user's selection. Clicking elsewhere in a row shows the details of the
-  package (a second click on the same row hides them), where a
-  button ("Select for installation", "Remove from my selection", "Undo the addition/removal")
-  does the same. The details also say when a package is installed anyway because of the product
-  or a selected pattern (§11.1), so deselecting it does not remove it.
-* The summary bar shows "N manually selected packages" as a link to the quick view, "M pending
-  changes", and the installation set with Agama's used space (below). Agama's software issues are
-  shown in an expandable warning above it.
+* A checkbox column toggles the selection of a row. The checkboxes are shown as package status icons
+  (`src/icons/`, `*-dark.svg` on the dark theme): not selected, selected by the user (the applied
+  list with the draft on top; a solid green box), and installed automatically (a green check mark in
+  a frame). The last one means the installation set (§5.7); without a set, the packages of the
+  product and of the selected patterns. It is not a checked checkbox: a click adds the package to
+  the user's selection. Clicking elsewhere in a row shows the details of the package (a second click
+  on the same row hides them), where a button ("Select for installation", "Remove from my
+  selection", "Undo the addition/removal") does the same. The details also say when a package is
+  installed anyway because of the product or a selected pattern (§11.1), so deselecting it does not
+  remove it.
+* The summary bar shows one text with two links: "N packages manually selected, X packages selected
+  in total / Y GiB". The first link sets the Status filter to "Manually selected"; it is omitted
+  when nothing is selected. The second one is the installation set with Agama's used space (below).
+  Then follows "M pending changes". Agama's software issues are shown in an expandable warning above.
 * The **footer action bar** appears when the draft is not empty, while an apply runs, or after
   an apply failed: "2 changes (+1 −1)" [Review] [Discard] [Apply]. While applying it shows a
   spinner with the current software progress step; a failure is shown there as an error alert
@@ -1877,9 +1880,11 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   proposal did not finish within the timeout).
 * The **Review** modal lists the pending additions and removals with their summaries and an
   "Undo" per entry. Names that are not in the index are shown with a red "Not found" label.
-* A "Manually selected" quick view lists the whole `software.packages` list plus the pending
-  additions, unknown names included, with "Remove"/"Undo" per entry and the pending labels.
-* The Status filter has a "Pending changes" option.
+* A "Manually selected" quick view (opened by "Manage my selection" in the warning about unavailable
+  names) lists the whole `software.packages` list plus the pending additions, unknown names
+  included, with "Remove"/"Undo" per entry and the pending labels.
+* The Status filter has the options "Manually selected", "Automatically selected" (both like the
+  icons), "Pending changes" and "Default packages".
 * Labels: `Pending add`/`Pending remove` (orange, outlined), `Default` (grey, outlined, a package of
   the product), `In pattern: kde` (grey, outlined, a package of a selected pattern), `Not found`
   (red). There is no label for selected and automatically installed packages: the icon shows that.
@@ -1891,15 +1896,18 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   `kind-label.ts`), and the Label filter shows its options as labels in the same colors. Pattern
   packages have no `Development` and `Multi-lib` labels. Hardware packages declare their devices
   with `Supplements: modalias(…)`: in Tumbleweed 115 packages do, 3 use `Enhances`, none `Provides`.
+  Packages that provide `firmware(…)` count too, some of them have no `modalias(…)`
+  (`wireless-regdb`).
 * For a package that is installed only as a dependency the details panel says "Will be installed as
   a dependency; it cannot be deselected here." (or "Estimated to be installed as a dependency; …").
 * **Installation set in the summary bar** (M4):
-  * Exact mode: "Will be installed 873 packages / 2.65 GiB". Estimate mode: "Estimated 836
-    packages / 2.65 GiB", plus a help button whose popover explains what the estimate includes (the
+  * Exact mode: "873 packages selected in total / 2.65 GiB". Estimate mode: "836 packages
+    selected in total (estimate) / 2.65 GiB", plus a help button whose popover explains what the estimate includes (the
     hardware and file system packages) and what it misses (storage and boot loader packages,
     §6.4.1 item 6), and says "For the exact list, install the package selector with the
     inst.dud= boot option, or boot with inst.solver_testcase=1."
-  * The text is a link that sets the Status filter to "In the installation set".
+  * The text is a link that sets the Status filter to "Manually selected" and
+    "Automatically selected": together they are the installation set.
   * **No size of its own:** the only total size on the page is Agama's `usedSpace`, with two
     decimals as on Agama's pages. Without a set (disabled, not computed yet, failed) it is shown
     alone: "Agama used space 2.65 GiB". A sum of the packages' installed sizes differs from it
@@ -2486,7 +2494,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     one that differs from the current config, with `PATCH`
     and measures the time from `TaskFinished{software_config}` (its own WebSocket) to the new
     text of the summary bar's installation-set link. The budget follows the mode the VM runs in:
-    1 s exact, 3 s estimate. It also checks the "In the installation set" filter and the label of
+    1 s exact, 3 s estimate. It also checks the filters for the set and the label of
     `glibc`, and restores the config with `PUT`. `ROUNDS` sets the number of selections.
   * `screenshots`: the main states for visual review, including the action bar and both modals
     (it selects packages temporarily and restores the original config).

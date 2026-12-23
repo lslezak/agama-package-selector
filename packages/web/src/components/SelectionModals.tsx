@@ -1,9 +1,11 @@
-// The Review modal (pending changes) and the "Manually selected" quick view (§8.5).
+// The Review modal (pending changes) and the "Manually selected" quick view (§8.5),
+// which also lists the names that are not available.
 
 import { Button, Label, Modal, ModalBody, ModalFooter, ModalHeader, Title } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { _, format, n_ } from "../i18n.ts";
 import type { Draft } from "../model/draft.ts";
+import { compareNames } from "../model/names.ts";
 import type { RowModel } from "../model/rows.ts";
 
 function summaryOf(model: RowModel, name: string): string | undefined {
@@ -162,7 +164,7 @@ export function SelectedModal({
   onClose: () => void;
   busy: boolean;
 }) {
-  const names = [...new Set([...applied, ...draft.add])].sort();
+  const names = [...new Set([...applied, ...draft.add])].sort(compareNames);
   const removing = new Set(draft.remove);
   const adding = new Set(draft.add);
   return (

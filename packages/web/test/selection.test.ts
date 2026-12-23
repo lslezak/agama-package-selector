@@ -28,6 +28,7 @@ describe("draft", () => {
     expect(d).toEqual({ add: ["htop"], remove: ["vim"] });
     d = toggle(d, "bash", applied);
     expect(d.add).toEqual(["bash", "htop"]);
+    expect(toggle(d, "Mesa", applied).add).toEqual(["bash", "htop", "Mesa"]);
     expect(changeCount(d)).toBe(3);
     expect(isSelected("htop", applied, d)).toBe(true);
     expect(isSelected("vim", applied, d)).toBe(false);

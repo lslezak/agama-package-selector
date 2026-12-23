@@ -53,10 +53,10 @@ msgstr ""
 msgid "%s (%d)"
 msgstr ""
 
-#: packages/web/src/components/PackagesPage.tsx
+#: packages/web/src/components/InstallSetSummary.tsx
 #, c-format
-msgid "%s manually selected package"
-msgid_plural "%s manually selected packages"
+msgid "%s package manually selected"
+msgid_plural "%s packages manually selected"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -64,6 +64,20 @@ msgstr[1] ""
 #, c-format
 msgid "%s package not found"
 msgid_plural "%s packages not found"
+msgstr[0] ""
+msgstr[1] ""
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total"
+msgid_plural "%s packages selected in total"
+msgstr[0] ""
+msgstr[1] ""
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total (estimate)"
+msgid_plural "%s packages selected in total (estimate)"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -106,6 +120,11 @@ msgstr ""
 msgid "+%d"
 msgstr ""
 
+#. TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid ", "
+msgstr ""
+
 #: packages/web/src/components/InstallSetSummary.tsx
 msgid "About the estimate"
 msgstr ""
@@ -145,6 +164,10 @@ msgstr ""
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "Arch"
+msgstr ""
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Automatically selected"
 msgstr ""
 
 #: packages/web/src/components/StateViews.tsx
@@ -253,13 +276,6 @@ msgid "Drivers and firmware for certain hardware"
 msgstr ""
 
 #: packages/web/src/components/InstallSetSummary.tsx
-#, c-format
-msgid "Estimated %s package"
-msgid_plural "Estimated %s packages"
-msgstr[0] ""
-msgstr[1] ""
-
-#: packages/web/src/components/InstallSetSummary.tsx
 msgid "Estimated installation set"
 msgstr ""
 
@@ -287,17 +303,9 @@ msgstr ""
 msgid "Homepage"
 msgstr ""
 
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "In a selected pattern"
-msgstr ""
-
 #: packages/web/src/components/PackageTable.tsx
 #, c-format
 msgid "In pattern: %s"
-msgstr ""
-
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "In the installation set"
 msgstr ""
 
 #: packages/ui-extension/src/view.ts
@@ -402,10 +410,6 @@ msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "Not found"
-msgstr ""
-
-#: packages/web/src/components/FilterToolbar.tsx
-msgid "Not manually selected"
 msgstr ""
 
 #: packages/web/src/components/SelectionCheckbox.tsx
@@ -750,13 +754,6 @@ msgstr ""
 #: packages/web/src/components/StateViews.tsx
 msgid "Waiting for the installer to load the repositories…"
 msgstr ""
-
-#: packages/web/src/components/InstallSetSummary.tsx
-#, c-format
-msgid "Will be installed %s package"
-msgid_plural "Will be installed %s packages"
-msgstr[0] ""
-msgstr[1] ""
 
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."

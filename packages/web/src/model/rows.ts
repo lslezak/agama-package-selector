@@ -23,7 +23,7 @@ export interface RowModel {
   /** The most common architecture other than noarch: the system architecture (§6.3 filter). */
   systemArch: string;
   rowCount: number;
-  /** First variant of each row in the index. Variants of a row are consecutive. */
+  /** First variant of each row in the index. Variants of a row are consecutive. Rows are in name order. */
   rowFirst: Uint32Array;
   rowVariantCount: Uint16Array;
   /** The variant shown for the row (§8.3). */
@@ -128,7 +128,7 @@ export function buildRowModel(manifest: Manifest, index: PackageIndex, patterns:
   const systemArch = mostCommonArch(index);
   const archRank = index.archs.map((a) => (a === systemArch ? 0 : a === "noarch" ? 1 : 2));
 
-  // Rows: the index is sorted by name, so the variants of one name are consecutive.
+  // The index is sorted by name in byte order, so the variants of one name are consecutive.
   const first = new Uint32Array(n);
   const count = new Uint16Array(n);
   let rows = 0;
@@ -141,8 +141,15 @@ export function buildRowModel(manifest: Manifest, index: PackageIndex, patterns:
       rows++;
     }
   }
-  const rowFirst = first.slice(0, rows);
-  const rowVariantCount = count.slice(0, rows);
+  // The rows ignore the case, like compareNames(); names that differ only in it keep the index order.
+  const lower = Array.from({ length: rows }, (_v, r) => index.name[first[r]!]!.toLowerCase());
+  const order = Uint32Array.from(lower.keys()).sort((a, b) => {
+    const x = lower[a]!;
+    const y = lower[b]!;
+    return x < y ? -1 : x > y ? 1 : a - b;
+  });
+  const rowFirst = order.map((r) => first[r]!);
+  const rowVariantCount = Uint16Array.from(order, (r) => count[r]!);
 
   // Best variant: lowest priority number, then highest edition, then system arch over noarch.
   const rowBest = new Uint32Array(rows);

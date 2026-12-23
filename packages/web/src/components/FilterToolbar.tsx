@@ -37,11 +37,9 @@ interface Option<T extends string> {
 // Functions, not constants: the texts are translated when they are rendered (§12a).
 const statusOptions = (): Option<StatusFilter>[] => [
   { value: "selected", label: _("Manually selected") },
+  { value: "auto", label: _("Automatically selected") },
   { value: "pending", label: _("Pending changes") },
-  { value: "install", label: _("In the installation set") },
   { value: "product", label: _("Default packages") },
-  { value: "pattern", label: _("In a selected pattern") },
-  { value: "not-selected", label: _("Not manually selected") },
 ];
 
 const labelOptions = (): Option<PackageKind>[] => {

@@ -1,6 +1,8 @@
 // Selection draft (SPECIFICATION.md §8.6): pending additions to and removals from the user's
 // package list (`config.software.packages`), applied explicitly in one PATCH.
 
+import { compareNames } from "./names.ts";
+
 export interface Draft {
   /** Names to add to software.packages; sorted, unique. */
   add: string[];
@@ -12,7 +14,7 @@ export const EMPTY_DRAFT: Draft = { add: [], remove: [] };
 
 const STORAGE_KEY = "aps-draft";
 
-const sorted = (names: Iterable<string>) => [...new Set(names)].sort();
+const sorted = (names: Iterable<string>) => [...new Set(names)].sort(compareNames);
 
 export const isEmpty = (d: Draft) => d.add.length === 0 && d.remove.length === 0;
 export const changeCount = (d: Draft) => d.add.length + d.remove.length;

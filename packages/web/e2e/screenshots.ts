@@ -27,7 +27,7 @@ try {
   await page.waitForSelector(".aps-details .aps-description", { timeout: 30_000 });
   await page.waitForFunction(
     () =>
-      document.body.textContent?.includes("manually selected package") &&
+      document.body.textContent?.includes("manually selected") &&
       !document.body.textContent.includes("0 packages selected"),
     { timeout: 20_000 },
   );
@@ -44,7 +44,7 @@ try {
     .catch(() => console.log("the installation set did not settle"));
   await page.screenshot({ path: `${OUT}/aps-1-details.png` });
 
-  // Pending changes (§8.5): the action bar, the review modal and the quick view.
+  // Pending changes (§8.5): the action bar, the review modal and the selected packages.
   await search(page, "vim");
   await page.click('input[aria-label="Select vim"]');
   await page.click('tr.aps-row[data-name="vim"] td:nth-child(2)');
@@ -63,11 +63,9 @@ try {
   await new Promise((r) => setTimeout(r, 500)); // the fade-in
   await page.screenshot({ path: `${OUT}/aps-5-review.png` });
   await clickText('[role="dialog"]', "Cancel");
-  await clickText(".aps-summary", "3 manually selected packages");
-  await page.waitForSelector('[role="dialog"]');
-  await new Promise((r) => setTimeout(r, 500)); // the fade-in
+  await clickText(".aps-summary", "3 packages manually selected");
+  await new Promise((r) => setTimeout(r, 500)); // the search
   await page.screenshot({ path: `${OUT}/aps-6-selected.png` });
-  await clickText('[role="dialog"]', "Done");
   await clickText(".aps-actionbar", "Discard");
 
   await page.goto(`${BASE}/packages/#pattern=kde`);

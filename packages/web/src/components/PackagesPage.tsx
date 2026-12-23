@@ -308,23 +308,19 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
           />
         )}
         <div className="aps-summary" aria-label={_("Summary")}>
-          <Button variant="link" isInline onClick={() => setModal("selected")} className="aps-selected-link">
-            {format(
-              n_("%s manually selected package", "%s manually selected packages", selected.length),
-              formatNumber(selected.length),
-            )}
-          </Button>
+          <InstallSetSummary
+            manualCount={selected.length}
+            onShowManual={() => update({ status: ["selected"] })}
+            status={status}
+            estimate={estimate}
+            usedSpaceKiB={proposal?.software?.usedSpace}
+            onShow={() => update({ status: ["selected", "auto"] })}
+          />
           {pendingCount > 0 && (
             <span>
               {format(n_("%s pending change", "%s pending changes", pendingCount), formatNumber(pendingCount))}
             </span>
           )}
-          <InstallSetSummary
-            status={status}
-            estimate={estimate}
-            usedSpaceKiB={proposal?.software?.usedSpace}
-            onShow={() => update({ status: ["install"] })}
-          />
         </div>
         <FilterToolbar
           view={view}

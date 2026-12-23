@@ -401,12 +401,10 @@ describe("package page", () => {
     renderApp();
     await waitForTable();
     await screen.findByText(/1 selected package is not available: not-there/);
-    expect(screen.getByText("2 manually selected packages")).toBeTruthy();
-    act(() => {
-      history.replaceState(null, "", "/#status=selected");
-      window.dispatchEvent(new HashChangeEvent("hashchange"));
-    });
+    fireEvent.click(screen.getByRole("button", { name: "2 packages manually selected" }));
     await waitFor(() => expect(rowNames()).toEqual(["vim"]));
+    expect(location.hash).toBe("#status=selected");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(within(dataRows()[0] as HTMLElement).getByTitle("Manually selected")).toBeTruthy();
   });
 
@@ -506,7 +504,7 @@ describe("selection (§8.6)", () => {
     await screen.findByText("Selection applied");
     expect(packagesSent()).toEqual([["vim", "not-there", "htop"]]);
     await waitFor(() => expect(bar()).toBeNull());
-    await screen.findByText("3 manually selected packages");
+    await screen.findByText("3 packages manually selected");
     expect(within(dataRows()[0] as HTMLElement).getByTitle("Manually selected")).toBeTruthy();
     expect(within(dataRows()[0] as HTMLElement).queryByText("Pending add")).toBeNull();
     expect(sessionStorage.getItem("aps-draft")).toBeNull();
@@ -649,9 +647,10 @@ describe("installation set (§8.5, M4)", () => {
     server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
     renderApp();
     await waitForTable();
-    const link = await screen.findByRole("button", { name: "Will be installed 2 packages / 2.60 GiB" });
+    const link = await screen.findByRole("button", { name: "2 packages selected in total / 2.60 GiB" });
     // The only size is proposal.software.usedSpace.
     const summary = screen.getByLabelText("Summary").textContent!;
+    expect(summary).toBe("2 packages manually selected, 2 packages selected in total / 2.60 GiB");
     expect(summary.match(/[\d.]+ [KMGT]iB/g)).toEqual(["2.60 GiB"]);
     await searchFor("htop", ["htop"]);
     const checkbox = () => within(dataRows()[0] as HTMLElement).getByRole<HTMLInputElement>("checkbox");
@@ -677,7 +676,17 @@ describe("installation set (§8.5, M4)", () => {
     fireEvent.change(screen.getByLabelText("Search packages"), { target: { value: "" } });
     fireEvent.click(link);
     await waitFor(() => expect(rowNames()).toEqual(["htop", "vim"]));
-    expect(location.hash).toContain("status=install");
+    expect(location.hash).toContain("status=selected%2Cauto");
+  });
+
+  it("shows only the total when no package is selected manually", async () => {
+    server.packages = [];
+    server.estimates.e1 = installSet("e1");
+    server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
+    renderApp();
+    await waitForTable();
+    await screen.findByRole("button", { name: /selected in total/ });
+    expect(screen.getByLabelText("Summary").textContent).toBe("2 packages selected in total / 2.60 GiB");
   });
 
   it("marks an estimate and its conflicts", async () => {
@@ -695,7 +704,7 @@ describe("installation set (§8.5, M4)", () => {
     };
     renderApp();
     await waitForTable();
-    await screen.findByRole("button", { name: "Estimated 2 packages / 2.60 GiB" });
+    await screen.findByRole("button", { name: "2 packages selected in total (estimate) / 2.60 GiB" });
     expect(screen.getByText("without nope")).toBeTruthy();
     fireEvent.click(screen.getByText("Dependency conflicts (estimate)"));
     await screen.findByText("postfix conflicts with exim");
@@ -716,7 +725,7 @@ describe("installation set (§8.5, M4)", () => {
     server.estimates.e1 = installSet("e1");
     server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
     renderApp();
-    await screen.findByRole("button", { name: /Will be installed 2 packages/ });
+    await screen.findByRole("button", { name: /2 packages selected in total/ });
     server.estimates.e2 = installSet("e2", {
       packages: [...installSet("e2").packages, { name: "pkg-00001", edition: "1.0-1", arch: "x86_64", repo: "oss" }],
     });
@@ -724,7 +733,7 @@ describe("installation set (§8.5, M4)", () => {
     await new Promise((r) => setTimeout(r, 300));
     server.daemon = { ...server.daemon!, estimateId: "e2" };
     const t0 = Date.now();
-    await screen.findByRole("button", { name: /Will be installed 3 packages/ }, { timeout: 2000 });
+    await screen.findByRole("button", { name: /3 packages selected in total/ }, { timeout: 2000 });
     // The fast follow-up polling (250 ms) finds it well within the 1 s budget.
     expect(Date.now() - t0).toBeLessThan(900);
   });
