@@ -38,6 +38,8 @@ export interface PackageTableProps {
   onToggleDetails: (name: string) => void;
   /** Flips the selection of a package in the draft. */
   onToggle: (name: string) => void;
+  /** Filters by a pattern, after a click on its label. */
+  onPattern: (pattern: string) => void;
   sort: SortOrder;
   /** Query text: it decides what the default order is. */
   text: string;
@@ -51,7 +53,13 @@ export interface PackageTableProps {
  * Keep labelRank() in model/rows.ts, the order of this column, in step with it.
  */
 export function rowLabels(model: RowModel, row: number, state: number, selectedPatterns: ReadonlySet<string>) {
-  const labels: { text: string; color: NonNullable<LabelProps["color"]>; variant?: "outline" }[] = [];
+  const labels: {
+    text: string;
+    color: NonNullable<LabelProps["color"]>;
+    variant?: "outline";
+    /** The pattern the label names: a click filters by it. */
+    pattern?: string;
+  }[] = [];
   if (state & RowState.PendingAdd) labels.push({ text: _("Pending add"), color: "orange", variant: "outline" });
   else if (state & RowState.PendingRemove)
     labels.push({ text: _("Pending remove"), color: "orange", variant: "outline" });
@@ -59,7 +67,8 @@ export function rowLabels(model: RowModel, row: number, state: number, selectedP
     labels.push({ text: _("Default"), color: "grey", variant: "outline" });
   if (state & RowState.InSelectedPattern) {
     const pattern = model.patternsOfRow.get(row)?.find((p) => selectedPatterns.has(p));
-    if (pattern) labels.push({ text: format(_("In pattern: %s"), pattern), color: "grey", variant: "outline" });
+    if (pattern)
+      labels.push({ text: format(_("In pattern: %s"), pattern), color: "grey", variant: "outline", pattern });
   }
   // What kind of package it is, whatever is selected.
   const { index } = model;
@@ -72,10 +81,15 @@ export function rowLabels(model: RowModel, row: number, state: number, selectedP
   };
   for (const kind of PACKAGE_KINDS) {
     if (!(flags & KIND_FLAG[kind])) continue;
-    labels.push({ text: kindLabel(kind, names[kind]), color: KIND_COLOR[kind] });
+    const label = { text: kindLabel(kind, names[kind]), color: KIND_COLOR[kind] };
+    labels.push(kind === "pattern" && names.pattern !== undefined ? { ...label, pattern: names.pattern } : label);
   }
   return labels;
 }
+
+/** Makes the label of a pattern clickable. */
+export const patternClick = (pattern: string | undefined, onPattern: (pattern: string) => void) =>
+  pattern === undefined ? {} : { onClick: () => onPattern(pattern) };
 
 interface RowProps {
   model: RowModel;
@@ -88,6 +102,7 @@ interface RowProps {
   dark: boolean;
   onToggleDetails: (name: string) => void;
   onToggle: (name: string) => void;
+  onPattern: (pattern: string) => void;
   onFocusPos: (pos: number) => void;
 }
 
@@ -102,6 +117,7 @@ const PackageRow = memo(function PackageRow({
   dark,
   onToggleDetails,
   onToggle,
+  onPattern,
   onFocusPos,
 }: RowProps) {
   const { index } = model;
@@ -145,11 +161,19 @@ const PackageRow = memo(function PackageRow({
       <Td dataLabel={_("Size")} className="aps-col-size" modifier="nowrap">
         {formatSize(index.installSize[v]!)}
       </Td>
-      <Td dataLabel={_("Labels")} className="aps-col-labels" modifier="truncate">
+      <Td
+        dataLabel={_("Labels")}
+        className="aps-col-labels"
+        modifier="truncate"
+        // The buttons (pattern labels, "1 more") do not show or hide the details.
+        onClick={(e) => {
+          if ((e.target as Element).closest("button")) e.stopPropagation();
+        }}
+      >
         {labels.length > 0 && (
           <LabelGroup numLabels={2} isCompact>
             {labels.map((l) => (
-              <Label key={l.text} color={l.color} variant={l.variant} isCompact>
+              <Label key={l.text} color={l.color} variant={l.variant} isCompact {...patternClick(l.pattern, onPattern)}>
                 {l.text}
               </Label>
             ))}
@@ -168,6 +192,7 @@ export function PackageTable({
   openName,
   onToggleDetails,
   onToggle,
+  onPattern,
   sort,
   text,
   onSort,
@@ -234,8 +259,8 @@ export function PackageTable({
         if (row !== undefined) onToggle(model.index.name[model.rowFirst[row]!]!);
       },
     };
-    // Enter and Space press the sort buttons in the header.
-    if ((e.key === "Enter" || e.key === " ") && (e.target as Element).closest("thead")) return;
+    // Enter and Space press the buttons: the sort buttons in the header and the pattern labels.
+    if ((e.key === "Enter" || e.key === " ") && (e.target as Element).closest("thead, button")) return;
     const action = keys[e.key];
     if (action && rows.length) {
       e.preventDefault();
@@ -305,6 +330,7 @@ export function PackageTable({
                 dark={dark}
                 onToggleDetails={onToggleDetails}
                 onToggle={onToggle}
+                onPattern={onPattern}
                 onFocusPos={setFocusPos}
               />
             );

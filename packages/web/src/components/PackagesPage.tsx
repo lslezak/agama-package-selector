@@ -236,6 +236,11 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
     (name: string) => update({ pkg: pkgRef.current === name ? undefined : name }),
     [update],
   );
+  // The whole pattern: with the label filter "Pattern", for example, only its own package would be left.
+  const onPattern = useCallback(
+    (pattern: string) => update({ text: "", status: [], repos: [], labels: [], pattern }),
+    [update],
+  );
   const onSort = useCallback((sort: SortOrder) => update({ sort }), [update]);
   const [modal, setModal] = useState<"review" | "selected">();
 
@@ -349,6 +354,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
                     systemPatterns={systemPatterns}
                     onClose={() => update({ pkg: undefined })}
                     onToggle={onToggle}
+                    onPattern={onPattern}
                     unavailableState={unavailableState}
                     selectionDisabled={busy}
                     installSource={installSource}
@@ -366,6 +372,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
                 openName={pkg}
                 onToggleDetails={onToggleDetails}
                 onToggle={onToggle}
+                onPattern={onPattern}
                 sort={view.sort}
                 text={view.text}
                 onSort={onSort}

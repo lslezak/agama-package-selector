@@ -679,6 +679,38 @@ describe("installation set (§8.5, M4)", () => {
     expect(location.hash).toContain("status=selected%2Cauto");
   });
 
+  it("filters by a pattern with a click on its label", async () => {
+    patterns = { base: { package: "patterns-base", visible: true, requires: ["htop"], recommends: [] } };
+    server.estimates.e1 = installSet("e1");
+    server.daemon = { ...server.daemon!, estimateId: "e1", estimateState: "ok", estimateSource: "agama-testcase" };
+    renderApp();
+    await waitForTable();
+    await screen.findByRole("button", { name: "In pattern: base" });
+    const inTable = () => screen.getByRole("button", { name: "In pattern: base" });
+    // The search and the other filters are cleared.
+    fireEvent.click(screen.getByRole("button", { name: /selected in total/ }));
+    await waitFor(() => expect(rowNames()).toEqual(["htop", "vim"]));
+    // The keyboard presses the button too, without opening the details.
+    fireEvent.keyDown(inTable(), { key: "Enter" });
+    expect(location.hash).toBe("#status=selected%2Cauto");
+    fireEvent.click(inTable());
+    await waitFor(() => expect(rowNames()).toEqual(["htop"]));
+    expect(location.hash).toBe("#pattern=base");
+
+    // The same label in the details.
+    fireEvent.click(dataRows()[0]!.querySelectorAll("td")[1]!);
+    act(() => {
+      history.replaceState(null, "", "/#pkg=htop");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await waitFor(() => expect(rowNames().length).toBeGreaterThan(1));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "In pattern: base" }).find((b) => b.closest(".aps-details"))!,
+    );
+    await waitFor(() => expect(rowNames()).toEqual(["htop"]));
+    expect(location.hash).toBe("#pattern=base&pkg=htop");
+  });
+
   it("shows only the total when no package is selected manually", async () => {
     server.packages = [];
     server.estimates.e1 = installSet("e1");

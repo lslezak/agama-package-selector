@@ -1865,7 +1865,7 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   a frame). The last one means the installation set (§5.7); without a set, the packages of the
   product and of the selected patterns. It is not a checked checkbox: a click adds the package to
   the user's selection. Clicking elsewhere in a row shows the details of the package (a second click
-  on the same row hides them), where a button ("Select for installation", "Remove from my
+  on the same row hides them), where a button ("Select for installation", "Remove from
   selection", "Undo the addition/removal") does the same. The details also say when a package is
   installed anyway because of the product or a selected pattern (§11.1), so deselecting it does not
   remove it.
@@ -1898,6 +1898,9 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   with `Supplements: modalias(…)`: in Tumbleweed 115 packages do, 3 use `Enhances`, none `Provides`.
   Packages that provide `firmware(…)` count too, some of them have no `modalias(…)`
   (`wireless-regdb`).
+* A click on a pattern label (`In pattern: kde`, `Pattern: kde`), in the table or in the details,
+  sets the Pattern filter to that pattern and clears the search and the other filters, so that the
+  whole pattern is shown. The sort order and the details do not change.
 * For a package that is installed only as a dependency the details panel says "Will be installed as
   a dependency; it cannot be deselected here." (or "Estimated to be installed as a dependency; …").
 * **Installation set in the summary bar** (M4):

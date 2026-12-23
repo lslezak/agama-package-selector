@@ -519,7 +519,7 @@ msgid "Remove"
 msgstr ""
 
 #: packages/web/src/components/SelectionAction.tsx
-msgid "Remove from my selection"
+msgid "Remove from selection"
 msgstr ""
 
 #: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx

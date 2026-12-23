@@ -34,7 +34,7 @@ export function SelectionAction({ name, state, patterns, onToggle, disabled, ins
   } else if (applied) {
     button = (
       <Button variant="secondary" onClick={() => onToggle(name)} isDisabled={disabled}>
-        {_("Remove from my selection")}
+        {_("Remove from selection")}
       </Button>
     );
   } else {

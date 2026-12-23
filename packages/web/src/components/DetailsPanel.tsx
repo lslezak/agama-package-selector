@@ -25,7 +25,7 @@ import type { DetailCache } from "../data/loader.ts";
 import { formatDate, formatSize, paragraphs, repoLabel, safeHttpUrl } from "../format.ts";
 import { _, format } from "../i18n.ts";
 import type { RowModel } from "../model/rows.ts";
-import { rowLabels } from "./PackageTable.tsx";
+import { patternClick, rowLabels } from "./PackageTable.tsx";
 import { SelectionAction } from "./SelectionAction.tsx";
 
 interface Props {
@@ -38,6 +38,8 @@ interface Props {
   systemPatterns: Map<string, AgamaPattern>;
   onClose: () => void;
   onToggle: (name: string) => void;
+  /** Filters by a pattern, after a click on its label. */
+  onPattern: (pattern: string) => void;
   /** Selection state of a name that is not in the index (selected or pending, §8.5). */
   unavailableState?: number | undefined;
   /** No selection changes while an apply runs. */
@@ -72,6 +74,7 @@ export function DetailsPanel({
   systemPatterns,
   onClose,
   onToggle,
+  onPattern,
   unavailableState,
   selectionDisabled,
   installSource,
@@ -141,7 +144,7 @@ export function DetailsPanel({
         {labels.length > 0 && (
           <LabelGroup className="pf-v6-u-mb-md">
             {labels.map((l) => (
-              <Label key={l.text} color={l.color} variant={l.variant}>
+              <Label key={l.text} color={l.color} variant={l.variant} {...patternClick(l.pattern, onPattern)}>
                 {l.text}
               </Label>
             ))}

@@ -59,6 +59,14 @@ describe("rowLabels", () => {
     expect(label("0ad", 0)).toEqual([{ text: "Application", color: KIND_COLOR.application }]);
   });
 
+  it("names the pattern to filter by", () => {
+    const pattern = (name: string, s: number) =>
+      rowLabels(m, m.rowOfName.get(name)!, s, new Set(["kde"])).map((l) => l.pattern);
+    expect(pattern("vim", RowState.InSelectedPattern | RowState.ProductMandatory)).toEqual([undefined, "kde"]);
+    expect(pattern("patterns-kde-kde", 0)).toEqual(["kde"]);
+    expect(pattern("openSUSE-release", 0)).toEqual([undefined]);
+  });
+
   it("leaves the selection to the icon, except for pending changes", () => {
     expect(labels("vim", RowState.SelectedByUser)).toEqual([]);
     expect(labels("vim", RowState.WillInstall | RowState.Automatic)).toEqual([]);
