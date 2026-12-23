@@ -29,16 +29,16 @@ import {
 import path from "node:path";
 import {
   makeTarball,
-  PAGES_URL,
-  REPO_URL,
   renderBootstrap,
   renderInlineSnippet,
   renderPagesIndex,
   renderProfileSnippet,
+  renderUnit,
   sha256,
 } from "./lib/assets.mjs";
 import { noticesText } from "./lib/notices.mjs";
-import { UNIT_FILE, UNIT_NAME } from "./lib/unit.mjs";
+import { pagesUrl, projectUrl } from "./lib/project-url.mjs";
+import { UNIT_NAME } from "./lib/unit.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
@@ -60,7 +60,9 @@ for (const ws of ["shared", "indexer", "web", "ui-extension"]) {
   const v = readJson(`packages/${ws}/package.json`).version;
   if (v !== version) fail(`packages/${ws}/package.json has version ${v}, package.json has ${version}`);
 }
-let baseUrl = opt("--base-url") ?? `${REPO_URL}/releases/download/v${version}/`;
+// The repository this is built from: a fork's release files point to the fork.
+const repoUrl = projectUrl();
+let baseUrl = opt("--base-url") ?? `${repoUrl}/releases/download/v${version}/`;
 if (!baseUrl.endsWith("/")) baseUrl += "/";
 
 const run = (cmd, argv, opts = {}) => {
@@ -96,12 +98,10 @@ symlinkSync("/run/agama-package-selector/data", path.join(page, "data"));
 mkdirSync(lib, { recursive: true });
 cpSync(path.join(root, "packages/indexer/dist/indexer.mjs"), path.join(lib, "indexer.mjs"));
 chmodSync(path.join(lib, "indexer.mjs"), 0o755);
-cpSync(UNIT_FILE, path.join(lib, `${UNIT_NAME}.service`));
-// The DUD RPM's unit that turns on Agama's solver testcase before Agama starts (§6.4, §7.2).
-cpSync(
-  path.join(root, "deploy/agama-package-selector-testcase.service"),
-  path.join(lib, `${UNIT_NAME}-testcase.service`),
-);
+// The second one is the DUD RPM's unit that turns on Agama's solver testcase before Agama starts
+// (§6.4, §7.2).
+for (const unit of [`${UNIT_NAME}.service`, `${UNIT_NAME}-testcase.service`])
+  writeFileSync(path.join(lib, unit), renderUnit(unit, repoUrl));
 cpSync(path.join(root, "deploy/solver-testcase.sh"), path.join(lib, "solver-testcase.sh"));
 chmodSync(path.join(lib, "solver-testcase.sh"), 0o755);
 cpSync(path.join(root, "LICENSE"), path.join(lib, "LICENSE"));
@@ -154,6 +154,8 @@ if (!flag("--no-rpm")) {
       "--define",
       `_aps_staging ${staging}`,
       "--define",
+      `_aps_url ${repoUrl}`,
+      "--define",
       `source_date_epoch_from_changelog 0`,
       "--define",
       `use_source_date_epoch_as_buildtime 1`,
@@ -177,21 +179,22 @@ writeFileSync(
   assets.map((f) => `${sha256(readFileSync(path.join(out, f)))}  ${f}\n`).join(""),
 );
 // 7. The GitHub Pages site: only for GitHub releases, whose snippet points to GitHub.
+const site = pagesUrl(repoUrl);
 const pages = path.join(root, "dist/pages");
 rmSync(pages, { recursive: true, force: true });
 const rpm = path.join(out, "agama-package-selector.rpm");
-if (!opt("--base-url") && existsSync(rpm)) {
+if (!opt("--base-url") && site && existsSync(rpm)) {
   mkdirSync(pages, { recursive: true });
   cpSync(rpm, path.join(pages, "aps.rpm"));
   cpSync(path.join(out, "profile-snippet.json"), path.join(pages, "profile.json"));
-  writeFileSync(path.join(pages, "index.html"), renderPagesIndex(version));
+  writeFileSync(path.join(pages, "index.html"), renderPagesIndex(version, repoUrl));
   writeFileSync(path.join(pages, ".nojekyll"), "");
 }
 
 console.log(`\nrelease ${version} (base URL ${baseUrl}):`);
 for (const f of [...assets, "SHA256SUMS"]) console.log(`  dist/release/${f}`);
 if (!existsSync(rpm)) console.log("  (no RPM: --no-rpm)");
-if (existsSync(pages)) console.log(`GitHub Pages site (${PAGES_URL}): dist/pages/{aps.rpm,profile.json,index.html}`);
+if (existsSync(pages)) console.log(`GitHub Pages site (${site}): dist/pages/{aps.rpm,profile.json,index.html}`);
 
 // Without --base-url, bootstrap.sh fetches the tarball of this version's GitHub release and checks
 // it against the SHA-256 of this build: they only match for a clean build of the release tag.

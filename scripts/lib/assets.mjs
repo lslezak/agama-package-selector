@@ -1,20 +1,14 @@
 // The release assets that are generated rather than built (SPECIFICATION.md §7.1, §7.4): the
-// tarball, bootstrap.sh and the profile snippets.
+// tarball, bootstrap.sh, the profile snippets, the installed unit files and the landing page.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { zstdCompressSync } from "node:zlib";
+import { pagesUrl } from "./project-url.mjs";
 import { systemdRunCommand, UNIT_NAME } from "./unit.mjs";
 
 const DEPLOY = new URL("../../deploy/", import.meta.url);
-
-export const REPO_URL = "https://github.com/lslezak/agama-package-selector";
-/**
- * GitHub Pages: the files of the latest release under short names, for typing at the boot
- * prompt (§7.4): `aps.rpm` and `profile.json`.
- */
-export const PAGES_URL = "https://lslezak.github.io/agama-package-selector/";
 
 export const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
@@ -69,11 +63,17 @@ export function renderInlineSnippet(bootstrap) {
   return JSON.stringify({ scripts: { pre: [{ name: UNIT_NAME, content: bootstrap }] } }, null, 2) + "\n";
 }
 
+/** A unit file of deploy/ as it is installed, with the address of the project. */
+export function renderUnit(name, repoUrl) {
+  return fillTemplate(name, { REPO_URL: repoUrl });
+}
+
 /** The landing page of the GitHub Pages site (§7.4). */
-export function renderPagesIndex(version) {
+export function renderPagesIndex(version, repoUrl) {
   return fillTemplate("pages-index.html.in", {
     VERSION: version,
-    PAGES_URL,
-    RELEASE_URL: `${REPO_URL}/releases/tag/v${version}`,
+    REPO_URL: repoUrl,
+    PAGES_URL: pagesUrl(repoUrl),
+    RELEASE_URL: `${repoUrl}/releases/tag/v${version}`,
   });
 }

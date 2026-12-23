@@ -14,6 +14,7 @@ import { AppHeader } from "./components/AppHeader.tsx";
 import { LoginView } from "./components/LoginView.tsx";
 import { PackagesPage } from "./components/PackagesPage.tsx";
 import { ErrorView, InstallationNotice, Loading, UnsupportedAgama } from "./components/StateViews.tsx";
+import { UnofficialNotice } from "./components/UnofficialNotice.tsx";
 import { agamaKeys, useAgama } from "./hooks/useAgama.ts";
 import { _, setLocale } from "./i18n.ts";
 
@@ -72,7 +73,13 @@ function Installer() {
   else if (!stage || !language) body = <Loading />;
   // Unmounting the packages page terminates the worker and drops the model (§8.7).
   else if (stage !== "configuring") body = <InstallationNotice />;
-  else body = <PackagesPage agama={agama} />;
+  else
+    body = (
+      <>
+        <PackagesPage agama={agama} />
+        <UnofficialNotice />
+      </>
+    );
 
   // A new language remounts the page with the new texts; the draft and the view state survive in
   // the session storage and the location hash.

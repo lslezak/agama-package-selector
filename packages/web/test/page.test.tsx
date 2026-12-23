@@ -12,6 +12,7 @@ import {
   type PatternMap,
 } from "@aps/shared";
 import { App, createQueryClient } from "../src/App.tsx";
+import { NOTICE_KEY } from "../src/components/UnofficialNotice.tsx";
 import packageAvailableDark from "../src/icons/package-available-dark.svg";
 import packageAvailable from "../src/icons/package-available.svg";
 import packageInstallAuto from "../src/icons/package-install-auto.svg";
@@ -192,6 +193,7 @@ beforeEach(() => {
     locale: "en_US.UTF-8",
   };
   sessionStorage.clear();
+  sessionStorage.setItem(NOTICE_KEY, "1");
   patterns = {};
   FakeWebSocket.instances = [];
   ({ manifest, index } = gen1);
@@ -250,6 +252,24 @@ describe("package page", () => {
     fireEvent.change(password, { target: { value: "agama" } });
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
     await waitForTable();
+  });
+
+  it("shows the notice about the unofficial extension once per session", async () => {
+    sessionStorage.removeItem(NOTICE_KEY);
+    renderApp();
+    const dialog = await screen.findByRole("dialog", { name: /Unofficial Agama extension/ });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(4);
+    const link = within(dialog).getByRole("link");
+    expect([link.textContent, link.getAttribute("href")]).toEqual(Array(2).fill("https://github.com/me/fork"));
+    // Not closed yet: a reload shows it again.
+    cleanup();
+    renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    cleanup();
+    renderApp();
+    await waitForTable();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("shows the product and the breadcrumbs in the header", async () => {

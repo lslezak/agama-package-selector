@@ -1640,7 +1640,7 @@ Every release has the same set of assets. The file names carry no version, so th
    with Node's zstd, so the tarball is reproducible.
 3. Generate `bootstrap.sh` and the profile snippets from `deploy/*.in`
    (`scripts/lib/assets.mjs`), using `--base-url`. The default base URL is
-   `https://github.com/lslezak/agama-package-selector/releases/download/v<version>/`.
+   `<repository>/releases/download/v<version>/`.
 4. Build the RPM with `rpmbuild -bb deploy/agama-package-selector.spec`. The spec only repackages
    the staging tree and adds the unit in `/usr/lib/systemd/system/` with its `.wants/` symlink:
    there is no npm and no network access inside rpmbuild, and `BuildArch: noarch`. `rpmbuild`
@@ -1648,6 +1648,15 @@ Every release has the same set of assets. The file names carry no version, so th
    runs the step in a `registry.opensuse.org/opensuse/tumbleweed` container with podman or
    docker, or pass `--no-rpm`.
 5. Write `SHA256SUMS`.
+
+**Forks:** no project address is fixed in the build. `<repository>` is found out by
+`projectUrl()` in `scripts/lib/project-url.mjs`: the repository of the GitHub workflow
+(`GITHUB_REPOSITORY`), else the git remote `origin`, else the original project. It is used for the
+default base URL, the `Documentation=` of the unit files (`@REPO_URL@`), the `URL` of the RPM
+(`_aps_url`), the link in the page (§8.5) and the GitHub Pages landing page. `pagesUrl()` derives
+the address of the Pages site from it (`https://<owner>.github.io/<repo>/`); for a repository that
+is not on github.com no site is built. Only the documents (`README.md`, `deploy/*.md` and this one)
+name the original project's addresses.
 
 **GitHub Actions** (`.github/workflows/`):
 
@@ -1844,6 +1853,12 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+* A **notice** (a modal, `UnofficialNotice.tsx`) tells that this is an unofficial extension, lists
+  the limitations that matter to users (§11 items 1, 2, 3 and 8) and links to the project page.
+  It is shown once per browser session: closing it sets `aps-notice-seen` in `sessionStorage`, so
+  a reload does not show it again, a new tab does. The address of the project is put in by the
+  build (`scripts/lib/project-url.mjs`), so that forks link to themselves: the repository of the
+  GitHub workflow (`GITHUB_REPOSITORY`), else the git remote `origin`, else the original project.
 * The header looks like Agama's: the product logo (`assets/logos/<icon>` of Agama, the `-dark`
   variant on the dark theme when there is one), the product name and below it the breadcrumbs
   "Installation" (`/#/`) › "Software" (`/#/software`) › "Extension: Package selection" (the `h1`).

@@ -5,7 +5,8 @@
 
 [Unit]
 Description=Agama package selector: package index for the web UI
-Documentation=https://github.com/lslezak/agama-package-selector
+# The release build fills in the address of the repository (scripts/release.mjs).
+Documentation=@REPO_URL@
 After=agama-web-server.service
 
 [Service]

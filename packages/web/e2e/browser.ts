@@ -51,6 +51,11 @@ export async function login(page: Page): Promise<void> {
     await page.click("button[type=submit]");
   }
   await page.waitForSelector(".aps-table tbody tr.aps-row", { timeout: 30_000 });
+  // The notice of a new session covers the page.
+  if (await page.$(".aps-notice")) {
+    await page.click(".aps-notice .pf-v6-c-button.pf-m-primary");
+    await page.waitForFunction(() => !document.querySelector(".aps-notice"), { timeout: 5000 });
+  }
 }
 
 export async function search(page: Page, text: string): Promise<void> {

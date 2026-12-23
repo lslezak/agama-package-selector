@@ -15,6 +15,16 @@ workflow deploys the site; the repository needs two settings for that:
 - Settings → Environments → `github-pages` → Deployment branches and tags: add a **tag** rule
   `v*`. By default only the default branch may deploy, and the workflow runs for a tag.
 
+## In a fork
+
+The release files point to the repository they are built from, so a fork can publish releases of
+its own without changing any code: the addresses come from the GitHub workflow, or from the git
+remote `origin` in a local build (SPECIFICATION.md §7.4). A fork needs the one-time setup above,
+and its workflows must be enabled on the **Actions** tab. Only the documentation names the
+addresses of the original project: replace `lslezak.github.io/agama-package-selector` with
+`<owner>.github.io/<repository>`, and `github.com/lslezak/agama-package-selector` with
+`github.com/<owner>/<repository>`.
+
 ## Checklist
 
 1. **Build locally**, with the checks and the RPM (it still has the old version number):

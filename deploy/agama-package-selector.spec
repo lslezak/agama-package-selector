@@ -3,7 +3,8 @@
 #
 # It only repackages the staging tree that `npm run release` assembled: no npm and no network
 # inside rpmbuild. Built by scripts/release.mjs with
-#   rpmbuild -bb --define "_aps_version <x.y.z>" --define "_aps_staging <dir>" …
+#   rpmbuild -bb --define "_aps_version <x.y.z>" --define "_aps_staging <dir>" \
+#     --define "_aps_url <project page>" …
 #
 # Agama's DUD mechanism unpacks the payload with rpm2cpio and copies it into the live root;
 # scriptlets do not run. That is why the units' multi-user.target.wants/ symlinks are shipped as
@@ -16,7 +17,7 @@ Version:        %{_aps_version}
 Release:        1
 Summary:        Select individual packages for installation in the Agama installer
 License:        GPL-2.0-only
-URL:            https://github.com/lslezak/agama-package-selector
+URL:            %{_aps_url}
 BuildArch:      noarch
 # DUD ignores dependencies; the daemon checks the Node version itself (§6.1).
 Requires:       nodejs >= 24

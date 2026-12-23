@@ -10,6 +10,7 @@ set -eu
 
 cd "$(dirname "$0")/.."
 version=${1:-$(node -p 'require("./package.json").version')}
+url=$(node --input-type=module -e 'import { projectUrl } from "./scripts/lib/project-url.mjs"; console.log(projectUrl())')
 staging=dist/release-staging
 [ -d "$staging" ] || { echo "run 'npm run release -- --no-rpm' first" >&2; exit 1; }
 engine=$(command -v podman || command -v docker || true)
@@ -19,7 +20,8 @@ engine=$(command -v podman || command -v docker || true)
   set -e
   zypper --non-interactive --quiet install --no-recommends rpm-build >/dev/null
   rpmbuild -bb --define '_topdir /tmp/rpm' --define '_aps_version $version' \
-    --define '_aps_staging /src/$staging' deploy/agama-package-selector.spec
+    --define '_aps_staging /src/$staging' \
+    --define '_aps_url $url' deploy/agama-package-selector.spec
   cp /tmp/rpm/RPMS/noarch/agama-package-selector-$version-*.noarch.rpm dist/release/agama-package-selector.rpm
 "
 (cd dist/release && sha256sum -- * | grep -v ' SHA256SUMS$' > SHA256SUMS.tmp && mv SHA256SUMS.tmp SHA256SUMS)

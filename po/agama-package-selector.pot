@@ -218,6 +218,10 @@ msgstr ""
 msgid "Connection lost"
 msgstr ""
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Continue"
+msgstr ""
+
 #: packages/web/src/components/LoginView.tsx
 msgid "Could not log in. Please, make sure that the password is correct."
 msgstr ""
@@ -287,6 +291,10 @@ msgstr ""
 msgid "Extension: Package selection"
 msgstr ""
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "For more details or to report a problem see the project page:"
+msgstr ""
+
 #: packages/web/src/components/InstallSetSummary.tsx
 msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
 msgstr ""
@@ -338,6 +346,10 @@ msgstr ""
 
 #: packages/web/src/components/SelectionCheckbox.tsx
 msgid "Installed automatically"
+msgstr ""
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Known limitations:"
 msgstr ""
 
 #: packages/web/src/components/FilterToolbar.tsx
@@ -436,8 +448,20 @@ msgstr ""
 msgid "Package selection is not available during installation"
 msgstr ""
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Package summaries and descriptions are available only in English."
+msgstr ""
+
 #: packages/web/src/components/PackageTable.tsx
 msgid "Packages"
+msgstr ""
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages are selected by name. The installer decides which version, architecture and repository is used."
+msgstr ""
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages can only be added. Packages needed by the product, by the selected patterns or by other packages cannot be deselected."
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
@@ -670,6 +694,10 @@ msgstr[1] ""
 msgid "The last package list is still shown."
 msgstr ""
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
+msgstr ""
+
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
 msgstr ""
@@ -711,6 +739,10 @@ msgstr ""
 msgid "This package is not available in the configured repositories."
 msgstr ""
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This package selection is an unofficial extension. It is not part of the Agama installer and it is not supported by the Agama project."
+msgstr ""
+
 #: packages/web/src/components/StateViews.tsx
 msgid "This page needs the Agama API version 2."
 msgstr ""
@@ -733,6 +765,10 @@ msgstr ""
 
 #: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
 msgid "Undo the removal"
+msgstr ""
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Unofficial Agama extension"
 msgstr ""
 
 #: packages/web/src/components/StateViews.tsx

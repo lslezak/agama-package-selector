@@ -5,7 +5,8 @@
 
 [Unit]
 Description=Agama package selector: save Agama's solver testcase
-Documentation=https://github.com/lslezak/agama-package-selector
+# The release build fills in the address of the repository (scripts/release.mjs).
+Documentation=@REPO_URL@
 # Agama reads /run/agama/cmdline.d/agama.conf once, when it starts.
 Before=agama.service agama-web-server.service
 ConditionPathExists=/run/agama/cmdline.d/agama.conf

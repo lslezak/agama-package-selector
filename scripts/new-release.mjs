@@ -13,6 +13,7 @@
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { projectUrl } from "./lib/project-url.mjs";
 
 const BRANCH = "main";
 const REMOTE = "origin";
@@ -87,4 +88,4 @@ if (!run("git", push))
   fail(`the push failed. The release commit and the tag are ready; to try again, run:\n  git ${push.join(" ")}`);
 
 console.log(`\n${tag} is on its way. The Release workflow builds and publishes it:`);
-console.log("  https://github.com/lslezak/agama-package-selector/actions/workflows/release.yml");
+console.log(`  ${projectUrl()}/actions/workflows/release.yml`);

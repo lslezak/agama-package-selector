@@ -14,7 +14,7 @@
     <p>
       A page for the Agama installer to select individual packages for installation. These are the files of the
       <a href="@RELEASE_URL@">latest release</a>; see the
-      <a href="https://github.com/lslezak/agama-package-selector">project</a> for details.
+      <a href="@REPO_URL@">project</a> for details.
     </p>
     <h2>Boot option</h2>
     <pre>inst.dud=@PAGES_URL@aps.rpm</pre>

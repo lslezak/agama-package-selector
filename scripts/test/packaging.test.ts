@@ -23,6 +23,7 @@ import {
   renderInlineSnippet,
   renderPagesIndex,
   renderProfileSnippet,
+  renderUnit,
   sha256,
 } from "../lib/assets.mjs";
 // @ts-expect-error: plain JavaScript build scripts
@@ -227,13 +228,22 @@ describe("profile snippets and notices", () => {
     });
   });
 
-  it("shows the short GitHub Pages URLs on the landing page", () => {
-    const html: string = renderPagesIndex("1.2.3");
+  it("shows the short GitHub Pages URLs of the repository on the landing page", () => {
+    const html: string = renderPagesIndex("1.2.3", "https://github.com/Me/fork");
     expect(html).toContain("Agama package selector 1.2.3");
-    expect(html).toContain("<pre>inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm</pre>");
-    expect(html).toContain("agama config load https://lslezak.github.io/agama-package-selector/profile.json");
-    expect(html).toContain('href="https://github.com/lslezak/agama-package-selector/releases/tag/v1.2.3"');
+    expect(html).toContain("<pre>inst.dud=https://me.github.io/fork/aps.rpm</pre>");
+    expect(html).toContain("agama config load https://me.github.io/fork/profile.json");
+    expect(html).toContain('href="https://github.com/Me/fork"');
+    expect(html).toContain('href="https://github.com/Me/fork/releases/tag/v1.2.3"');
     expect(html).not.toMatch(/@[A-Z_]+@/);
+  });
+
+  it("writes the address of the repository into the unit files", () => {
+    for (const name of ["agama-package-selector.service", "agama-package-selector-testcase.service"]) {
+      const unit: string = renderUnit(name, "https://github.com/me/fork");
+      expect(unit).toMatch(/^Documentation=https:\/\/github\.com\/me\/fork$/m);
+      expect(unit).not.toMatch(/@[A-Z_]+@/);
+    }
   });
 
   it("lists the bundled third-party packages with their license texts", () => {
