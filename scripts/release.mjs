@@ -98,12 +98,12 @@ symlinkSync("/run/agama-package-selector/data", path.join(page, "data"));
 mkdirSync(lib, { recursive: true });
 cpSync(path.join(root, "packages/indexer/dist/indexer.mjs"), path.join(lib, "indexer.mjs"));
 chmodSync(path.join(lib, "indexer.mjs"), 0o755);
-// The second one is the DUD RPM's unit that turns on Agama's solver testcase before Agama starts
-// (§6.4, §7.2).
-for (const unit of [`${UNIT_NAME}.service`, `${UNIT_NAME}-testcase.service`])
+// The second one is the DUD RPM's unit that sets Agama's boot options before Agama starts (§6.4,
+// §7.2, §10).
+for (const unit of [`${UNIT_NAME}.service`, `${UNIT_NAME}-boot-options.service`])
   writeFileSync(path.join(lib, unit), renderUnit(unit, repoUrl));
-cpSync(path.join(root, "deploy/solver-testcase.sh"), path.join(lib, "solver-testcase.sh"));
-chmodSync(path.join(lib, "solver-testcase.sh"), 0o755);
+cpSync(path.join(root, "deploy/boot-options.sh"), path.join(lib, "boot-options.sh"));
+chmodSync(path.join(lib, "boot-options.sh"), 0o755);
 cpSync(path.join(root, "LICENSE"), path.join(lib, "LICENSE"));
 writeFileSync(
   path.join(lib, "THIRD-PARTY-NOTICES.txt"),

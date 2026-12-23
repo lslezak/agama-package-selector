@@ -43,6 +43,8 @@ addresses of the original project: replace `lslezak.github.io/agama-package-sele
      inst.dud=http://<this-machine>:8080/agama-package-selector.rpm
      ```
 
+   - `https://<vm>/` cannot be opened from another machine, and the console shows no address of the
+     installer (the RPM sets `inst.remote=0`). After a boot with `inst.remote=1` added, both work.
    - Reboot the VM without boot options and run
      `agama config load http://<this-machine>:8080/profile-snippet.json` on it. The page works,
      and `agama config show` no longer contains a `scripts` entry for

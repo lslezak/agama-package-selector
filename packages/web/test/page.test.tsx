@@ -258,13 +258,16 @@ describe("package page", () => {
     sessionStorage.removeItem(NOTICE_KEY);
     renderApp();
     const dialog = await screen.findByRole("dialog", { name: /Unofficial Agama extension/ });
-    expect(within(dialog).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(6);
+    expect(dialog.textContent).toContain("inst.remote=1");
     const link = within(dialog).getByRole("link");
     expect([link.textContent, link.getAttribute("href")]).toEqual(Array(2).fill("https://github.com/me/fork"));
     // Not closed yet: a reload shows it again.
     cleanup();
     renderApp();
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    const button = await screen.findByRole("button", { name: "Continue" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    fireEvent.click(button);
     expect(screen.queryByRole("dialog")).toBeNull();
     cleanup();
     renderApp();

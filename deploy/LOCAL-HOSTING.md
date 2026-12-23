@@ -42,6 +42,9 @@ Any static HTTP or HTTPS server that the installer can reach works:
 inst.dud=http://<lan-host>:8080/agama-package-selector.rpm
 ```
 
+This turns off the remote access to the installer. Add `inst.remote=1` to use it from another
+computer; see [Remote access](../README.md#remote-access) for what that means.
+
 Add `inst.dud_insecure=1` for an HTTPS server whose certificate the installation medium does
 not trust.
 
@@ -67,7 +70,9 @@ of its URL, and the script fetches the tarball with `agama download`.
 
 ## 5. Check
 
-Open `https://<installer>/packages/` and log in with the installer's root password, or run
+Look for the **Additional packages** section on the installer's Software page, open
+`https://<installer>/packages/` (only with remote access) and log in with the installer's root
+password, or run
 `systemctl status agama-package-selector` on the installer. The bootstrap script's output is in
 `/run/agama/scripts/pre/agama-package-selector.stdout`.
 

@@ -1251,14 +1251,14 @@ index to publish it.
   rule as Agama: the last occurrence wins), use **exact mode** (§6.4.0).
 * Otherwise use the **zypper fallback** (§6.4.1).
 * **Always on with the DUD RPM (D11):** its oneshot unit
-  `agama-package-selector-testcase.service` (`Before=agama.service agama-web-server.service`,
-  `WantedBy=multi-user.target`) runs `/usr/lib/agama-package-selector/solver-testcase.sh`, which
+  `agama-package-selector-boot-options.service` (`Before=agama.service agama-web-server.service`,
+  `WantedBy=multi-user.target`) runs `/usr/lib/agama-package-selector/boot-options.sh`, which
   appends `inst.solver_testcase=1` to that file unless an `inst.solver_testcase` option is already
   there. A boot option wins, so `inst.solver_testcase=0` turns exact mode off. Agama reads the
   file only once, when it starts (`agama-software/src/service.rs`), so the unit must run before
   it; the file is written in the initrd (`99agama-cmdline`), and the DUD files are in the root
-  before the switch to it (§7.2). The bootstrap pre-script (§7.1) and the development deployment
-  (§7.3) start when Agama is already running and do not install the unit: changing the option
+  before the switch to it (§7.2). The same unit sets `inst.remote=0` (§10). The bootstrap pre-script (§7.1) and the
+  development deployment (§7.3) start when Agama is already running and do not install the unit: changing the option
   then needs an Agama restart, which resets the installer state (§2.6a). They keep the zypper
   estimate unless the system was booted with `inst.solver_testcase=1`.
 * In exact mode, if no new `solver.result` appears within 10 s after a software proposal finished
@@ -1504,7 +1504,8 @@ which is twice as long to type. To pin a version, use
 `https://github.com/lslezak/agama-package-selector/releases/download/v<version>/agama-package-selector.rpm`.
 The RPM turns on Agama's solver testcase (`inst.solver_testcase=1`) for the exact installation
 set (§6.4, D11); boot with `inst.solver_testcase=0` to keep it off. If Agama does not save the
-testcase, the daemon falls back to the zypper estimate automatically.
+testcase, the daemon falls back to the zypper estimate automatically. The RPM also turns off the
+remote access to the installer (`inst.remote=0`, §10, D12); boot with `inst.remote=1` to keep it.
 
 ### 7.1 Bootstrap pre-script (when boot options cannot be used)
 
@@ -1577,9 +1578,10 @@ script name `agama-package-selector` is fixed, because the daemon identifies the
   (`After=agama-web-server.service`; the same properties as §6.1, including
   `RuntimeDirectory=agama-package-selector` and `RuntimeDirectoryPreserve=restart`);
 * the symlink `/usr/lib/systemd/system/multi-user.target.wants/agama-package-selector.service`;
-* the oneshot unit `/usr/lib/systemd/system/agama-package-selector-testcase.service` with its
-  `multi-user.target.wants/` symlink and `/usr/lib/agama-package-selector/solver-testcase.sh`,
-  which turn on `inst.solver_testcase=1` before Agama starts (§6.4, D11).
+* the oneshot unit `/usr/lib/systemd/system/agama-package-selector-boot-options.service` with its
+  `multi-user.target.wants/` symlink and `/usr/lib/agama-package-selector/boot-options.sh`,
+  which add `inst.solver_testcase=1` (§6.4, D11) and `inst.remote=0` (§10, D12) to Agama's boot
+  options before Agama starts, unless the option was given at boot.
 
 How the DUD mechanism treats it (`live/live-root/usr/lib/dracut/modules.d/99agama-dud/agama-dud-apply.sh`):
 
@@ -1634,7 +1636,7 @@ Every release has the same set of assets. The file names carry no version, so th
    siblings; indexer and ui-extension: esbuild). The version in `package.json` must match the workspaces' and
    `--version`.
 2. Assemble the staging tree `dist/release-staging/`: `usr/share/agama/web_ui/packages/…` (with
-   `ui-extension.js` and the `data` symlink) and `usr/lib/agama-package-selector/` (`indexer.mjs`, the unit files, `solver-testcase.sh`,
+   `ui-extension.js` and the `data` symlink) and `usr/lib/agama-package-selector/` (`indexer.mjs`, the unit files, `boot-options.sh`,
    `LICENSE`, `THIRD-PARTY-NOTICES.txt`). Create `agama-package-selector.tar.zst` from it:
    sorted, numeric root ownership, the commit time as mtime (`SOURCE_DATE_EPOCH`), compressed
    with Node's zstd, so the tarball is reproducible.
@@ -1854,7 +1856,8 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 ```
 
 * A **notice** (a modal, `UnofficialNotice.tsx`) tells that this is an unofficial extension, lists
-  the limitations that matter to users (§11 items 1, 2, 3 and 8) and links to the project page.
+  the limitations that matter to users (§11 items 1, 2, 3 and 8), tells about the remote access
+  and its risks (§10) and links to the project page.
   It is shown once per browser session: closing it sets `aps-notice-seen` in `sessionStorage`, so
   a reload does not show it again, a new tab does. The address of the project is put in by the
   build (`scripts/lib/project-url.mjs`), so that forks link to themselves: the repository of the
@@ -2229,6 +2232,20 @@ reboot (§7.3).
 
 ## 10. Security
 
+* **No remote access by default (D12):** the DUD RPM's oneshot unit (§7.2, `boot-options.sh`)
+  appends `inst.remote=0` to Agama's boot options, unless an `inst.remote` option was given at
+  boot; `inst.remote=1` keeps the remote access. With `inst.remote=0`, `agama-web-server.service`
+  listens only on `127.0.0.1` and `::1`, and `agama-issue-generator` shows no URL and no
+  certificate fingerprint on the console. Both look for the text `inst.remote=0` anywhere in
+  `agama.conf`, so it must not be added next to an `inst.remote=1`. The unit runs before all of
+  them.
+  * It applies to the whole installer, not only to `/packages/`. SSH is not affected, so an SSH
+    tunnel still works.
+  * The bootstrap pre-script and the development deployment start when the web server is already
+    running. Restarting it would reset the installer (§2.6a), so they leave the access as it is.
+  * With `inst.remote=1`, the points below apply to everybody in the network: the data can be read
+    without a login, passwords can be tried on the login page, and the certificate is self-signed.
+    `README.md` ("Remote access") and the notice of the page (§8.5) describe it.
 * **Unauthenticated static data:** everything in `web_ui` can be read by anyone who can reach
   port 80/443 of the installer, without logging in. That includes the index, the estimate (which
   reveals the user's package choice) and the status file.
@@ -2429,8 +2446,8 @@ the source language and the fallback.
                               catalogs-plugin.mjs); test/ (Vitest + jsdom,
                               fixtures/{overview,software}.html)
 /deploy/                      agama-package-selector.service (the systemd unit),
-                              agama-package-selector-testcase.service + solver-testcase.sh
-                              (inst.solver_testcase=1 for the DUD RPM),
+                              agama-package-selector-boot-options.service + boot-options.sh
+                              (inst.solver_testcase=1 and inst.remote=0 for the DUD RPM),
                               bootstrap.sh.in, profile-snippet.json.in, pages-index.html.in,
                               agama-package-selector.spec (DUD RPM), build-rpm-container.sh,
                               RELEASING.md, LOCAL-HOSTING.md
@@ -2532,8 +2549,8 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
   * On the VM (manually, §2.14): after `agama config load …/profile-snippet.json`,
     `agama config show` contains no `scripts` key.
 * **Packaging (`scripts/test/packaging.test.ts`):** the `systemd-run` command carries every
-  `[Service]` setting of the unit file; `solver-testcase.sh` against a temporary `agama.conf`
-  appends `inst.solver_testcase=1` (also after a last line without a newline), keeps an option
+  `[Service]` setting of the unit file; `boot-options.sh` against a temporary `agama.conf`
+  appends `inst.solver_testcase=1` and `inst.remote=0` (also after a last line without a newline), keeps an option
   given at boot (`=0`, upper case, a bare key), adds it only once, creates no missing file and
   exits with 0; its unit runs before Agama from `multi-user.target`, and the RPM spec ships the
   `.wants/` link; `bootstrap.sh` run against a temporary root
@@ -2662,6 +2679,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 | D9 | Markup of the Software page section (2026-12-21) | **PatternFly React components**, bundled with the extension's own React into `ui-extension.js`. The script's limit went from 10 KB to 80 KB gzipped (65 KB). The markup then matches Agama's sections without repeating PatternFly's structure by hand (§8.9, §2.16). |
 | D10 | Place of the package selection on the overview (2026-12-21) | **Inside Agama's Software card** instead of a "Packages" card of its own: plain-text lines with the number of selected packages, unknown names and the installation set (§8.9). No names and no link: the package selector is reached from the Software page section, so the overview stays a summary. It needs no copied card markup or icons. |
 | D11 | Agama's solver testcase (2026-12-21) | **Always on with the DUD RPM**: a oneshot unit adds `inst.solver_testcase=1` to Agama's boot options before Agama starts, unless the option was given at boot (`=0` turns it off). The installation set is then Agama's exact result, at about 2 s per software proposal and one testcase of about 10 MB on tmpfs (§2.6a). The zypper estimate stays as the fallback when no `solver.result` appears, and for the pre-script deployment, which starts too late (§6.4). |
+| D12 | Remote access to the installer (2026-12-23) | **Off by default with the DUD RPM**: the same oneshot unit adds `inst.remote=0`, unless an `inst.remote` option was given at boot. The extension is unofficial and its data can be read without a login, so exposing it to the network is the user's decision (`inst.remote=1`). The pre-script deployment starts too late to change it (§10). |
 
 ### Open questions
 

@@ -27,9 +27,11 @@ inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm
 
 The RPM is applied as a driver update before the installer starts, and the daemon starts with
 the system. Then click **Change packages** (or **Select packages**) in the **Additional
-packages** section of the installer's Software page, or open
-`https://<installer>/packages/` (log in with the installer's root password).
+packages** section of the installer's Software page.
 
+- **The installer can then be used only on its own screen**: the RPM turns off the remote access
+  (`inst.remote=0`). To use the installer from another computer, add `inst.remote=1`, but read
+  [Remote access](#remote-access) first.
 - The RPM also turns on Agama's solver testcase (`inst.solver_testcase=1`), so the page shows the
   exact list of packages the installation will contain. Booting with `inst.solver_testcase=0`
   turns it off; then the list is estimated with zypper, which misses some storage and boot
@@ -51,6 +53,42 @@ or merge the content of `profile-snippet.json` into your own profile. `agama con
 replaces the whole `scripts.pre` list, so merge the entry by hand if your profile has
 pre-scripts of its own. The package selector removes its entry from the config again once it
 runs, so profiles exported later do not contain it.
+
+With this method the remote access stays as it is, see below.
+
+### Remote access
+
+Agama's web server normally accepts connections from the network. With the boot option method the
+package selector sets `inst.remote=0`, unless an `inst.remote` option was given at boot. The web
+server then listens only on the installer itself, which applies to the whole installer, not just
+to the package page.
+
+To use the installer from another computer, boot with both options and open
+`https://<installer>/packages/` (log in with the installer's root password):
+
+```
+inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm inst.remote=1
+```
+
+**What `inst.remote=1` means:** everybody who can reach the installer over the network
+
+- can read the data of the package page **without logging in**: the names and packages of the
+  configured repositories, the selected product and the packages that will be installed. Access
+  tokens and passwords in repository addresses are removed from it.
+- can open the installer's login page and try passwords. Whoever knows the root password of the
+  installer controls the whole installation, including the disks. Use a strong one, not a
+  well-known `live.password=`.
+- could pretend to be the installer, because its certificate is self-signed. Compare the
+  certificate's fingerprint in the browser with the one on the installer's console before you
+  enter the password.
+
+Use it only in a network you trust.
+
+`inst.remote=0` does not turn off SSH, so a safer way to work remotely is an SSH tunnel:
+`ssh -L 8443:localhost:443 root@<installer>`, then open `https://localhost:8443/packages/`.
+
+The profile method cannot change the remote access, because Agama reads the option only when it
+starts. There, add `inst.remote=0` to the boot options yourself if you can.
 
 ### Without internet access
 

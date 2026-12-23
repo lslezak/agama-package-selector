@@ -32,6 +32,7 @@ export function UnofficialNotice() {
       isOpen
       onClose={close}
       variant="medium"
+      elementToFocus="#aps-notice-continue"
       aria-labelledby="aps-notice-title"
       aria-describedby="aps-notice-text"
       className="aps-notice"
@@ -63,6 +64,21 @@ export function UnofficialNotice() {
           <ListItem>{_("Package summaries and descriptions are available only in English.")}</ListItem>
         </List>
         <Content component="p" className="pf-v6-u-mt-md">
+          {_("Security and privacy:")}
+        </Content>
+        <List>
+          <ListItem>
+            {_(
+              "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1.",
+            )}
+          </ListItem>
+          <ListItem>
+            {_(
+              "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network.",
+            )}
+          </ListItem>
+        </List>
+        <Content component="p" className="pf-v6-u-mt-md">
           {_("For more details or to report a problem see the project page:")}{" "}
           <a href={__PROJECT_URL__} target="_blank" rel="noreferrer">
             {__PROJECT_URL__}
@@ -70,7 +86,7 @@ export function UnofficialNotice() {
         </Content>
       </ModalBody>
       <ModalFooter>
-        <Button variant="primary" onClick={close}>
+        <Button id="aps-notice-continue" variant="primary" onClick={close}>
           {_("Continue")}
         </Button>
       </ModalFooter>

@@ -574,6 +574,10 @@ msgstr ""
 msgid "Search packages"
 msgstr ""
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Security and privacy:"
+msgstr ""
+
 #: packages/web/src/components/SelectionCheckbox.tsx
 #, c-format
 msgid "Select %s"
@@ -791,8 +795,16 @@ msgstr ""
 msgid "Waiting for the installer to load the repositories…"
 msgstr ""
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
+msgstr ""
+
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
+msgstr ""
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
 msgstr ""
 
 #: packages/web/src/components/SelectionModals.tsx
