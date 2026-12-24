@@ -574,6 +574,37 @@ describe("installation set (§6.4)", () => {
     expect(await t.zypperRuns()).toEqual([]);
   });
 
+  it.each([
+    ["Agama's solver testcase", true],
+    ["the zypper estimate", false],
+  ])("publishes %s again after a crash restart", async (_name, exact) => {
+    const t = await setup({ exact });
+    if (exact) {
+      await mkdir(t.testcaseDir);
+      await writeFile(path.join(t.testcaseDir, "solver.result"), "install a0-1.0-1.1.x86_64@oss\n");
+    }
+    await t.root.addRepo("oss", pkgs("a", 5));
+    const d1 = t.start();
+    const before = await waitFor(() => t.estimate(), 10_000, "estimate");
+    const estimates = async () => (await t.zypperRuns()).filter((r) => !r.includes("inr")).length;
+    const runs = await estimates();
+    d1.child.kill("SIGKILL");
+    await d1.exited;
+
+    const d2 = t.start();
+    await logged(d2, "is up to date");
+    // The repositories did not change and there is no new proposal.
+    await waitFor(async () => (await t.status()).estimateId === before.id, 5000, "the same installation set");
+    expect(await t.status()).toMatchObject({
+      state: "ready",
+      estimateState: "ok",
+      estimateSource: exact ? "agama-testcase" : "zypper-dry-run",
+    });
+    expect(t.published(d2)).toEqual([]);
+    // The kept file is used; zypper does not compute it again.
+    expect(await estimates()).toBe(runs);
+  });
+
   it("falls back to zypper when no new testcase appears after a proposal", async () => {
     const t = await setup({ exact: true, env: { APS_TEST_TESTCASE_WAIT_MS: "500" } });
     await t.root.addRepo("oss", pkgs("a", 5));

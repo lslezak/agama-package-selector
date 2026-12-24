@@ -1114,8 +1114,9 @@ index to publish it.
 - **No reindex after a crash:** at startup, and before every reindex, the daemon compares the
   manifest's `generation` with `generationId(daemon version, arch, withDeps, fingerprint)` for
   the current repositories (both `withDeps` values), and checks that the generation's
-  `index.json.gz` exists. If they match, it only marks the status `ready` and re-checks the
-  product (checked on the VM with `kill -9`: the restarted daemon publishes nothing new).
+  `index.json.gz` exists. If they match, it only marks the status `ready`, re-checks the
+  product and publishes the installation set again (§6.4), because the new `status.json` does not
+  name it yet. The set is the same one, so in the zypper mode the kept file is used.
 - **Data symlink:** at startup the daemon makes sure that `<web-ui>/packages/data` is a symlink to
   `--out` (created with a temporary name plus `rename()`). If a real directory is in its place
   (an old deployment), it is removed first and a warning is logged. This is skipped when `--out`

@@ -357,6 +357,8 @@ export class Daemon {
       log.info(`generation ${manifest.generation} is up to date`);
       await this.status.update({ state: "ready", generation: manifest.generation });
       this.enqueue("product");
+      // The new status does not name the installation set any more; the next proposal may never come.
+      this.enqueue("estimate");
       return;
     }
     log.info(`repositories changed (${discovery.repos.length} repos); indexing`);
