@@ -119,6 +119,9 @@ npm run e2e -- --host <agama-vm>       # browser checks on the VM
 npm run release                        # release files in dist/release/
 ```
 
+Both VM commands use SSH as root. Add `--port <port>` when the SSH server of the VM is reachable on
+another port than 22, for example `--host localhost --port 2222` with a port forwarding.
+
 The design, the data formats and the measurements are described in
 [SPECIFICATION.md](SPECIFICATION.md).
 

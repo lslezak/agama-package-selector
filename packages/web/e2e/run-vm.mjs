@@ -6,22 +6,21 @@
 //                                       [extra-repo] [screenshots]
 //   npm run e2e -- --host 192.168.1.117 install-release   (DESTRUCTIVE: starts a real installation)
 //
-// Deploy the page and the daemon first (npm run deploy). Environment: AGAMA_PASSWORD (default
-// "agama"), ROUNDS for search-bench and install-set. install-set measures exact mode when the VM was
-// booted with inst.solver_testcase=1 (budget 1 s), the zypper estimate otherwise (3 s).
+// Add --port 2222 when the SSH server is on another port, e.g. behind a port forwarding.
+// Deploy the page and the daemon first (npm run deploy). Environment: AGAMA_HOST, AGAMA_SSH_PORT,
+// AGAMA_PASSWORD (default "agama"), ROUNDS for search-bench and install-set. install-set measures
+// exact mode when the VM was booted with inst.solver_testcase=1 (budget 1 s), the zypper estimate
+// otherwise (3 s).
 
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import path from "node:path";
+import { sshTargetOrExit } from "../../../scripts/lib/ssh-target.mjs";
 
-const args = process.argv.slice(2);
-const hostAt = args.indexOf("--host");
-const host = hostAt >= 0 ? args[hostAt + 1] : process.env.AGAMA_HOST;
-const tests = args.filter((a, i) => !a.startsWith("--") && i !== hostAt + 1);
-if (!host) {
-  console.error("usage: npm run e2e -- --host <agama host> [test…]");
-  process.exit(2);
-}
+const { sshArgs: ssh, positionals: tests } = sshTargetOrExit(
+  "npm run e2e -- --host <agama host> [--port <SSH port>] [test…]",
+  { allowPositionals: true },
+);
 const dir = import.meta.dirname;
 const out = path.join(dir, "../e2e-dist");
 const entries = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "browser.ts");
@@ -43,7 +42,6 @@ run("npx", [
   '--banner:js=import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);',
 ]);
 const remote = "/run/aps-e2e";
-const ssh = ["-o", "StrictHostKeyChecking=accept-new", `root@${host}`];
 const tar = spawnSync("tar", ["czf", "-", "-C", out, "."], { maxBuffer: 64 * 1024 * 1024 });
 run("ssh", [...ssh, `rm -rf ${remote}; mkdir -p ${remote}; tar xzf - -C ${remote}`], {
   input: tar.stdout,

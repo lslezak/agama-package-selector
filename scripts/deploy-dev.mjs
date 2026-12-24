@@ -2,25 +2,23 @@
 // Development deployment (SPECIFICATION.md §7.3): build everything, copy the page and the daemon
 // to an Agama live system over SSH (as root), and (re)start the daemon as the §6.1 unit.
 //
-//   npm run deploy -- --host 192.168.1.117 [--no-build]
+//   npm run deploy -- --host 192.168.1.117 [--port 2222] [--no-build]
+//
+// --port is the SSH port, for a VM behind a port forwarding. AGAMA_HOST and AGAMA_SSH_PORT in the
+// environment do the same.
 //
 // Every deploy rewrites files on the live root, whose RAM is not freed until a reboot (§2.1):
 // reboot the VM before memory measurements.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
+import { sshTargetOrExit } from "./lib/ssh-target.mjs";
 import { systemdRunCommand, UNIT_NAME } from "./lib/unit.mjs";
 
-const args = process.argv.slice(2);
-const opt = (name, def) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : def;
-};
-const host = opt("--host", process.env.AGAMA_HOST);
-if (!host) {
-  console.error("usage: npm run deploy -- --host <agama host> [--no-build]");
-  process.exit(2);
-}
+const { host, port, sshArgs, flags } = sshTargetOrExit(
+  "npm run deploy -- --host <agama host> [--port <SSH port>] [--no-build]",
+  { flags: ["no-build"] },
+);
 const root = path.resolve(import.meta.dirname, "..");
 const run = (cmd, argv, input) => {
   const r = spawnSync(cmd, argv, {
@@ -30,9 +28,9 @@ const run = (cmd, argv, input) => {
   });
   if (r.status !== 0) throw new Error(`${cmd} ${argv.join(" ")} failed with status ${r.status}`);
 };
-const ssh = (script, input) => run("ssh", ["-o", "StrictHostKeyChecking=accept-new", `root@${host}`, script], input);
+const ssh = (script, input) => run("ssh", [...sshArgs, script], input);
 
-if (!args.includes("--no-build")) run("npm", ["run", "build"]);
+if (!flags.has("no-build")) run("npm", ["run", "build"]);
 
 const WEB_UI = "/usr/share/agama/web_ui";
 const LIB = "/usr/lib/agama-package-selector";
@@ -77,4 +75,5 @@ ssh(
     `&& sleep 5 && journalctl -u ${UNIT_NAME} -o cat --no-pager -n 5`,
   ].join(" "),
 );
-console.log(`done: https://${host}/packages/`);
+// With a forwarded SSH port the HTTPS port is most likely another one, too.
+console.log(port ? `done: /packages/ on the web server of ${host}` : `done: https://${host}/packages/`);

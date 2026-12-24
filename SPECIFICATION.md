@@ -1633,7 +1633,8 @@ link starts it all the same (§2.14).
 streams tarballs over `ssh root@<host>`: the page and `ui-extension.js` into `web_ui/packages/`
 (the `data` symlink is kept) and the daemon into `/usr/lib/agama-package-selector/`. It then stops the unit and starts it
 again with the §6.1 `systemd-run` command (generated from the unit file, §7.1), or restarts the
-static unit if the DUD RPM installed one. `--no-build` skips the build. Every deploy rewrites files on the root, and that RAM is not freed
+static unit if the DUD RPM installed one. `--no-build` skips the build, `--port` sets the SSH port of
+a VM behind a port forwarding (`AGAMA_HOST` and `AGAMA_SSH_PORT` in the environment work, too). Every deploy rewrites files on the root, and that RAM is not freed
 until a reboot (§2.1), so reboot the test VM before memory measurements.
 
 `npm run dev` starts the Vite dev server with a proxy for `/api` (including `ws: true`) and for `/packages/data` to `https://$AGAMA_HOST` (`secure: false`).
@@ -2541,7 +2542,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
       watches and is detected;
     - a burst of 100 events causes exactly one fingerprint check;
     - with watches disabled, the 60 s poll still detects changes (with fake timers).
-- **Browser checks on the VM** (`npm run e2e -- --host <vm> [smoke] [select-apply]
+- **Browser checks on the VM** (`npm run e2e -- --host <vm> [--port <SSH port>] [smoke] [select-apply]
 [search-bench] [install-set] [ui-extension] [extra-repo] [screenshots]`; the default is the
   first five): `e2e/*.ts` are bundled with `puppeteer-core`, copied over SSH and run on the
   VM against its own Firefox and `https://localhost` (`AGAMA_PASSWORD`, default `agama`).
