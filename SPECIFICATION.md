@@ -1897,6 +1897,8 @@ Uint32Array`, `rowVariantCount: Uint16Array`, plus per-row strings kept in the i
 - Rows have a fixed height (`isCompact`; 36 px) with an overscan of 10. `aria-rowcount` and
   `aria-rowindex` are set on the virtualized rows. Navigation works with the arrow keys, Space
   toggles a row, and Enter shows or hides the details.
+- A tooltip shows the full text of a cut-off name or summary. It closes when the list is
+  scrolled, otherwise it would follow its cell over the sticky header.
 - Clicking a table header (selection, name, size or labels) sorts by it, a second click reverses
   the order and a third one returns to the best match. The first click shows the selected, the
   largest or the labelled packages first. Without a query the best match is the name order, and

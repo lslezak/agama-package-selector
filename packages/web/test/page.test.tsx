@@ -384,6 +384,35 @@ describe("package page", () => {
     expect(dataRows()[0]!.getAttribute("aria-rowindex")).toBe("2");
   });
 
+  it("shows the full text of a cut-off cell until the list is scrolled", async () => {
+    renderApp();
+    await waitForTable();
+    const [cell, next] = [...document.querySelectorAll<HTMLElement>("tr.aps-row .aps-col-summary")] as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    fireEvent.mouseEnter(cell);
+    expect(cell.getAttribute("aria-describedby")).toBeNull();
+
+    Object.defineProperty(cell, "scrollWidth", { value: cell.offsetWidth + 100 });
+    fireEvent.mouseEnter(cell);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(cell.textContent);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+    fireEvent.scroll(document.querySelector(".aps-table-scroll")!);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    // It works again afterwards, also with the keyboard, when the browser scrolls to the focused
+    // cell, and in the next row with the same text.
+    fireEvent.focus(cell);
+    fireEvent.scroll(document.querySelector(".aps-table-scroll")!);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(cell.textContent);
+    next.textContent = cell.textContent;
+    Object.defineProperty(next, "scrollWidth", { value: next.offsetWidth + 100 });
+    fireEvent.mouseEnter(next);
+    await waitFor(() => expect(next.getAttribute("aria-describedby")).toBe(screen.getByRole("tooltip").id));
+    expect(cell.getAttribute("aria-describedby")).toBeNull();
+  });
+
   it("searches, keeps the query in the hash and opens the details", async () => {
     renderApp();
     await waitForTable();

@@ -2,10 +2,19 @@
 // rows for 53k packages, aria-rowcount/aria-rowindex. Keyboard: arrows move, Space toggles the
 // selection, Enter shows or hides the details. The rows are not tab stops; the list itself is.
 
-import { Label, LabelGroup, type LabelProps } from "@patternfly/react-core";
+import { Label, LabelGroup, Tooltip, type LabelProps } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type SyntheticEvent,
+} from "react";
 import { formatSize } from "../format.ts";
 import { _, format } from "../i18n.ts";
 import {
@@ -24,6 +33,8 @@ import { SORT_COLUMNS, type SortColumn, type SortOrder } from "../search/engine.
 
 export const ROW_HEIGHT = 36;
 export const OVERSCAN = 10;
+/** A scroll this soon (ms) after the focus came to a cell is the browser bringing it into view. */
+const FOCUS_SCROLL = 100;
 
 export interface PackageTableProps {
   model: RowModel;
@@ -104,6 +115,8 @@ interface RowProps {
   onToggle: (name: string) => void;
   onPattern: (pattern: string) => void;
   onFocusPos: (pos: number) => void;
+  /** The pointer or the focus came to a cell with a text that may be cut off. */
+  onCellEnter: (e: SyntheticEvent<HTMLElement>) => void;
 }
 
 const PackageRow = memo(function PackageRow({
@@ -119,6 +132,7 @@ const PackageRow = memo(function PackageRow({
   onToggle,
   onPattern,
   onFocusPos,
+  onCellEnter,
 }: RowProps) {
   const { index } = model;
   const v = model.rowBest[row]!;
@@ -148,10 +162,16 @@ const PackageRow = memo(function PackageRow({
           }}
         />
       </Td>
-      <Td dataLabel={_("Name")} className="aps-col-name" modifier="truncate">
+      <Td dataLabel={_("Name")} className="aps-col-name" modifier="truncate" tooltip={null} onMouseEnter={onCellEnter}>
         {name}
       </Td>
-      <Td dataLabel={_("Summary")} className="aps-col-summary" modifier="truncate">
+      <Td
+        dataLabel={_("Summary")}
+        className="aps-col-summary"
+        modifier="truncate"
+        tooltip={null}
+        onMouseEnter={onCellEnter}
+      >
         {index.summary[v]}
       </Td>
       <Td dataLabel={_("Version")} className="aps-col-version" modifier="truncate">
@@ -201,6 +221,19 @@ export function PackageTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [focusPos, setFocusPos] = useState(0);
   const dark = useDarkTheme();
+  // The full text of a cut-off cell. The tooltip of Td cannot be closed from here: it followed its
+  // cell over the sticky header when the list was scrolled.
+  const [tip, setTip] = useState<{ current: HTMLElement; text: string; time: number }>();
+  const onCellEnter = useCallback((e: SyntheticEvent<HTMLElement>) => {
+    const cell = e.currentTarget;
+    if (cell.offsetWidth >= cell.scrollWidth) setTip(undefined);
+    else {
+      const time = performance.now();
+      setTip((old) => (old?.current === cell ? old : { current: cell, text: cell.textContent ?? "", time }));
+    }
+  }, []);
+  // Other rows: the cell may be gone or have another text.
+  useEffect(() => setTip(undefined), [model, rows]);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
@@ -283,6 +316,10 @@ export function PackageTable({
       className="aps-table-scroll"
       tabIndex={0}
       onKeyDown={onKeyDown}
+      onScroll={() => {
+        const now = performance.now();
+        setTip((old) => (old && now - old.time < FOCUS_SCROLL ? old : undefined));
+      }}
       aria-label={_("Package list; use the arrow keys to move, Space to select and Enter to show or hide the details")}
     >
       <Table
@@ -332,12 +369,14 @@ export function PackageTable({
                 onToggle={onToggle}
                 onPattern={onPattern}
                 onFocusPos={setFocusPos}
+                onCellEnter={onCellEnter}
               />
             );
           })}
           {paddingBottom > 0 && <tr aria-hidden="true" style={{ height: paddingBottom }} />}
         </Tbody>
       </Table>
+      {tip && <Tooltip key={tip.time} triggerRef={tip} content={tip.text} isVisible />}
     </div>
   );
 }
