@@ -3,14 +3,14 @@
 [![CI](https://github.com/lslezak/agama-package-selector/actions/workflows/ci.yml/badge.svg)](https://github.com/lslezak/agama-package-selector/actions/workflows/ci.yml)
 [![Release](https://github.com/lslezak/agama-package-selector/actions/workflows/release.yml/badge.svg)](https://github.com/lslezak/agama-package-selector/actions/workflows/release.yml)
 
-A page for the [Agama](https://github.com/agama-project/agama) installer that lists every package
+This is an unofficial extension for the [Agama](https://github.com/agama-project/agama) installer which allows selecting individual packages for installation. It lists every package
 of the configured repositories, with search and filters, and adds the packages you choose to
 Agama's software selection. It also shows which packages the installation will contain.
 
 <img width="1280" height="800" alt="agama-package-selector" src="https://github.com/user-attachments/assets/43384521-62b7-401e-b68d-994c021b43fc" />
 
 It runs inside the installer: a small daemon indexes the repositories into static files in
-`/run`, and Agama's own web server serves the page at `https://<installer>/packages/`. The
+`/run` which are linked to the Agama static web server path and then Agama serves the page at `https://<installer>/packages/`. The
 **Software** card on the installer's overview page shows the number of selected packages, and
 an **Additional packages** section on its Software page lists them and links to the page. Both
 follow the installer's language. The package selection is stored in Agama's normal config
@@ -19,7 +19,7 @@ Agama's `index.html`, which loads these additions.
 
 <img width="1280" height="800" alt="agama-package-selector-details" src="https://github.com/user-attachments/assets/d26b0781-e70c-47b7-950f-57882cafc3eb" />
 
-Supported: openSUSE Tumbleweed; Leap 16.1 and SLE 16.1 or newer on a best-effort basis. The
+Supported: openSUSE Tumbleweed; Leap 16.1 and SLE 16.1 or newer. The later systems are not supported. The
 installer image must include Node.js 24 or newer (Tumbleweed and 16.1 images do).
 
 ## Usage
@@ -32,16 +32,14 @@ Add this to the installer's boot command line:
 inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm
 ```
 
-The RPM is applied as a driver update before the installer starts, and the daemon starts with
-the system. Then click **Change packages** (or **Select packages**) in the **Additional
+The RPM is applied as a driver update before the installer starts, and the package indexing daemon starts automatically at boot. Then click **Change packages** (or **Select packages**) in the **Additional
 packages** section of the installer's Software page.
 
-- **The installer can then be used only on its own screen**: the RPM turns off the remote access
-  (`inst.remote=0`). To use the installer from another computer, add `inst.remote=1`, but read
-  [Remote access](#remote-access) first.
-- The RPM also turns on Agama's solver testcase (`inst.solver_testcase=1`), so the page shows the
+- **The installer can then be used only locally**: the RPM turns off the remote access
+  (`inst.remote=0`). To use the installer from another computer, using an SSH tunnel is recommended, see the [Remote access](#remote-access) section.
+- The DUD RPM also turns on Agama's solver testcase (`inst.solver_testcase=1`), so the page shows the
   exact list of packages the installation will contain. Booting with `inst.solver_testcase=0`
-  turns it off; then the list is estimated with zypper, which misses some storage and boot
+  turns it off; then the list is estimated with simulated `zypper` calls, which misses some storage and boot
   loader packages. The estimate is also used when Agama does not save the testcase.
 - `aps.rpm` on GitHub Pages is always the latest release. To use a specific version, use
   `https://github.com/lslezak/agama-package-selector/releases/download/v<version>/agama-package-selector.rpm`.
@@ -65,10 +63,9 @@ With this method the remote access stays as it is, see below.
 
 ### Remote access
 
-Agama's web server normally accepts connections from the network. With the boot option method the
-package selector sets `inst.remote=0`, unless an `inst.remote` option was given at boot. The web
-server then listens only on the installer itself, which applies to the whole installer, not just
-to the package page.
+Agama's web server normally accepts connections from the network. With the DUD boot option method the
+package selector sets `inst.remote=0` by default, unless an `inst.remote` option was given at boot. The web
+server then listens only locally.
 
 To use the installer from another computer, boot with both options and open
 `https://<installer>/packages/` (log in with the installer's root password):
@@ -91,7 +88,9 @@ inst.dud=https://lslezak.github.io/agama-package-selector/aps.rpm inst.remote=1
 
 Use it only in a network you trust.
 
-`inst.remote=0` does not turn off SSH, so a safer way to work remotely is an SSH tunnel:
+#### SSH tunnel
+
+A safer way to work remotely is an SSH tunnel:
 `ssh -L 8443:localhost:443 root@<installer>`, then open `https://localhost:8443/packages/`.
 
 The profile method cannot change the remote access, because Agama reads the option only when it

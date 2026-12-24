@@ -5,28 +5,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Agama package selector</title>
     <style>
-      body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
-      pre { background: #f2f2f2; padding: 0.75rem 1rem; overflow-x: auto; }
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 52rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+      }
+      pre {
+        background: #f2f2f2;
+        padding: 0.75rem 1rem;
+        overflow-x: auto;
+      }
     </style>
   </head>
   <body>
     <h1>Agama package selector @VERSION@</h1>
     <p>
-      A page for the Agama installer to select individual packages for installation. These are the files of the
-      <a href="@RELEASE_URL@">latest release</a>; see the
-      <a href="@REPO_URL@">project</a> for details.
+      A page for the Agama installer extension which allows selecting individual packages for installation. These are
+      the files of the
+      <a href="@RELEASE_URL@">latest release</a>; see the <a href="@REPO_URL@">project</a> for details.
     </p>
     <h2>Boot option</h2>
     <pre>inst.dud=@PAGES_URL@aps.rpm</pre>
     <p>Then open the Software page of the installer and click <em>Change packages</em> or <em>Select packages</em>.</p>
     <p>
-      This turns off the remote access to the installer. To use it from another computer, add
-      <code>inst.remote=1</code> and open <code>https://&lt;installer&gt;/packages/</code>. Do that only in a trusted
-      network: everybody in it can then open the login page and read the list of packages without logging in. See the
-      <a href="@REPO_URL@#remote-access">details</a>.
+      This turns off the remote access to the installer. To use it from another computer remotely see the
+      <a href="@REPO_URL@#remote-access">documentation</a>.
     </p>
     <h2>Profile</h2>
     <pre>agama config load @PAGES_URL@profile.json</pre>
-    <p>It replaces the <code>scripts.pre</code> list of the config; merge the entry into your own profile instead if it has pre-scripts.</p>
+    <p>
+      This dynamically loads the Agama extension after boot. This can be useful if you cannot set the boot parameters.
+      But it has security implications, see the <a href="@REPO_URL@#remote-access">documentation</a>.
+    </p>
+    <p>
+      It replaces the <code>scripts.pre</code> list of the config; merge the entry into your own profile instead if it
+      has pre-scripts.
+    </p>
   </body>
 </html>
