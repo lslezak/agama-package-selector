@@ -1,0 +1,853 @@
+# Catalan translations of the Agama package selector.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: agama-package-selector\n"
+"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: ca\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d change (+%d −%d)"
+msgid_plural "%d changes (+%d −%d)"
+msgstr[0] "%d canvi (+%d −%d)"
+msgstr[1] "%d canvis (+%d −%d)"
+
+#: packages/web/src/components/StateViews.tsx
+#, c-format
+msgid "%d change that was not applied has been discarded."
+msgid_plural "%d changes that were not applied have been discarded."
+msgstr[0] "S'ha descartat %d canvi que no s'havia aplicat."
+msgstr[1] "S'han descartat %d canvis que no s'havien aplicat."
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to add"
+msgid_plural "%d packages to add"
+msgstr[0] "%d paquet per afegir"
+msgstr[1] "%d paquets per afegir"
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to remove"
+msgid_plural "%d packages to remove"
+msgstr[0] "%d paquet per suprimir"
+msgstr[1] "%d paquets per suprimir"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d selected package is not available: %s"
+msgid_plural "%d selected packages are not available: %s"
+msgstr[0] "%d paquet seleccionat no està disponible: %s"
+msgstr[1] "%d paquets seleccionats no estan disponibles: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%d versions"
+msgstr "%d versions"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%s (%d)"
+msgstr "%s (%d)"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package manually selected"
+msgid_plural "%s packages manually selected"
+msgstr[0] "%s paquet seleccionat manualment"
+msgstr[1] "%s paquets seleccionats manualment"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package not found"
+msgid_plural "%s packages not found"
+msgstr[0] "%s paquet no trobat"
+msgstr[1] "%s paquets no trobats"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total"
+msgid_plural "%s packages selected in total"
+msgstr[0] "%s paquet seleccionat en total"
+msgstr[1] "%s paquets seleccionats en total"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total (estimate)"
+msgid_plural "%s packages selected in total (estimate)"
+msgstr[0] "%s paquet seleccionat en total (estimació)"
+msgstr[1] "%s paquets seleccionats en total (estimació)"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%s pending change"
+msgid_plural "%s pending changes"
+msgstr[0] "%s canvi pendent"
+msgstr[1] "%s canvis pendents"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s selected"
+msgid_plural "%s selected"
+msgstr[0] "%s seleccionat"
+msgstr[1] "%s seleccionats"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · %s packages"
+msgstr "%s · %s paquets"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · will be installed"
+msgstr "%s · s'instal·larà"
+
+#. TRANSLATORS: joins "Additional 3 packages selected" and "in total 873 packages will be installed." into one sentence
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s, %s"
+msgstr "%s, %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "(selected)"
+msgstr "(seleccionat)"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "+%d"
+msgstr "+%d"
+
+#. TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid ", "
+msgstr ", "
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "About the estimate"
+msgstr "Quant a l'estimació"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Actions"
+msgstr "Accions"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] "%s paquet addicional seleccionat"
+msgstr[1] "%s paquets addicionals seleccionats"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Additional packages"
+msgstr "Paquets addicionals"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "Agama used space %s"
+msgstr "Espai usat segons Agama: %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Also installed because of %s: removing it from your selection does not remove it."
+msgstr "També s'instal·la a causa de: %s. Suprimir-lo de la selecció no evita que s'instal·li."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Application"
+msgstr "Aplicació"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Apply"
+msgstr "Aplica"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Arch"
+msgstr "Arq."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Automatically selected"
+msgstr "Seleccionat automàticament"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Back to installer"
+msgstr "Torna a l'instal·lador"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Breadcrumbs"
+msgstr "Ruta de navegació"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Built"
+msgstr "Compilat"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Cancel"
+msgstr "Cancel·la"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Change packages"
+msgstr "Canvia els paquets"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Changes are pending until they are applied."
+msgstr "Els canvis queden pendents fins que no s'apliquen."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Close details"
+msgstr "Tanca els detalls"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Computed with a zypper dry run from the installer's selection, including the packages for this machine's hardware and file systems. The installer also adds packages for the storage setup and the boot loader, which the estimate does not know about, so the real installation is usually somewhat larger."
+msgstr "Calculat amb una simulació de zypper a partir de la selecció de l'instal·lador, incloent-hi els paquets per al maquinari i els sistemes de fitxers d'aquest ordinador. L'instal·lador també afegeix paquets per a la configuració de l'emmagatzematge i el carregador d'arrencada, que l'estimació no coneix, de manera que la instal·lació real sol ser una mica més gran."
+
+#: packages/web/src/components/InstallSetSummary.tsx packages/web/src/components/StateViews.tsx
+msgid "Computing the installation set…"
+msgstr "Calculant els paquets que s'instal·laran…"
+
+#: packages/web/src/App.tsx
+msgid "Connecting to the installer…"
+msgstr "Connectant amb l'instal·lador…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connecting…"
+msgstr "Connectant…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connection lost"
+msgstr "S'ha perdut la connexió"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Continue"
+msgstr "Continua"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Could not log in. Please, make sure that the password is correct."
+msgstr "No s'ha pogut iniciar la sessió. Assegureu-vos que la contrasenya sigui correcta."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Debug"
+msgstr "Depuració"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Default"
+msgstr "Per defecte"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Default packages"
+msgstr "Paquets per defecte"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts"
+msgstr "Conflictes de dependències"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts (estimate)"
+msgstr "Conflictes de dependències (estimació)"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Desktop applications"
+msgstr "Aplicacions d'escriptori"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "Details are shown for version %s."
+msgstr "Es mostren els detalls de la versió %s."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Development"
+msgstr "Desenvolupament"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Discard"
+msgstr "Descarta"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Documentation"
+msgstr "Documentació"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Done"
+msgstr "Fet"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Download size"
+msgstr "Mida de la baixada"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Drivers and firmware for certain hardware"
+msgstr "Controladors i microprogramari per a determinat maquinari"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Estimated installation set"
+msgstr "Estimació dels paquets que s'instal·laran"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Estimated to be installed as a dependency; it cannot be deselected here."
+msgstr "S'estima que s'instal·larà com a dependència; no es pot desseleccionar aquí."
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr "Extensió: selecció de paquets"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "For more details or to report a problem see the project page:"
+msgstr "Per obtenir més informació o informar d'un problema, consulteu la pàgina del projecte:"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
+msgstr "Per obtenir la llista exacta, instal·leu el selector de paquets amb l'opció d'arrencada inst.dud= o arrenqueu amb inst.solver_testcase=1."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Hardware"
+msgstr "Maquinari"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Hide the issues"
+msgstr "Amaga els problemes"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Homepage"
+msgstr "Pàgina web"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "In pattern: %s"
+msgstr "Al patró: %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total %s package will be installed."
+msgid_plural "In total %s packages will be installed."
+msgstr[0] "En total s'instal·larà %s paquet."
+msgstr[1] "En total s'instal·laran %s paquets."
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] "En total s'instal·larà aproximadament %s paquet."
+msgstr[1] "En total s'instal·laran aproximadament %s paquets."
+
+#: packages/ui-extension/src/software.tsx
+msgid "Individually selected packages, in addition to the patterns."
+msgstr "Paquets seleccionats individualment, a més dels patrons."
+
+#. TRANSLATORS: First breadcrumb item, the link to the installer's main page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Installation"
+msgstr "Instal·lació"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Installed anyway because of %s; it cannot be deselected here."
+msgstr "S'instal·la igualment a causa de: %s. No es pot desseleccionar aquí."
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Installed automatically"
+msgstr "Instal·lat automàticament"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Known limitations:"
+msgstr "Limitacions conegudes:"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Label"
+msgstr "Etiqueta"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Labels"
+msgstr "Etiquetes"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "License"
+msgstr "Llicència"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Loading details"
+msgstr "Carregant els detalls"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Loading the package list…"
+msgstr "Carregant la llista de paquets…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Loading…"
+msgstr "Carregant…"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Localization"
+msgstr "Localització"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in"
+msgstr "Inicia la sessió"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in with the installer password to select packages for installation."
+msgstr "Inicieu la sessió amb la contrasenya de l'instal·lador per seleccionar els paquets que s'han d'instal·lar."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Manage my selection"
+msgstr "Gestiona la meva selecció"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionCheckbox.tsx
+msgid "Manually selected"
+msgstr "Seleccionat manualment"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Manually selected packages"
+msgstr "Paquets seleccionats manualment"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Multi-lib"
+msgstr "Multi-lib"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Name"
+msgstr "Nom"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "No installation set"
+msgstr "Llista d'instal·lació no disponible"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "No packages match the search and filters."
+msgstr "No hi ha paquets que coincideixin amb la cerca i els filtres."
+
+#: packages/ui-extension/src/software.tsx
+msgid "None selected"
+msgstr "No se n'ha seleccionat cap"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Not found"
+msgstr "No trobat"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
+msgstr "No seleccionat"
+
+#: packages/ui-extension/src/view.ts
+msgid "Package data service is not running"
+msgstr "El servei de dades de paquets no s'executa"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Package list updated"
+msgstr "S'ha actualitzat la llista de paquets"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Package list; use the arrow keys to move, Space to select and Enter to show or hide the details"
+msgstr "Llista de paquets; useu les tecles de fletxa per moure-us-hi, Espai per seleccionar i Retorn per mostrar o amagar els detalls"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Package selection"
+msgstr "Selecció de paquets"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Package selection is not available during installation"
+msgstr "La selecció de paquets no està disponible durant la instal·lació"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Package summaries and descriptions are available only in English."
+msgstr "Els resums i les descripcions dels paquets només estan disponibles en anglès."
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Packages"
+msgstr "Paquets"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages are selected by name. The installer decides which version, architecture and repository is used."
+msgstr "Els paquets se seleccionen pel nom. L'instal·lador decideix quina versió, arquitectura i repositori s'usen."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages can only be added. Packages needed by the product, by the selected patterns or by other packages cannot be deselected."
+msgstr "Només es poden afegir paquets. Els paquets que necessiten el producte, els patrons seleccionats o altres paquets no es poden desseleccionar."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages that are not found in the repositories make the installer report an issue."
+msgstr "Si un paquet no es troba als repositoris, l'instal·lador informa d'un problema."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Packages that define a pattern"
+msgstr "Paquets que defineixen un patró"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to add"
+msgstr "Paquets per afegir"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to remove"
+msgstr "Paquets per suprimir"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Password"
+msgstr "Contrasenya"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/kind-label.ts
+msgid "Pattern"
+msgstr "Patró"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Pattern: %s"
+msgstr "Patró: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Patterns that include it"
+msgstr "Patrons que l'inclouen"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending add"
+msgstr "S'afegirà"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackagesPage.tsx
+msgid "Pending changes"
+msgstr "Canvis pendents"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending remove"
+msgstr "Se suprimirà"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Product"
+msgstr "Producte"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Product: %s"
+msgstr "Producte: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Provides"
+msgstr "Proporciona"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reading the package lists of the repositories…"
+msgstr "Llegint les llistes de paquets dels repositoris…"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Recommends"
+msgstr "Recomana"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Release packages of products"
+msgstr "Paquets de llançament dels productes"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reload"
+msgstr "Torna a carregar"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Remove"
+msgstr "Suprimeix"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Remove from selection"
+msgstr "Suprimeix de la selecció"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx
+msgid "Repository"
+msgstr "Repositori"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Requires"
+msgstr "Requereix"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/StateViews.tsx
+msgid "Retry"
+msgstr "Torna-ho a provar"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Review"
+msgstr "Revisa"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Review the changes"
+msgstr "Revisió dels canvis"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search by name or summary"
+msgstr "Cerca per nom o resum"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search packages"
+msgstr "Cerca paquets"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Security and privacy:"
+msgstr "Seguretat i privadesa:"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+#, c-format
+msgid "Select %s"
+msgstr "Selecciona %s"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Select a product in the installer first"
+msgstr "Seleccioneu primer un producte a l'instal·lador"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select any package of the repositories in addition to the patterns."
+msgstr "Seleccioneu qualsevol paquet dels repositoris, a més dels patrons."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Select for installation"
+msgstr "Selecciona per instal·lar"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select packages"
+msgstr "Selecciona paquets"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Selected"
+msgstr "Seleccionat"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Selection applied"
+msgstr "S'ha aplicat la selecció"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Sending the selection to the installer…"
+msgstr "Enviant la selecció a l'instal·lador…"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Show the issues"
+msgstr "Mostra els problemes"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "Showing %s of %s packages"
+msgstr "Es mostren %s de %s paquets"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Size"
+msgstr "Mida"
+
+#. TRANSLATORS: Breadcrumb item, the link to the installer's Software page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Software"
+msgstr "Programari"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Something went wrong"
+msgstr "Alguna cosa ha anat malament"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Source package"
+msgstr "Paquet de codi font"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Status"
+msgstr "Estat"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Summary"
+msgstr "Resum"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Supplements"
+msgstr "Complementa"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "The change is pending; apply it to send it to the installer."
+msgstr "El canvi està pendent; apliqueu-lo per enviar-lo a l'instal·lador."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "The details could not be loaded."
+msgstr "No s'han pogut carregar els detalls."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The installation has started, so the software selection cannot be changed anymore."
+msgstr "La instal·lació ha començat, de manera que ja no es pot canviar la selecció de programari."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installation has started; the changes were not applied."
+msgstr "La instal·lació ha començat; els canvis no s'han aplicat."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The installation set could not be computed"
+msgstr "No s'han pogut calcular els paquets que s'instal·laran"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer could not be reached; the changes were not applied."
+msgstr "No s'ha pogut contactar amb l'instal·lador; els canvis no s'han aplicat."
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer is updating the software proposal: %s"
+msgstr "L'instal·lador està actualitzant la proposta de programari: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer is updating the software proposal…"
+msgstr "L'instal·lador està actualitzant la proposta de programari…"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer rejected the changes: %s"
+msgstr "L'instal·lador ha rebutjat els canvis: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer reports %d software issue"
+msgid_plural "The installer reports %d software issues"
+msgstr[0] "L'instal·lador informa de %d problema de programari"
+msgstr[1] "L'instal·lador informa de %d problemes de programari"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The last package list is still shown."
+msgstr "Encara es mostra l'última llista de paquets."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
+msgstr "La llista de tots els paquets que s'instal·laran només és exacta si el selector de paquets s'instal·la amb l'opció d'arrencada inst.dud=, que també estableix inst.solver_testcase=1, o si aquesta opció s'estableix directament. Altrament, és una estimació."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is not running"
+msgstr "El servei de dades de paquets no s'executa"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is starting…"
+msgstr "El servei de dades de paquets s'està iniciant…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service reported a problem"
+msgstr "El servei de dades de paquets ha informat d'un problema"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The package data service was updated (%s). Reload to update this page."
+msgstr "S'ha actualitzat el servei de dades de paquets (%s). Torneu a carregar la pàgina per actualitzar-la."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package list is provided by the agama-package-selector service on the installer system. Check its state with:"
+msgstr "El servei agama-package-selector del sistema de l'instal·lador proporciona la llista de paquets. Comproveu-ne l'estat amb:"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The selection was sent; the installer is still updating the proposal."
+msgstr "S'ha enviat la selecció; l'instal·lador encara està actualitzant la proposta."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The set leaves out the requests that cause the conflicts."
+msgstr "La llista no inclou les peticions que causen els conflictes."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "There are no pending changes."
+msgstr "No hi ha canvis pendents."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "There are no repositories with package data yet."
+msgstr "Encara no hi ha repositoris amb dades de paquets."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "This package is not available in the configured repositories."
+msgstr "Aquest paquet no està disponible als repositoris configurats."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This package selection is an unofficial extension. It is not part of the Agama installer and it is not supported by the Agama project."
+msgstr "Aquesta selecció de paquets és una extensió no oficial. No forma part de l'instal·lador Agama i el projecte Agama no n'ofereix suport."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page needs the Agama API version 2."
+msgstr "Aquesta pàgina necessita la versió 2 de l'API d'Agama."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page updates itself as soon as the service has published the data."
+msgstr "Aquesta pàgina s'actualitzarà automàticament quan el servei hagi publicat les dades."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Translations and language support"
+msgstr "Traduccions i compatibilitat amb llengües"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Undo"
+msgstr "Desfés"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the addition"
+msgstr "Desfés l'addició"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the removal"
+msgstr "Desfés la supressió"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Unofficial Agama extension"
+msgstr "Extensió no oficial d'Agama"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Unsupported Agama version"
+msgstr "Versió d'Agama no compatible"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Updating the installation set"
+msgstr "Actualitzant els paquets que s'instal·laran"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Version"
+msgstr "Versió"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Versions"
+msgstr "Versions"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Waiting for the installer to load the repositories…"
+msgstr "Esperant que l'instal·lador carregui els repositoris…"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
+msgstr "Quan s'instal·la amb l'opció d'arrencada inst.dud=, aquesta extensió desactiva l'accés remot a tot l'instal·lador (inst.remote=0). Per permetre'l, arrenqueu amb inst.remote=1."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Will be installed as a dependency; it cannot be deselected here."
+msgstr "S'instal·larà com a dependència; no es pot desseleccionar aquí."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
+msgstr "Amb l'accés remot, qualsevol persona de la xarxa pot obrir la pàgina d'inici de sessió de l'instal·lador i veure, sense iniciar cap sessió, els paquets disponibles i els que s'instal·laran. Permeteu-lo només en una xarxa de confiança."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "You have not selected any packages."
+msgstr "No heu seleccionat cap paquet."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total %s package will be installed."
+msgid_plural "in total %s packages will be installed."
+msgstr[0] "en total s'instal·larà %s paquet."
+msgstr[1] "en total s'instal·laran %s paquets."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total about 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total about %s package will be installed."
+msgid_plural "in total about %s packages will be installed."
+msgstr[0] "en total s'instal·larà aproximadament %s paquet."
+msgstr[1] "en total s'instal·laran aproximadament %s paquets."
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "the pattern %s"
+msgstr "patró %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "the product"
+msgstr "producte"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "without %s"
+msgstr "sense %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "…and %s more"
+msgid_plural "…and %s more"
+msgstr[0] "…i %s més"
+msgstr[1] "…i %s més"

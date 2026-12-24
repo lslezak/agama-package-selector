@@ -2392,8 +2392,11 @@ the source language and the fallback.
 - **Catalogs:** `po/agama-package-selector.pot` is the template and `po/<name>.po` are the
   translations. A catalog is named like a locale without the encoding: `de`, `pt_BR`, `zh_CN`.
   For the locale `de_AT.UTF-8`, `de_AT` is tried first, then `de`. Fuzzy, obsolete and
-  untranslated messages are left out, so they are shown in English. No translations are
-  committed yet; they come from translators (README).
+  untranslated messages are left out, so they are shown in English. The
+  15 languages of Agama's menu are translated (ca, de, es, fi, fr, id, it, ja, ka, pt_BR, ru, sv,
+  uk, zh_CN, zh_TW). They were machine-translated on 2026-12-24, with Agama's own terms for
+  "pattern", "repository" and so on, and need a review by native speakers (README). A unit test
+  checks the plural forms and the placeholders.
 - **Marking strings:** `_("text")`, `n_("singular", "plural", n)` and `N_("text")` (marks a
   string for extraction that is translated later, for example a constant). Placeholders are
   printf-style, `%s`, `%d`, or positional `%1$s`, which let a translation reorder them. `format()`

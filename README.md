@@ -132,6 +132,10 @@ texts in the code, `npm run i18n` updates the template and merges it into the ex
 files (with `msgmerge`, when installed); the tests fail while the template is out of date. Fuzzy
 and untranslated messages are shown in English.
 
+There are translations for all languages of Agama's language menu. They were machine-translated
+(with Agama's own terms where it has them) and not yet reviewed by native speakers, so corrections
+are welcome.
+
 ## Releasing a new version
 
 See [deploy/RELEASING.md](deploy/RELEASING.md).

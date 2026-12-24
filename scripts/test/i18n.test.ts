@@ -1,7 +1,7 @@
 // Translations, build side (§12a, §14): extraction, the template, PO parsing, plural
 // expressions, and the catalogs of the page (Vite) and the card (modules next to its script).
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { build } from "esbuild";
@@ -29,6 +29,28 @@ describe("the template", () => {
     const { pot, problems } = generate();
     expect(problems).toEqual([]);
     expect(readFileSync(POT_FILE, "utf8")).toBe(pot);
+  });
+});
+
+describe("the translations", () => {
+  const files = readdirSync(path.join(repo, "po")).filter((f) => f.endsWith(".po"));
+  // "%1$s" and "%s" take the same kind of argument; a positional one may move.
+  const placeholders = (s: string) => (s.match(/%(\d+\$)?[sd]/g) ?? []).map((p) => p.replace(/\d+\$/, "")).sort();
+
+  it("exist for the languages of Agama's menu", () => {
+    // sources/agama/web/src/languages.json, without English; fi came after 2026-12-07.
+    const agama = "ca de es fi fr id it ja ka pt_BR ru sv uk zh_CN zh_TW".split(" ");
+    expect(files.map((f) => path.basename(f, ".po")).sort()).toEqual(agama);
+  });
+
+  it.each(files)("%s has the right plural forms and placeholders", (file) => {
+    const { headers, entries } = parsePo(readFileSync(path.join(repo, "po", file), "utf8"));
+    const { nplurals } = pluralFunction(headers["plural-forms"]);
+    expect(headers["language"]).toBe(path.basename(file, ".po"));
+    for (const [msgid, { plural, msgstr }] of entries) {
+      expect(msgstr, msgid).toHaveLength(plural === undefined ? 1 : nplurals);
+      for (const s of msgstr) expect(placeholders(s), msgid).toEqual(placeholders(msgid));
+    }
   });
 });
 

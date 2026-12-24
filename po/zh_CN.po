@@ -1,0 +1,835 @@
+# Simplified Chinese translations of the Agama package selector.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: agama-package-selector\n"
+"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d change (+%d −%d)"
+msgid_plural "%d changes (+%d −%d)"
+msgstr[0] "%d 项更改 (+%d −%d)"
+
+#: packages/web/src/components/StateViews.tsx
+#, c-format
+msgid "%d change that was not applied has been discarded."
+msgid_plural "%d changes that were not applied have been discarded."
+msgstr[0] "已放弃 %d 项未应用的更改。"
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to add"
+msgid_plural "%d packages to add"
+msgstr[0] "要添加 %d 个软件包"
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to remove"
+msgid_plural "%d packages to remove"
+msgstr[0] "要去除 %d 个软件包"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d selected package is not available: %s"
+msgid_plural "%d selected packages are not available: %s"
+msgstr[0] "%d 个已选软件包不可用：%s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%d versions"
+msgstr "%d 个版本"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%s (%d)"
+msgstr "%s (%d)"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package manually selected"
+msgid_plural "%s packages manually selected"
+msgstr[0] "已手动选择 %s 个软件包"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package not found"
+msgid_plural "%s packages not found"
+msgstr[0] "未找到 %s 个软件包"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total"
+msgid_plural "%s packages selected in total"
+msgstr[0] "共选择 %s 个软件包"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total (estimate)"
+msgid_plural "%s packages selected in total (estimate)"
+msgstr[0] "共选择 %s 个软件包（估计）"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%s pending change"
+msgid_plural "%s pending changes"
+msgstr[0] "%s 项待应用的更改"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s selected"
+msgid_plural "%s selected"
+msgstr[0] "已选择 %s 个"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · %s packages"
+msgstr "%s · %s 个软件包"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · will be installed"
+msgstr "%s · 将安装"
+
+#. TRANSLATORS: joins "Additional 3 packages selected" and "in total 873 packages will be installed." into one sentence
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s, %s"
+msgstr "%s，%s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "(selected)"
+msgstr "（已选择）"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "+%d"
+msgstr "+%d"
+
+#. TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid ", "
+msgstr "，"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "About the estimate"
+msgstr "关于估计"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Actions"
+msgstr "操作"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] "已选择 %s 个额外软件包"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Additional packages"
+msgstr "额外软件包"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "Agama used space %s"
+msgstr "Agama 计算的占用空间：%s"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Also installed because of %s: removing it from your selection does not remove it."
+msgstr "还会因以下原因安装：%s。从选择中去除不会取消安装。"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Application"
+msgstr "应用程序"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Apply"
+msgstr "应用"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Arch"
+msgstr "架构"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Automatically selected"
+msgstr "自动选择"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Back to installer"
+msgstr "返回安装程序"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Breadcrumbs"
+msgstr "面包屑导航"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Built"
+msgstr "构建时间"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Cancel"
+msgstr "取消"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Change packages"
+msgstr "更改软件包"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Changes are pending until they are applied."
+msgstr "更改在应用之前处于待定状态。"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Close details"
+msgstr "关闭细节"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Computed with a zypper dry run from the installer's selection, including the packages for this machine's hardware and file systems. The installer also adds packages for the storage setup and the boot loader, which the estimate does not know about, so the real installation is usually somewhat larger."
+msgstr "根据安装程序中的选择通过 zypper 试运行计算得出，包括适用于此计算机的硬件和文件系统的软件包。安装程序还会添加用于存储设置和引导加载程序的软件包，而估计不包含这些软件包，因此实际安装通常会稍大一些。"
+
+#: packages/web/src/components/InstallSetSummary.tsx packages/web/src/components/StateViews.tsx
+msgid "Computing the installation set…"
+msgstr "正在计算要安装的软件包…"
+
+#: packages/web/src/App.tsx
+msgid "Connecting to the installer…"
+msgstr "正在连接安装程序…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connecting…"
+msgstr "正在连接…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connection lost"
+msgstr "连接已断开"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Continue"
+msgstr "继续"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Could not log in. Please, make sure that the password is correct."
+msgstr "无法登录。请确保口令正确。"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Debug"
+msgstr "调试"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Default"
+msgstr "默认"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Default packages"
+msgstr "默认软件包"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts"
+msgstr "依赖关系冲突"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts (estimate)"
+msgstr "依赖关系冲突（估计）"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Desktop applications"
+msgstr "桌面应用程序"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "Details are shown for version %s."
+msgstr "显示的是版本 %s 的细节。"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Development"
+msgstr "开发"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Discard"
+msgstr "放弃"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Documentation"
+msgstr "文档"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Done"
+msgstr "完成"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Download size"
+msgstr "下载大小"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Drivers and firmware for certain hardware"
+msgstr "适用于特定硬件的驱动程序和固件"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Estimated installation set"
+msgstr "估计要安装的软件包"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Estimated to be installed as a dependency; it cannot be deselected here."
+msgstr "估计将作为依赖项安装；无法在此处取消选择。"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr "扩展：软件包选择"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "For more details or to report a problem see the project page:"
+msgstr "有关更多细节或要报告问题，请参见项目页面："
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
+msgstr "要获得准确的列表，请使用引导选项 inst.dud= 安装软件包选择器，或使用 inst.solver_testcase=1 引导。"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Hardware"
+msgstr "硬件"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Hide the issues"
+msgstr "隐藏问题"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Homepage"
+msgstr "主页"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "In pattern: %s"
+msgstr "属于软件集：%s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total %s package will be installed."
+msgid_plural "In total %s packages will be installed."
+msgstr[0] "总共将安装 %s 个软件包。"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] "总共将安装约 %s 个软件包。"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Individually selected packages, in addition to the patterns."
+msgstr "除软件集以外单独选择的软件包。"
+
+#. TRANSLATORS: First breadcrumb item, the link to the installer's main page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Installation"
+msgstr "安装"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Installed anyway because of %s; it cannot be deselected here."
+msgstr "仍会因以下原因安装：%s。无法在此处取消选择。"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Installed automatically"
+msgstr "自动安装"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Known limitations:"
+msgstr "已知限制："
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Label"
+msgstr "标签"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Labels"
+msgstr "标签"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "License"
+msgstr "许可证"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Loading details"
+msgstr "正在加载细节"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Loading the package list…"
+msgstr "正在加载软件包列表…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Loading…"
+msgstr "正在加载…"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Localization"
+msgstr "本地化"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in"
+msgstr "登录"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in with the installer password to select packages for installation."
+msgstr "请使用安装程序的口令登录，以选择要安装的软件包。"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Manage my selection"
+msgstr "管理我的选择"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionCheckbox.tsx
+msgid "Manually selected"
+msgstr "手动选择"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Manually selected packages"
+msgstr "手动选择的软件包"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Multi-lib"
+msgstr "Multi-lib"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Name"
+msgstr "名称"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "No installation set"
+msgstr "安装列表不可用"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "No packages match the search and filters."
+msgstr "没有与搜索和过滤条件匹配的软件包。"
+
+#: packages/ui-extension/src/software.tsx
+msgid "None selected"
+msgstr "未选择任何软件包"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Not found"
+msgstr "未找到"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
+msgstr "未选择"
+
+#: packages/ui-extension/src/view.ts
+msgid "Package data service is not running"
+msgstr "软件包数据服务未运行"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Package list updated"
+msgstr "软件包列表已更新"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Package list; use the arrow keys to move, Space to select and Enter to show or hide the details"
+msgstr "软件包列表；使用箭头键移动，空格键选择，回车键显示或隐藏细节"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Package selection"
+msgstr "软件包选择"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Package selection is not available during installation"
+msgstr "安装期间无法选择软件包"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Package summaries and descriptions are available only in English."
+msgstr "软件包的摘要和描述仅提供英文版本。"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Packages"
+msgstr "软件包"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages are selected by name. The installer decides which version, architecture and repository is used."
+msgstr "软件包按名称选择。使用哪个版本、架构和储存库由安装程序决定。"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages can only be added. Packages needed by the product, by the selected patterns or by other packages cannot be deselected."
+msgstr "只能添加软件包。无法取消选择产品、所选软件集或其他软件包所需的软件包。"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages that are not found in the repositories make the installer report an issue."
+msgstr "如果在储存库中找不到软件包，安装程序会报告问题。"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Packages that define a pattern"
+msgstr "定义软件集的软件包"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to add"
+msgstr "要添加的软件包"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to remove"
+msgstr "要去除的软件包"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Password"
+msgstr "口令"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/kind-label.ts
+msgid "Pattern"
+msgstr "软件集"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Pattern: %s"
+msgstr "软件集：%s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Patterns that include it"
+msgstr "包含它的软件集"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending add"
+msgstr "待添加"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackagesPage.tsx
+msgid "Pending changes"
+msgstr "待应用的更改"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending remove"
+msgstr "待去除"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Product"
+msgstr "产品"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Product: %s"
+msgstr "产品：%s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Provides"
+msgstr "提供"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reading the package lists of the repositories…"
+msgstr "正在读取储存库的软件包列表…"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Recommends"
+msgstr "推荐"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Release packages of products"
+msgstr "产品的发行软件包"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reload"
+msgstr "重载"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Remove"
+msgstr "去除"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Remove from selection"
+msgstr "从选择中去除"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx
+msgid "Repository"
+msgstr "储存库"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Requires"
+msgstr "需要"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/StateViews.tsx
+msgid "Retry"
+msgstr "重试"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Review"
+msgstr "查看"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Review the changes"
+msgstr "查看更改"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search by name or summary"
+msgstr "按名称或摘要搜索"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search packages"
+msgstr "搜索软件包"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Security and privacy:"
+msgstr "安全和隐私："
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+#, c-format
+msgid "Select %s"
+msgstr "选择 %s"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Select a product in the installer first"
+msgstr "请先在安装程序中选择产品"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select any package of the repositories in addition to the patterns."
+msgstr "除软件集以外，还可选择储存库中的任意软件包。"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Select for installation"
+msgstr "选择安装"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select packages"
+msgstr "选择软件包"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Selected"
+msgstr "已选择"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Selection applied"
+msgstr "已应用选择"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Sending the selection to the installer…"
+msgstr "正在将选择发送给安装程序…"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Show the issues"
+msgstr "显示问题"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "Showing %s of %s packages"
+msgstr "显示 %s 个软件包，共 %s 个"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Size"
+msgstr "大小"
+
+#. TRANSLATORS: Breadcrumb item, the link to the installer's Software page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Software"
+msgstr "软件"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Something went wrong"
+msgstr "出了点问题"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Source package"
+msgstr "源代码包"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Status"
+msgstr "状态"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Summary"
+msgstr "摘要"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Supplements"
+msgstr "补充"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "The change is pending; apply it to send it to the installer."
+msgstr "更改待应用；应用后才会发送给安装程序。"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "The details could not be loaded."
+msgstr "无法加载细节。"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The installation has started, so the software selection cannot be changed anymore."
+msgstr "安装已开始，因此无法再更改软件选择。"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installation has started; the changes were not applied."
+msgstr "安装已开始；更改未应用。"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The installation set could not be computed"
+msgstr "无法计算要安装的软件包"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer could not be reached; the changes were not applied."
+msgstr "无法连接到安装程序；更改未应用。"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer is updating the software proposal: %s"
+msgstr "安装程序正在更新软件建议：%s"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer is updating the software proposal…"
+msgstr "安装程序正在更新软件建议…"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer rejected the changes: %s"
+msgstr "安装程序拒绝了更改：%s"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer reports %d software issue"
+msgid_plural "The installer reports %d software issues"
+msgstr[0] "安装程序报告了 %d 个软件问题"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The last package list is still shown."
+msgstr "仍显示上一个软件包列表。"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
+msgstr "仅当使用引导选项 inst.dud= 安装软件包选择器（同时会设置 inst.solver_testcase=1）或直接设置该选项时，要安装的全部软件包的列表才是准确的。否则为估计值。"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is not running"
+msgstr "软件包数据服务未运行"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is starting…"
+msgstr "软件包数据服务正在启动…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service reported a problem"
+msgstr "软件包数据服务报告了一个问题"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The package data service was updated (%s). Reload to update this page."
+msgstr "软件包数据服务已更新 (%s)。请重载以更新此页面。"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package list is provided by the agama-package-selector service on the installer system. Check its state with:"
+msgstr "软件包列表由安装程序系统上的 agama-package-selector 服务提供。可使用以下命令检查其状态："
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The selection was sent; the installer is still updating the proposal."
+msgstr "选择已发送；安装程序仍在更新建议。"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The set leaves out the requests that cause the conflicts."
+msgstr "列表中不包含导致冲突的请求。"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "There are no pending changes."
+msgstr "没有待应用的更改。"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "There are no repositories with package data yet."
+msgstr "尚无包含软件包数据的储存库。"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "This package is not available in the configured repositories."
+msgstr "已配置的储存库中没有此软件包。"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This package selection is an unofficial extension. It is not part of the Agama installer and it is not supported by the Agama project."
+msgstr "此软件包选择功能是非官方扩展。它不是 Agama 安装程序的一部分，也不受 Agama 项目支持。"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page needs the Agama API version 2."
+msgstr "此页面需要 Agama API 版本 2。"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page updates itself as soon as the service has published the data."
+msgstr "服务发布数据后，此页面会自动更新。"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Translations and language support"
+msgstr "翻译和语言支持"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Undo"
+msgstr "撤销"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the addition"
+msgstr "撤销添加"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the removal"
+msgstr "撤销去除"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Unofficial Agama extension"
+msgstr "非官方 Agama 扩展"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Unsupported Agama version"
+msgstr "不支持的 Agama 版本"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Updating the installation set"
+msgstr "正在更新要安装的软件包"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Version"
+msgstr "版本"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Versions"
+msgstr "版本"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Waiting for the installer to load the repositories…"
+msgstr "正在等待安装程序加载储存库…"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
+msgstr "使用引导选项 inst.dud= 安装时，此扩展会禁用对整个安装程序的远程访问 (inst.remote=0)。要允许远程访问，请使用 inst.remote=1 引导。"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Will be installed as a dependency; it cannot be deselected here."
+msgstr "将作为依赖项安装；无法在此处取消选择。"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
+msgstr "启用远程访问后，网络中的任何人都可以打开安装程序的登录页面，并且无需登录即可查看可用的软件包和要安装的软件包。请仅在可信网络中允许远程访问。"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "You have not selected any packages."
+msgstr "您尚未选择任何软件包。"
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total %s package will be installed."
+msgid_plural "in total %s packages will be installed."
+msgstr[0] "总共将安装 %s 个软件包。"
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total about 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total about %s package will be installed."
+msgid_plural "in total about %s packages will be installed."
+msgstr[0] "总共将安装约 %s 个软件包。"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "the pattern %s"
+msgstr "软件集 %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "the product"
+msgstr "产品"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "without %s"
+msgstr "不包括 %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "…and %s more"
+msgid_plural "…and %s more"
+msgstr[0] "…以及另外 %s 个"

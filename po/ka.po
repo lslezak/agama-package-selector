@@ -1,0 +1,853 @@
+# Georgian translations of the Agama package selector.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: agama-package-selector\n"
+"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: ka\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d change (+%d −%d)"
+msgid_plural "%d changes (+%d −%d)"
+msgstr[0] "%d ცვლილება (+%d −%d)"
+msgstr[1] "%d ცვლილება (+%d −%d)"
+
+#: packages/web/src/components/StateViews.tsx
+#, c-format
+msgid "%d change that was not applied has been discarded."
+msgid_plural "%d changes that were not applied have been discarded."
+msgstr[0] "%d გამოუყენებელი ცვლილება გაუქმდა."
+msgstr[1] "%d გამოუყენებელი ცვლილება გაუქმდა."
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to add"
+msgid_plural "%d packages to add"
+msgstr[0] "დაემატება %d პაკეტი"
+msgstr[1] "დაემატება %d პაკეტი"
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to remove"
+msgid_plural "%d packages to remove"
+msgstr[0] "წაიშლება %d პაკეტი"
+msgstr[1] "წაიშლება %d პაკეტი"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d selected package is not available: %s"
+msgid_plural "%d selected packages are not available: %s"
+msgstr[0] "%d არჩეული პაკეტი ხელმისაწვდომი არაა: %s"
+msgstr[1] "%d არჩეული პაკეტი ხელმისაწვდომი არაა: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%d versions"
+msgstr "%d ვერსია"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%s (%d)"
+msgstr "%s (%d)"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package manually selected"
+msgid_plural "%s packages manually selected"
+msgstr[0] "ხელით არჩეულია %s პაკეტი"
+msgstr[1] "ხელით არჩეულია %s პაკეტი"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package not found"
+msgid_plural "%s packages not found"
+msgstr[0] "ვერ მოიძებნა %s პაკეტი"
+msgstr[1] "ვერ მოიძებნა %s პაკეტი"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total"
+msgid_plural "%s packages selected in total"
+msgstr[0] "სულ არჩეულია %s პაკეტი"
+msgstr[1] "სულ არჩეულია %s პაკეტი"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total (estimate)"
+msgid_plural "%s packages selected in total (estimate)"
+msgstr[0] "სულ არჩეულია %s პაკეტი (შეფასება)"
+msgstr[1] "სულ არჩეულია %s პაკეტი (შეფასება)"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%s pending change"
+msgid_plural "%s pending changes"
+msgstr[0] "%s მომლოდინე ცვლილება"
+msgstr[1] "%s მომლოდინე ცვლილება"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s selected"
+msgid_plural "%s selected"
+msgstr[0] "არჩეულია %s"
+msgstr[1] "არჩეულია %s"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · %s packages"
+msgstr "%s · %s პაკეტი"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · will be installed"
+msgstr "%s · დაყენდება"
+
+#. TRANSLATORS: joins "Additional 3 packages selected" and "in total 873 packages will be installed." into one sentence
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s, %s"
+msgstr "%s, %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "(selected)"
+msgstr "(არჩეულია)"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "+%d"
+msgstr "+%d"
+
+#. TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid ", "
+msgstr ", "
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "About the estimate"
+msgstr "შეფასების შესახებ"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Actions"
+msgstr "ქმედებები"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] "არჩეულია %s დამატებითი პაკეტი"
+msgstr[1] "არჩეულია %s დამატებითი პაკეტი"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Additional packages"
+msgstr "დამატებითი პაკეტები"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "Agama used space %s"
+msgstr "გამოყენებული ადგილი Agama-ს მიხედვით: %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Also installed because of %s: removing it from your selection does not remove it."
+msgstr "ასევე ყენდება შემდეგი მიზეზით: %s. თქვენი არჩევანიდან წაშლა მის დაყენებას არ გააუქმებს."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Application"
+msgstr "აპლიკაცია"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Apply"
+msgstr "გადატარება"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Arch"
+msgstr "არქ."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Automatically selected"
+msgstr "ავტომატურად არჩეული"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Back to installer"
+msgstr "დაყენების პროგრამაში დაბრუნება"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Breadcrumbs"
+msgstr "ნავიგაციის პანელი"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Built"
+msgstr "აგებულია"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Cancel"
+msgstr "გაუქმება"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Change packages"
+msgstr "პაკეტების შეცვლა"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Changes are pending until they are applied."
+msgstr "ცვლილებები მომლოდინეა, სანამ არ გადაატარებთ."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Close details"
+msgstr "დეტალების დახურვა"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Computed with a zypper dry run from the installer's selection, including the packages for this machine's hardware and file systems. The installer also adds packages for the storage setup and the boot loader, which the estimate does not know about, so the real installation is usually somewhat larger."
+msgstr "გამოთვლილია zypper-ის საცდელი გაშვებით დაყენების პროგრამის არჩევანის მიხედვით, ამ კომპიუტერის აპარატურისა და ფაილური სისტემების პაკეტების ჩათვლით. დაყენების პროგრამა ასევე ამატებს პაკეტებს საცავის მორგებისა და ჩამტვირთავისთვის, რომლებიც შეფასებისთვის უცნობია, ამიტომ რეალური დაყენება, ჩვეულებრივ, ცოტა უფრო დიდია."
+
+#: packages/web/src/components/InstallSetSummary.tsx packages/web/src/components/StateViews.tsx
+msgid "Computing the installation set…"
+msgstr "დასაყენებელი პაკეტების გამოთვლა…"
+
+#: packages/web/src/App.tsx
+msgid "Connecting to the installer…"
+msgstr "დაყენების პროგრამასთან დაკავშირება…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connecting…"
+msgstr "დაკავშირება…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connection lost"
+msgstr "კავშირი დაიკარგა"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Continue"
+msgstr "გაგრძელება"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Could not log in. Please, make sure that the password is correct."
+msgstr "შესვლის შეცდომა. დარწმუნდით, რომ პაროლი სწორია."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Debug"
+msgstr "გამართვა"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Default"
+msgstr "ნაგულისხმევი"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Default packages"
+msgstr "ნაგულისხმევი პაკეტები"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts"
+msgstr "დამოკიდებულებების კონფლიქტები"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts (estimate)"
+msgstr "დამოკიდებულებების კონფლიქტები (შეფასება)"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Desktop applications"
+msgstr "სამუშაო მაგიდის აპლიკაციები"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "Details are shown for version %s."
+msgstr "ნაჩვენებია %s ვერსიის დეტალები."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Development"
+msgstr "პროგრამირება"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Discard"
+msgstr "მოცილება"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Documentation"
+msgstr "დოკუმენტაცია"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Done"
+msgstr "მზადაა"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Download size"
+msgstr "გადმოსაწერის ზომა"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Drivers and firmware for certain hardware"
+msgstr "დრაივერები და მიკროკოდი გარკვეული აპარატურისთვის"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Estimated installation set"
+msgstr "დასაყენებელი პაკეტების შეფასება"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Estimated to be installed as a dependency; it cannot be deselected here."
+msgstr "შეფასებით, დაყენდება, როგორც დამოკიდებულება. აქ მისი არჩევის გაუქმება შეუძლებელია."
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr "გაფართოება: პაკეტების არჩევა"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "For more details or to report a problem see the project page:"
+msgstr "მეტი დეტალისთვის ან პრობლემის შესატყობინებლად იხილეთ პროექტის გვერდი:"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
+msgstr "ზუსტი სიის მისაღებად დააყენეთ პაკეტების ამრჩევი ჩატვირთვის პარამეტრით inst.dud= ან ჩატვირთეთ პარამეტრით inst.solver_testcase=1."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Hardware"
+msgstr "აპარატურა"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Hide the issues"
+msgstr "პრობლემების დამალვა"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Homepage"
+msgstr "ვებგვერდი"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "In pattern: %s"
+msgstr "ნიმუშში: %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total %s package will be installed."
+msgid_plural "In total %s packages will be installed."
+msgstr[0] "სულ დაყენდება %s პაკეტი."
+msgstr[1] "სულ დაყენდება %s პაკეტი."
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] "სულ დაყენდება დაახლოებით %s პაკეტი."
+msgstr[1] "სულ დაყენდება დაახლოებით %s პაკეტი."
+
+#: packages/ui-extension/src/software.tsx
+msgid "Individually selected packages, in addition to the patterns."
+msgstr "ცალკე არჩეული პაკეტები, ნიმუშების დამატებით."
+
+#. TRANSLATORS: First breadcrumb item, the link to the installer's main page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Installation"
+msgstr "დაყენება"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Installed anyway because of %s; it cannot be deselected here."
+msgstr "მაინც დაყენდება შემდეგი მიზეზით: %s. აქ მისი არჩევის გაუქმება შეუძლებელია."
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Installed automatically"
+msgstr "ყენდება ავტომატურად"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Known limitations:"
+msgstr "ცნობილი შეზღუდვები:"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Label"
+msgstr "ჭდე"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Labels"
+msgstr "ჭდეები"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "License"
+msgstr "ლიცენზია"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Loading details"
+msgstr "დეტალების ჩატვირთვა"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Loading the package list…"
+msgstr "პაკეტების სიის ჩატვირთვა…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Loading…"
+msgstr "ჩატვირთვა…"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Localization"
+msgstr "ლოკალიზაცია"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in"
+msgstr "შესვლა"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in with the installer password to select packages for installation."
+msgstr "დასაყენებელი პაკეტების ასარჩევად შედით დაყენების პროგრამის პაროლით."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Manage my selection"
+msgstr "ჩემი არჩევანის მართვა"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionCheckbox.tsx
+msgid "Manually selected"
+msgstr "ხელით არჩეული"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Manually selected packages"
+msgstr "ხელით არჩეული პაკეტები"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Multi-lib"
+msgstr "Multi-lib"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Name"
+msgstr "სახელი"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "No installation set"
+msgstr "დაყენების სია ხელმისაწვდომი არაა"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "No packages match the search and filters."
+msgstr "ძებნას და ფილტრებს პაკეტი არ ემთხვევა."
+
+#: packages/ui-extension/src/software.tsx
+msgid "None selected"
+msgstr "არჩეული არაფერია"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Not found"
+msgstr "ვერ მოიძებნა"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
+msgstr "არაა არჩეული"
+
+#: packages/ui-extension/src/view.ts
+msgid "Package data service is not running"
+msgstr "პაკეტების მონაცემების სერვისი გაშვებული არაა"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Package list updated"
+msgstr "პაკეტების სია განახლდა"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Package list; use the arrow keys to move, Space to select and Enter to show or hide the details"
+msgstr "პაკეტების სია; გადასაადგილებლად გამოიყენეთ ისრები, ასარჩევად - Space, დეტალების საჩვენებლად ან დასამალად კი - Enter"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Package selection"
+msgstr "პაკეტების არჩევა"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Package selection is not available during installation"
+msgstr "პაკეტების არჩევა დაყენებისას ხელმისაწვდომი არაა"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Package summaries and descriptions are available only in English."
+msgstr "პაკეტების მოკლე და სრული აღწერები მხოლოდ ინგლისურ ენაზეა ხელმისაწვდომი."
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Packages"
+msgstr "პაკეტები"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages are selected by name. The installer decides which version, architecture and repository is used."
+msgstr "პაკეტები სახელით აირჩევა. დაყენების პროგრამა წყვეტს, რომელი ვერსია, არქიტექტურა და რეპოზიტორია იქნება გამოყენებული."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages can only be added. Packages needed by the product, by the selected patterns or by other packages cannot be deselected."
+msgstr "პაკეტების მხოლოდ დამატებაა შესაძლებელი. პროდუქტისთვის, არჩეული ნიმუშებისთვის ან სხვა პაკეტებისთვის საჭირო პაკეტების არჩევის გაუქმება შეუძლებელია."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages that are not found in the repositories make the installer report an issue."
+msgstr "თუ პაკეტი რეპოზიტორიებში ვერ მოიძებნა, დაყენების პროგრამა პრობლემას გაცნობებთ."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Packages that define a pattern"
+msgstr "პაკეტები, რომლებიც ნიმუშს აღწერენ"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to add"
+msgstr "დასამატებელი პაკეტები"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to remove"
+msgstr "წასაშლელი პაკეტები"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Password"
+msgstr "პაროლი"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/kind-label.ts
+msgid "Pattern"
+msgstr "ნიმუში"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Pattern: %s"
+msgstr "ნიმუში: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Patterns that include it"
+msgstr "ნიმუშები, რომლებიც მას შეიცავს"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending add"
+msgstr "დაემატება"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackagesPage.tsx
+msgid "Pending changes"
+msgstr "მომლოდინე ცვლილებები"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending remove"
+msgstr "წაიშლება"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Product"
+msgstr "პროდუქტი"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Product: %s"
+msgstr "პროდუქტი: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Provides"
+msgstr "მოიცავს"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reading the package lists of the repositories…"
+msgstr "რეპოზიტორიების პაკეტების სიების წაკითხვა…"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Recommends"
+msgstr "რეკომენდებულია"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Release packages of products"
+msgstr "პროდუქტების გამოშვების პაკეტები"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reload"
+msgstr "თავიდან ჩატვირთვა"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Remove"
+msgstr "წაშლა"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Remove from selection"
+msgstr "არჩევანიდან წაშლა"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx
+msgid "Repository"
+msgstr "რეპოზიტორია"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Requires"
+msgstr "მოითხოვს"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/StateViews.tsx
+msgid "Retry"
+msgstr "თავიდან ცდა"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Review"
+msgstr "გადახედვა"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Review the changes"
+msgstr "ცვლილებების გადახედვა"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search by name or summary"
+msgstr "ძებნა სახელით ან მოკლე აღწერით"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search packages"
+msgstr "პაკეტების ძებნა"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Security and privacy:"
+msgstr "უსაფრთხოება და კონფიდენციალობა:"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+#, c-format
+msgid "Select %s"
+msgstr "%s-ის არჩევა"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Select a product in the installer first"
+msgstr "ჯერ აირჩიეთ პროდუქტი დაყენების პროგრამაში"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select any package of the repositories in addition to the patterns."
+msgstr "აირჩიეთ ნებისმიერი პაკეტი რეპოზიტორიებიდან, ნიმუშების დამატებით."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Select for installation"
+msgstr "დასაყენებლად არჩევა"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select packages"
+msgstr "პაკეტების არჩევა"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Selected"
+msgstr "არჩეული"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Selection applied"
+msgstr "არჩევანი გადატარდა"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Sending the selection to the installer…"
+msgstr "არჩევანის გაგზავნა დაყენების პროგრამისთვის…"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Show the issues"
+msgstr "პრობლემების ჩვენება"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "Showing %s of %s packages"
+msgstr "ნაჩვენებია %s პაკეტი %s-დან"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Size"
+msgstr "ზომა"
+
+#. TRANSLATORS: Breadcrumb item, the link to the installer's Software page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Software"
+msgstr "პროგრამები"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Something went wrong"
+msgstr "რაღაც არასწორია"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Source package"
+msgstr "კოდის პაკეტი"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Status"
+msgstr "სტატუსი"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Summary"
+msgstr "მოკლე აღწერა"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Supplements"
+msgstr "ავსებს"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "The change is pending; apply it to send it to the installer."
+msgstr "ცვლილება მომლოდინეა. დაყენების პროგრამისთვის გასაგზავნად გადაატარეთ ის."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "The details could not be loaded."
+msgstr "დეტალების ჩატვირთვა შეუძლებელია."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The installation has started, so the software selection cannot be changed anymore."
+msgstr "დაყენება დაიწყო, ამიტომ პროგრამების არჩევანის შეცვლა უკვე შეუძლებელია."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installation has started; the changes were not applied."
+msgstr "დაყენება დაიწყო. ცვლილებები არ გადატარებულა."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The installation set could not be computed"
+msgstr "დასაყენებელი პაკეტების გამოთვლა შეუძლებელია"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer could not be reached; the changes were not applied."
+msgstr "დაყენების პროგრამასთან დაკავშირება შეუძლებელია. ცვლილებები არ გადატარებულა."
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer is updating the software proposal: %s"
+msgstr "დაყენების პროგრამა აახლებს პროგრამების შემოთავაზებას: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer is updating the software proposal…"
+msgstr "დაყენების პროგრამა აახლებს პროგრამების შემოთავაზებას…"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer rejected the changes: %s"
+msgstr "დაყენების პროგრამამ ცვლილებები უარყო: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer reports %d software issue"
+msgid_plural "The installer reports %d software issues"
+msgstr[0] "დაყენების პროგრამა იუწყება პროგრამების %d პრობლემის შესახებ"
+msgstr[1] "დაყენების პროგრამა იუწყება პროგრამების %d პრობლემის შესახებ"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The last package list is still shown."
+msgstr "ჯერ კიდევ ნაჩვენებია პაკეტების ბოლო სია."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
+msgstr "ყველა დასაყენებელი პაკეტის სია ზუსტია მხოლოდ მაშინ, როცა პაკეტების ამრჩევი დაყენებულია ჩატვირთვის პარამეტრით inst.dud=, რომელიც ასევე აყენებს პარამეტრს inst.solver_testcase=1, ან როცა ეს პარამეტრი პირდაპირაა დაყენებული. სხვა შემთხვევაში ეს შეფასებაა."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is not running"
+msgstr "პაკეტების მონაცემების სერვისი გაშვებული არაა"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is starting…"
+msgstr "პაკეტების მონაცემების სერვისი ეშვება…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service reported a problem"
+msgstr "პაკეტების მონაცემების სერვისმა პრობლემა შეატყობინა"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The package data service was updated (%s). Reload to update this page."
+msgstr "პაკეტების მონაცემების სერვისი განახლდა (%s). გვერდის გასაახლებლად თავიდან ჩატვირთეთ ის."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package list is provided by the agama-package-selector service on the installer system. Check its state with:"
+msgstr "პაკეტების სიას დაყენების სისტემის სერვისი agama-package-selector იძლევა. მისი მდგომარეობა შეამოწმეთ ბრძანებით:"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The selection was sent; the installer is still updating the proposal."
+msgstr "არჩევანი გაიგზავნა. დაყენების პროგრამა შემოთავაზებას ჯერ კიდევ აახლებს."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The set leaves out the requests that cause the conflicts."
+msgstr "სია არ შეიცავს მოთხოვნებს, რომლებიც კონფლიქტებს იწვევენ."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "There are no pending changes."
+msgstr "მომლოდინე ცვლილებები არაა."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "There are no repositories with package data yet."
+msgstr "პაკეტების მონაცემების მქონე რეპოზიტორიები ჯერ არაა."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "This package is not available in the configured repositories."
+msgstr "ეს პაკეტი მორგებულ რეპოზიტორიებში ხელმისაწვდომი არაა."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This package selection is an unofficial extension. It is not part of the Agama installer and it is not supported by the Agama project."
+msgstr "პაკეტების ეს არჩევა არაოფიციალური გაფართოებაა. ის Agama-ს დაყენების პროგრამის ნაწილი არაა და Agama-ს პროექტს მისი მხარდაჭერა არ აქვს."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page needs the Agama API version 2."
+msgstr "ამ გვერდს Agama-ს API-ის მე-2 ვერსია სჭირდება."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page updates itself as soon as the service has published the data."
+msgstr "ეს გვერდი თავისით განახლდება, როგორც კი სერვისი მონაცემებს გამოაქვეყნებს."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Translations and language support"
+msgstr "თარგმანები და ენების მხარდაჭერა"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Undo"
+msgstr "დაბრუნება"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the addition"
+msgstr "დამატების გაუქმება"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the removal"
+msgstr "წაშლის გაუქმება"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Unofficial Agama extension"
+msgstr "Agama-ს არაოფიციალური გაფართოება"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Unsupported Agama version"
+msgstr "Agama-ს მხარდაუჭერელი ვერსია"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Updating the installation set"
+msgstr "დასაყენებელი პაკეტების განახლება"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Version"
+msgstr "ვერსია"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Versions"
+msgstr "ვერსიები"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Waiting for the installer to load the repositories…"
+msgstr "ლოდინი, სანამ დაყენების პროგრამა რეპოზიტორიებს ჩატვირთავს…"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
+msgstr "ჩატვირთვის პარამეტრით inst.dud= დაყენებისას ეს გაფართოება თიშავს დაშორებულ წვდომას მთელ დაყენების პროგრამაზე (inst.remote=0). მის დასაშვებად ჩატვირთეთ პარამეტრით inst.remote=1."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Will be installed as a dependency; it cannot be deselected here."
+msgstr "დაყენდება, როგორც დამოკიდებულება. აქ მისი არჩევის გაუქმება შეუძლებელია."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
+msgstr "დაშორებული წვდომისას ქსელში ნებისმიერს შეუძლია, გახსნას დაყენების პროგრამის შესვლის გვერდი და შესვლის გარეშე ნახოს ხელმისაწვდომი და დასაყენებელი პაკეტები. დაუშვით ის მხოლოდ სანდო ქსელში."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "You have not selected any packages."
+msgstr "პაკეტები არ აგირჩევიათ."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total %s package will be installed."
+msgid_plural "in total %s packages will be installed."
+msgstr[0] "სულ დაყენდება %s პაკეტი."
+msgstr[1] "სულ დაყენდება %s პაკეტი."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total about 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total about %s package will be installed."
+msgid_plural "in total about %s packages will be installed."
+msgstr[0] "სულ დაყენდება დაახლოებით %s პაკეტი."
+msgstr[1] "სულ დაყენდება დაახლოებით %s პაკეტი."
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "the pattern %s"
+msgstr "ნიმუში %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "the product"
+msgstr "პროდუქტი"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "without %s"
+msgstr "გარდა: %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "…and %s more"
+msgid_plural "…and %s more"
+msgstr[0] "…და კიდევ %s"
+msgstr[1] "…და კიდევ %s"

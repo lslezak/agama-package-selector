@@ -116,7 +116,7 @@ body,
 
 /* Narrow windows scroll sideways. */
 .aps-table {
-  min-width: 60rem;
+  min-width: 66rem;
 }
 
 /* Fixed row height: the virtualizer assumes 36 px rows. */
@@ -194,24 +194,26 @@ body,
 }
 
 .aps-table .aps-col-name {
-  width: 22%;
+  width: 21%;
   font-weight: var(--pf-t--global--font--weight--body--bold);
 }
 
+/* The summary gets the rest, about a quarter of the table. */
 .aps-table .aps-col-summary {
-  width: 26%;
+  width: auto;
 }
 
 .aps-table .aps-col-version {
-  width: 14%;
+  width: 13%;
 }
 
+/* Not a percentage: the heading with its sort icon must fit, also translated ("Größe", "Размер"). */
 .aps-table .aps-col-size {
-  width: 8%;
+  width: 8.5rem;
 }
 
 .aps-table .aps-col-labels {
-  width: 27%;
+  width: 25%;
 }
 
 /* One line: the rows have a fixed height. */

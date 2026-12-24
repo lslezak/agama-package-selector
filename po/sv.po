@@ -1,0 +1,853 @@
+# Swedish translations of the Agama package selector.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: agama-package-selector\n"
+"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d change (+%d −%d)"
+msgid_plural "%d changes (+%d −%d)"
+msgstr[0] "%d ändring (+%d −%d)"
+msgstr[1] "%d ändringar (+%d −%d)"
+
+#: packages/web/src/components/StateViews.tsx
+#, c-format
+msgid "%d change that was not applied has been discarded."
+msgid_plural "%d changes that were not applied have been discarded."
+msgstr[0] "%d ändring som inte hade tillämpats har kasserats."
+msgstr[1] "%d ändringar som inte hade tillämpats har kasserats."
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to add"
+msgid_plural "%d packages to add"
+msgstr[0] "%d paket att lägga till"
+msgstr[1] "%d paket att lägga till"
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to remove"
+msgid_plural "%d packages to remove"
+msgstr[0] "%d paket att ta bort"
+msgstr[1] "%d paket att ta bort"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d selected package is not available: %s"
+msgid_plural "%d selected packages are not available: %s"
+msgstr[0] "%d valt paket är inte tillgängligt: %s"
+msgstr[1] "%d valda paket är inte tillgängliga: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%d versions"
+msgstr "%d versioner"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%s (%d)"
+msgstr "%s (%d)"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package manually selected"
+msgid_plural "%s packages manually selected"
+msgstr[0] "%s paket manuellt valt"
+msgstr[1] "%s paket manuellt valda"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package not found"
+msgid_plural "%s packages not found"
+msgstr[0] "%s paket hittades inte"
+msgstr[1] "%s paket hittades inte"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total"
+msgid_plural "%s packages selected in total"
+msgstr[0] "%s paket valt totalt"
+msgstr[1] "%s paket valda totalt"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total (estimate)"
+msgid_plural "%s packages selected in total (estimate)"
+msgstr[0] "%s paket valt totalt (uppskattning)"
+msgstr[1] "%s paket valda totalt (uppskattning)"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%s pending change"
+msgid_plural "%s pending changes"
+msgstr[0] "%s väntande ändring"
+msgstr[1] "%s väntande ändringar"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s selected"
+msgid_plural "%s selected"
+msgstr[0] "%s valt"
+msgstr[1] "%s valda"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · %s packages"
+msgstr "%s · %s paket"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · will be installed"
+msgstr "%s · kommer att installeras"
+
+#. TRANSLATORS: joins "Additional 3 packages selected" and "in total 873 packages will be installed." into one sentence
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s, %s"
+msgstr "%s, %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "(selected)"
+msgstr "(valt)"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "+%d"
+msgstr "+%d"
+
+#. TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid ", "
+msgstr ", "
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "About the estimate"
+msgstr "Om uppskattningen"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Actions"
+msgstr "Åtgärder"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] "%s ytterligare paket valt"
+msgstr[1] "%s ytterligare paket valda"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Additional packages"
+msgstr "Ytterligare paket"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "Agama used space %s"
+msgstr "Använt utrymme enligt Agama: %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Also installed because of %s: removing it from your selection does not remove it."
+msgstr "Installeras även på grund av %s: att ta bort det från ditt val hindrar inte att det installeras."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Application"
+msgstr "Program"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Apply"
+msgstr "Tillämpa"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Arch"
+msgstr "Ark."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Automatically selected"
+msgstr "Automatiskt valt"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Back to installer"
+msgstr "Tillbaka till installationsprogrammet"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Breadcrumbs"
+msgstr "Brödsmulor"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Built"
+msgstr "Byggt"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Cancel"
+msgstr "Avbryt"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Change packages"
+msgstr "Ändra paket"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Changes are pending until they are applied."
+msgstr "Ändringar väntar tills de tillämpas."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Close details"
+msgstr "Stäng detaljer"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Computed with a zypper dry run from the installer's selection, including the packages for this machine's hardware and file systems. The installer also adds packages for the storage setup and the boot loader, which the estimate does not know about, so the real installation is usually somewhat larger."
+msgstr "Beräknat med en testkörning av zypper utifrån installationsprogrammets val, inklusive paketen för den här datorns hårdvara och filsystem. Installationsprogrammet lägger även till paket för lagringskonfigurationen och starthanteraren, som uppskattningen inte känner till, så den verkliga installationen är oftast något större."
+
+#: packages/web/src/components/InstallSetSummary.tsx packages/web/src/components/StateViews.tsx
+msgid "Computing the installation set…"
+msgstr "Beräknar vilka paket som ska installeras…"
+
+#: packages/web/src/App.tsx
+msgid "Connecting to the installer…"
+msgstr "Ansluter till installationsprogrammet…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connecting…"
+msgstr "Ansluter…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connection lost"
+msgstr "Anslutningen bröts"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Continue"
+msgstr "Fortsätt"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Could not log in. Please, make sure that the password is correct."
+msgstr "Kunde inte logga in. Kontrollera att lösenordet är korrekt."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Debug"
+msgstr "Felsökning"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Default"
+msgstr "Standard"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Default packages"
+msgstr "Standardpaket"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts"
+msgstr "Beroendekonflikter"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts (estimate)"
+msgstr "Beroendekonflikter (uppskattning)"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Desktop applications"
+msgstr "Skrivbordsprogram"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "Details are shown for version %s."
+msgstr "Detaljerna gäller version %s."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Development"
+msgstr "Utveckling"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Discard"
+msgstr "Kassera"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Documentation"
+msgstr "Dokumentation"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Done"
+msgstr "Klar"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Download size"
+msgstr "Hämtningsstorlek"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Drivers and firmware for certain hardware"
+msgstr "Drivrutiner och fast programvara för viss hårdvara"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Estimated installation set"
+msgstr "Uppskattning av paketen som ska installeras"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Estimated to be installed as a dependency; it cannot be deselected here."
+msgstr "Uppskattas bli installerat som ett beroende; det kan inte avmarkeras här."
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr "Tillägg: paketval"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "For more details or to report a problem see the project page:"
+msgstr "Mer information och möjlighet att rapportera problem finns på projektsidan:"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
+msgstr "För den exakta listan, installera paketväljaren med startalternativet inst.dud= eller starta med inst.solver_testcase=1."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Hardware"
+msgstr "Hårdvara"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Hide the issues"
+msgstr "Dölj problemen"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Homepage"
+msgstr "Webbplats"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "In pattern: %s"
+msgstr "I mönstret: %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total %s package will be installed."
+msgid_plural "In total %s packages will be installed."
+msgstr[0] "Totalt kommer %s paket att installeras."
+msgstr[1] "Totalt kommer %s paket att installeras."
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] "Totalt kommer ungefär %s paket att installeras."
+msgstr[1] "Totalt kommer ungefär %s paket att installeras."
+
+#: packages/ui-extension/src/software.tsx
+msgid "Individually selected packages, in addition to the patterns."
+msgstr "Enskilt valda paket, utöver mönstren."
+
+#. TRANSLATORS: First breadcrumb item, the link to the installer's main page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Installation"
+msgstr "Installation"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Installed anyway because of %s; it cannot be deselected here."
+msgstr "Installeras ändå på grund av %s; det kan inte avmarkeras här."
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Installed automatically"
+msgstr "Installeras automatiskt"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Known limitations:"
+msgstr "Kända begränsningar:"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Label"
+msgstr "Etikett"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Labels"
+msgstr "Etiketter"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "License"
+msgstr "Licens"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Loading details"
+msgstr "Laddar detaljer"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Loading the package list…"
+msgstr "Laddar paketlistan…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Loading…"
+msgstr "Laddar…"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Localization"
+msgstr "Lokalisering"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in"
+msgstr "Logga in"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in with the installer password to select packages for installation."
+msgstr "Logga in med installationsprogrammets lösenord för att välja paket att installera."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Manage my selection"
+msgstr "Hantera mitt val"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionCheckbox.tsx
+msgid "Manually selected"
+msgstr "Manuellt valt"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Manually selected packages"
+msgstr "Manuellt valda paket"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Multi-lib"
+msgstr "Multi-lib"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Name"
+msgstr "Namn"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "No installation set"
+msgstr "Installationslistan är inte tillgänglig"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "No packages match the search and filters."
+msgstr "Inga paket matchar sökningen och filtren."
+
+#: packages/ui-extension/src/software.tsx
+msgid "None selected"
+msgstr "Inget valt"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Not found"
+msgstr "Hittades inte"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
+msgstr "Inte valt"
+
+#: packages/ui-extension/src/view.ts
+msgid "Package data service is not running"
+msgstr "Paketdatatjänsten körs inte"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Package list updated"
+msgstr "Paketlistan har uppdaterats"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Package list; use the arrow keys to move, Space to select and Enter to show or hide the details"
+msgstr "Paketlista; använd piltangenterna för att flytta, blanksteg för att välja och Enter för att visa eller dölja detaljerna"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Package selection"
+msgstr "Paketval"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Package selection is not available during installation"
+msgstr "Paketvalet är inte tillgängligt under installationen"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Package summaries and descriptions are available only in English."
+msgstr "Paketens sammanfattningar och beskrivningar finns endast på engelska."
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Packages"
+msgstr "Paket"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages are selected by name. The installer decides which version, architecture and repository is used."
+msgstr "Paket väljs efter namn. Installationsprogrammet bestämmer vilken version, arkitektur och vilket förråd som används."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages can only be added. Packages needed by the product, by the selected patterns or by other packages cannot be deselected."
+msgstr "Paket kan endast läggas till. Paket som behövs av produkten, av de valda mönstren eller av andra paket kan inte avmarkeras."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages that are not found in the repositories make the installer report an issue."
+msgstr "Om ett paket inte hittas i förråden rapporterar installationsprogrammet ett problem."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Packages that define a pattern"
+msgstr "Paket som definierar ett mönster"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to add"
+msgstr "Paket att lägga till"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to remove"
+msgstr "Paket att ta bort"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Password"
+msgstr "Lösenord"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/kind-label.ts
+msgid "Pattern"
+msgstr "Mönster"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Pattern: %s"
+msgstr "Mönster: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Patterns that include it"
+msgstr "Mönster som innehåller det"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending add"
+msgstr "Läggs till"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackagesPage.tsx
+msgid "Pending changes"
+msgstr "Väntande ändringar"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending remove"
+msgstr "Tas bort"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Product"
+msgstr "Produkt"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Product: %s"
+msgstr "Produkt: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Provides"
+msgstr "Tillhandahåller"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reading the package lists of the repositories…"
+msgstr "Läser förrådens paketlistor…"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Recommends"
+msgstr "Rekommenderar"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Release packages of products"
+msgstr "Utgåvepaket för produkter"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reload"
+msgstr "Ladda om"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Remove"
+msgstr "Ta bort"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Remove from selection"
+msgstr "Ta bort från valet"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx
+msgid "Repository"
+msgstr "Förråd"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Requires"
+msgstr "Kräver"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/StateViews.tsx
+msgid "Retry"
+msgstr "Försök igen"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Review"
+msgstr "Granska"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Review the changes"
+msgstr "Granska ändringarna"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search by name or summary"
+msgstr "Sök efter namn eller sammanfattning"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search packages"
+msgstr "Sök paket"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Security and privacy:"
+msgstr "Säkerhet och integritet:"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+#, c-format
+msgid "Select %s"
+msgstr "Välj %s"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Select a product in the installer first"
+msgstr "Välj först en produkt i installationsprogrammet"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select any package of the repositories in addition to the patterns."
+msgstr "Välj valfria paket från förråden, utöver mönstren."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Select for installation"
+msgstr "Välj för installation"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select packages"
+msgstr "Välj paket"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Selected"
+msgstr "Valt"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Selection applied"
+msgstr "Valet har tillämpats"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Sending the selection to the installer…"
+msgstr "Skickar valet till installationsprogrammet…"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Show the issues"
+msgstr "Visa problemen"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "Showing %s of %s packages"
+msgstr "Visar %s av %s paket"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Size"
+msgstr "Storlek"
+
+#. TRANSLATORS: Breadcrumb item, the link to the installer's Software page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Software"
+msgstr "Programvara"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Something went wrong"
+msgstr "Något gick fel"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Source package"
+msgstr "Källpaket"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Status"
+msgstr "Status"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Summary"
+msgstr "Sammanfattning"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Supplements"
+msgstr "Kompletterar"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "The change is pending; apply it to send it to the installer."
+msgstr "Ändringen väntar; tillämpa den för att skicka den till installationsprogrammet."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "The details could not be loaded."
+msgstr "Detaljerna kunde inte laddas."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The installation has started, so the software selection cannot be changed anymore."
+msgstr "Installationen har startat, så programvaruvalet kan inte längre ändras."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installation has started; the changes were not applied."
+msgstr "Installationen har startat; ändringarna tillämpades inte."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The installation set could not be computed"
+msgstr "Det gick inte att beräkna vilka paket som ska installeras"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer could not be reached; the changes were not applied."
+msgstr "Installationsprogrammet kunde inte nås; ändringarna tillämpades inte."
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer is updating the software proposal: %s"
+msgstr "Installationsprogrammet uppdaterar programvaruförslaget: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer is updating the software proposal…"
+msgstr "Installationsprogrammet uppdaterar programvaruförslaget…"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer rejected the changes: %s"
+msgstr "Installationsprogrammet avvisade ändringarna: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer reports %d software issue"
+msgid_plural "The installer reports %d software issues"
+msgstr[0] "Installationsprogrammet rapporterar %d programvaruproblem"
+msgstr[1] "Installationsprogrammet rapporterar %d programvaruproblem"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The last package list is still shown."
+msgstr "Den senaste paketlistan visas fortfarande."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
+msgstr "Listan över alla paket som ska installeras är exakt endast när paketväljaren installeras med startalternativet inst.dud=, som även ställer in inst.solver_testcase=1, eller när det alternativet ställs in direkt. Annars är den en uppskattning."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is not running"
+msgstr "Paketdatatjänsten körs inte"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is starting…"
+msgstr "Paketdatatjänsten startar…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service reported a problem"
+msgstr "Paketdatatjänsten rapporterade ett problem"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The package data service was updated (%s). Reload to update this page."
+msgstr "Paketdatatjänsten har uppdaterats (%s). Ladda om sidan för att uppdatera den."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package list is provided by the agama-package-selector service on the installer system. Check its state with:"
+msgstr "Paketlistan tillhandahålls av tjänsten agama-package-selector på installationssystemet. Kontrollera dess tillstånd med:"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The selection was sent; the installer is still updating the proposal."
+msgstr "Valet har skickats; installationsprogrammet uppdaterar fortfarande förslaget."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The set leaves out the requests that cause the conflicts."
+msgstr "Listan utelämnar de begäranden som orsakar konflikterna."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "There are no pending changes."
+msgstr "Det finns inga väntande ändringar."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "There are no repositories with package data yet."
+msgstr "Det finns ännu inga förråd med paketdata."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "This package is not available in the configured repositories."
+msgstr "Det här paketet är inte tillgängligt i de konfigurerade förråden."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This package selection is an unofficial extension. It is not part of the Agama installer and it is not supported by the Agama project."
+msgstr "Det här paketvalet är ett inofficiellt tillägg. Det är inte en del av installationsprogrammet Agama och stöds inte av Agama-projektet."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page needs the Agama API version 2."
+msgstr "Den här sidan kräver version 2 av Agamas API."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page updates itself as soon as the service has published the data."
+msgstr "Den här sidan uppdateras automatiskt så snart tjänsten har publicerat data."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Translations and language support"
+msgstr "Översättningar och språkstöd"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Undo"
+msgstr "Ångra"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the addition"
+msgstr "Ångra tillägget"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the removal"
+msgstr "Ångra borttagningen"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Unofficial Agama extension"
+msgstr "Inofficiellt Agama-tillägg"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Unsupported Agama version"
+msgstr "Agama-versionen stöds inte"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Updating the installation set"
+msgstr "Uppdaterar vilka paket som ska installeras"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Version"
+msgstr "Version"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Versions"
+msgstr "Versioner"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Waiting for the installer to load the repositories…"
+msgstr "Väntar på att installationsprogrammet ska ladda förråden…"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
+msgstr "När det installeras med startalternativet inst.dud= inaktiverar tillägget fjärråtkomst till hela installationsprogrammet (inst.remote=0). Starta med inst.remote=1 för att tillåta den."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Will be installed as a dependency; it cannot be deselected here."
+msgstr "Kommer att installeras som ett beroende; det kan inte avmarkeras här."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
+msgstr "Med fjärråtkomst kan alla i nätverket öppna installationsprogrammets inloggningssida och utan att logga in se vilka paket som är tillgängliga och vilka som ska installeras. Tillåt den endast i ett betrott nätverk."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "You have not selected any packages."
+msgstr "Du har inte valt några paket."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total %s package will be installed."
+msgid_plural "in total %s packages will be installed."
+msgstr[0] "totalt kommer %s paket att installeras."
+msgstr[1] "totalt kommer %s paket att installeras."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total about 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total about %s package will be installed."
+msgid_plural "in total about %s packages will be installed."
+msgstr[0] "totalt kommer ungefär %s paket att installeras."
+msgstr[1] "totalt kommer ungefär %s paket att installeras."
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "the pattern %s"
+msgstr "mönstret %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "the product"
+msgstr "produkten"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "without %s"
+msgstr "utan %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "…and %s more"
+msgid_plural "…and %s more"
+msgstr[0] "…och %s till"
+msgstr[1] "…och %s till"

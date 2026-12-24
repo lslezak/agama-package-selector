@@ -1,0 +1,871 @@
+# Ukrainian translations of the Agama package selector.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: agama-package-selector\n"
+"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d change (+%d −%d)"
+msgid_plural "%d changes (+%d −%d)"
+msgstr[0] "%d зміна (+%d −%d)"
+msgstr[1] "%d зміни (+%d −%d)"
+msgstr[2] "%d змін (+%d −%d)"
+
+#: packages/web/src/components/StateViews.tsx
+#, c-format
+msgid "%d change that was not applied has been discarded."
+msgid_plural "%d changes that were not applied have been discarded."
+msgstr[0] "%d незастосовану зміну відкинуто."
+msgstr[1] "%d незастосовані зміни відкинуто."
+msgstr[2] "%d незастосованих змін відкинуто."
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to add"
+msgid_plural "%d packages to add"
+msgstr[0] "%d пакет буде додано"
+msgstr[1] "%d пакети буде додано"
+msgstr[2] "%d пакетів буде додано"
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to remove"
+msgid_plural "%d packages to remove"
+msgstr[0] "%d пакет буде вилучено"
+msgstr[1] "%d пакети буде вилучено"
+msgstr[2] "%d пакетів буде вилучено"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d selected package is not available: %s"
+msgid_plural "%d selected packages are not available: %s"
+msgstr[0] "%d вибраний пакет недоступний: %s"
+msgstr[1] "%d вибрані пакети недоступні: %s"
+msgstr[2] "%d вибраних пакетів недоступні: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%d versions"
+msgstr "Версій: %d"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%s (%d)"
+msgstr "%s (%d)"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package manually selected"
+msgid_plural "%s packages manually selected"
+msgstr[0] "%s пакет вибрано вручну"
+msgstr[1] "%s пакети вибрано вручну"
+msgstr[2] "%s пакетів вибрано вручну"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package not found"
+msgid_plural "%s packages not found"
+msgstr[0] "%s пакет не знайдено"
+msgstr[1] "%s пакети не знайдено"
+msgstr[2] "%s пакетів не знайдено"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total"
+msgid_plural "%s packages selected in total"
+msgstr[0] "усього вибрано %s пакет"
+msgstr[1] "усього вибрано %s пакети"
+msgstr[2] "усього вибрано %s пакетів"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total (estimate)"
+msgid_plural "%s packages selected in total (estimate)"
+msgstr[0] "усього вибрано %s пакет (оцінка)"
+msgstr[1] "усього вибрано %s пакети (оцінка)"
+msgstr[2] "усього вибрано %s пакетів (оцінка)"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%s pending change"
+msgid_plural "%s pending changes"
+msgstr[0] "%s зміна очікує"
+msgstr[1] "%s зміни очікують"
+msgstr[2] "%s змін очікують"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s selected"
+msgid_plural "%s selected"
+msgstr[0] "Вибрано %s"
+msgstr[1] "Вибрано %s"
+msgstr[2] "Вибрано %s"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · %s packages"
+msgstr "%s · пакетів: %s"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · will be installed"
+msgstr "%s · буде встановлено"
+
+#. TRANSLATORS: joins "Additional 3 packages selected" and "in total 873 packages will be installed." into one sentence
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s, %s"
+msgstr "%s, %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "(selected)"
+msgstr "(вибрано)"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "+%d"
+msgstr "+%d"
+
+#. TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid ", "
+msgstr ", "
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "About the estimate"
+msgstr "Про оцінку"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Actions"
+msgstr "Дії"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] "Вибрано %s додатковий пакет"
+msgstr[1] "Вибрано %s додаткові пакети"
+msgstr[2] "Вибрано %s додаткових пакетів"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Additional packages"
+msgstr "Додаткові пакети"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "Agama used space %s"
+msgstr "Використане місце за даними Agama: %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Also installed because of %s: removing it from your selection does not remove it."
+msgstr "Також встановлюється з причини: %s. Вилучення з вашого вибору не скасує встановлення."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Application"
+msgstr "Застосунок"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Apply"
+msgstr "Застосувати"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Arch"
+msgstr "Арх."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Automatically selected"
+msgstr "Вибрано автоматично"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Back to installer"
+msgstr "Повернутися до інсталятора"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Breadcrumbs"
+msgstr "Навігаційний ланцюг"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Built"
+msgstr "Зібрано"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Change packages"
+msgstr "Змінити пакети"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Changes are pending until they are applied."
+msgstr "Зміни очікують на застосування."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Close details"
+msgstr "Закрити подробиці"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Computed with a zypper dry run from the installer's selection, including the packages for this machine's hardware and file systems. The installer also adds packages for the storage setup and the boot loader, which the estimate does not know about, so the real installation is usually somewhat larger."
+msgstr "Обчислено пробним запуском zypper на основі вибору в інсталяторі, зокрема з пакетами для обладнання та файлових систем цього комп'ютера. Інсталятор також додає пакети для налаштування сховища та завантажувача, які в оцінці не враховано, тому справжнє встановлення зазвичай трохи більше."
+
+#: packages/web/src/components/InstallSetSummary.tsx packages/web/src/components/StateViews.tsx
+msgid "Computing the installation set…"
+msgstr "Обчислення пакетів для встановлення…"
+
+#: packages/web/src/App.tsx
+msgid "Connecting to the installer…"
+msgstr "З'єднання з інсталятором…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connecting…"
+msgstr "З'єднання…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connection lost"
+msgstr "З'єднання втрачено"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Continue"
+msgstr "Продовжити"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Could not log in. Please, make sure that the password is correct."
+msgstr "Не вдалося увійти. Переконайтеся, що пароль правильний."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Debug"
+msgstr "Налагодження"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Default"
+msgstr "Типово"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Default packages"
+msgstr "Типові пакети"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts"
+msgstr "Конфлікти залежностей"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts (estimate)"
+msgstr "Конфлікти залежностей (оцінка)"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Desktop applications"
+msgstr "Застосунки стільниці"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "Details are shown for version %s."
+msgstr "Показано подробиці версії %s."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Development"
+msgstr "Розробка"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Discard"
+msgstr "Відкинути"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Documentation"
+msgstr "Документація"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Done"
+msgstr "Готово"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Download size"
+msgstr "Розмір завантаження"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Drivers and firmware for certain hardware"
+msgstr "Драйвери та мікропрограми для певного обладнання"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Estimated installation set"
+msgstr "Оцінка пакетів для встановлення"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Estimated to be installed as a dependency; it cannot be deselected here."
+msgstr "За оцінкою, буде встановлено як залежність; скасувати вибір тут не можна."
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr "Розширення: вибір пакетів"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "For more details or to report a problem see the project page:"
+msgstr "Докладніші відомості та можливість повідомити про проблему — на сторінці проєкту:"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
+msgstr "Щоб отримати точний список, встановіть засіб вибору пакетів за допомогою параметра завантаження inst.dud= або завантажтеся з параметром inst.solver_testcase=1."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Hardware"
+msgstr "Обладнання"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Hide the issues"
+msgstr "Сховати проблеми"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Homepage"
+msgstr "Домашня сторінка"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "In pattern: %s"
+msgstr "У шаблоні: %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total %s package will be installed."
+msgid_plural "In total %s packages will be installed."
+msgstr[0] "Усього буде встановлено %s пакет."
+msgstr[1] "Усього буде встановлено %s пакети."
+msgstr[2] "Усього буде встановлено %s пакетів."
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] "Усього буде встановлено приблизно %s пакет."
+msgstr[1] "Усього буде встановлено приблизно %s пакети."
+msgstr[2] "Усього буде встановлено приблизно %s пакетів."
+
+#: packages/ui-extension/src/software.tsx
+msgid "Individually selected packages, in addition to the patterns."
+msgstr "Окремо вибрані пакети на додачу до шаблонів."
+
+#. TRANSLATORS: First breadcrumb item, the link to the installer's main page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Installation"
+msgstr "Встановлення"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Installed anyway because of %s; it cannot be deselected here."
+msgstr "Усе одно буде встановлено з причини: %s. Скасувати вибір тут не можна."
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Installed automatically"
+msgstr "Встановлюється автоматично"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Known limitations:"
+msgstr "Відомі обмеження:"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Label"
+msgstr "Мітка"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Labels"
+msgstr "Мітки"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "License"
+msgstr "Ліцензія"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Loading details"
+msgstr "Завантаження подробиць"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Loading the package list…"
+msgstr "Завантаження списку пакетів…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Loading…"
+msgstr "Завантаження…"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Localization"
+msgstr "Локалізація"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in"
+msgstr "Увійти"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in with the installer password to select packages for installation."
+msgstr "Увійдіть із паролем інсталятора, щоб вибрати пакети для встановлення."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Manage my selection"
+msgstr "Керувати моїм вибором"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionCheckbox.tsx
+msgid "Manually selected"
+msgstr "Вибрано вручну"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Manually selected packages"
+msgstr "Пакети, вибрані вручну"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Multi-lib"
+msgstr "Multi-lib"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Name"
+msgstr "Назва"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "No installation set"
+msgstr "Список встановлення недоступний"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "No packages match the search and filters."
+msgstr "Немає пакетів, які відповідають пошуку та фільтрам."
+
+#: packages/ui-extension/src/software.tsx
+msgid "None selected"
+msgstr "Нічого не вибрано"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Not found"
+msgstr "Не знайдено"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
+msgstr "Не вибрано"
+
+#: packages/ui-extension/src/view.ts
+msgid "Package data service is not running"
+msgstr "Служба даних про пакети не працює"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Package list updated"
+msgstr "Список пакетів оновлено"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Package list; use the arrow keys to move, Space to select and Enter to show or hide the details"
+msgstr "Список пакетів; переміщуйтеся клавішами зі стрілками, вибирайте клавішею «Пробіл», показуйте або ховайте подробиці клавішею Enter"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Package selection"
+msgstr "Вибір пакетів"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Package selection is not available during installation"
+msgstr "Вибір пакетів недоступний під час встановлення"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Package summaries and descriptions are available only in English."
+msgstr "Короткі та повні описи пакетів доступні лише англійською мовою."
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Packages"
+msgstr "Пакети"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages are selected by name. The installer decides which version, architecture and repository is used."
+msgstr "Пакети вибирають за назвою. Інсталятор сам вирішує, які версію, архітектуру та репозиторій використати."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages can only be added. Packages needed by the product, by the selected patterns or by other packages cannot be deselected."
+msgstr "Пакети можна лише додавати. Не можна скасувати вибір пакетів, потрібних продукту, вибраним шаблонам або іншим пакетам."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages that are not found in the repositories make the installer report an issue."
+msgstr "Якщо пакет не знайдено в репозиторіях, інсталятор повідомляє про проблему."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Packages that define a pattern"
+msgstr "Пакети, які визначають шаблон"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to add"
+msgstr "Пакети для додавання"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to remove"
+msgstr "Пакети для вилучення"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Password"
+msgstr "Пароль"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/kind-label.ts
+msgid "Pattern"
+msgstr "Шаблон"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Pattern: %s"
+msgstr "Шаблон: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Patterns that include it"
+msgstr "Шаблони, які його містять"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending add"
+msgstr "Буде додано"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackagesPage.tsx
+msgid "Pending changes"
+msgstr "Зміни, що очікують"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending remove"
+msgstr "Буде вилучено"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Product"
+msgstr "Продукт"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Product: %s"
+msgstr "Продукт: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Provides"
+msgstr "Надає"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reading the package lists of the repositories…"
+msgstr "Читання списків пакетів репозиторіїв…"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Recommends"
+msgstr "Рекомендує"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Release packages of products"
+msgstr "Пакети випусків продуктів"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reload"
+msgstr "Оновити"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Remove"
+msgstr "Вилучити"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Remove from selection"
+msgstr "Вилучити з вибору"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx
+msgid "Repository"
+msgstr "Репозиторій"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Requires"
+msgstr "Потребує"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/StateViews.tsx
+msgid "Retry"
+msgstr "Повторити"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Review"
+msgstr "Переглянути"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Review the changes"
+msgstr "Перегляд змін"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search by name or summary"
+msgstr "Пошук за назвою або коротким описом"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search packages"
+msgstr "Пошук пакетів"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Security and privacy:"
+msgstr "Безпека та конфіденційність:"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+#, c-format
+msgid "Select %s"
+msgstr "Вибрати %s"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Select a product in the installer first"
+msgstr "Спочатку виберіть продукт в інсталяторі"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select any package of the repositories in addition to the patterns."
+msgstr "Виберіть будь-які пакети з репозиторіїв на додачу до шаблонів."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Select for installation"
+msgstr "Вибрати для встановлення"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select packages"
+msgstr "Вибрати пакети"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Selected"
+msgstr "Вибрано"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Selection applied"
+msgstr "Вибір застосовано"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Sending the selection to the installer…"
+msgstr "Надсилання вибору інсталятору…"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Show the issues"
+msgstr "Показати проблеми"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "Showing %s of %s packages"
+msgstr "Показано пакетів: %s з %s"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Size"
+msgstr "Розмір"
+
+#. TRANSLATORS: Breadcrumb item, the link to the installer's Software page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Software"
+msgstr "Програми"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Something went wrong"
+msgstr "Щось пішло не так"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Source package"
+msgstr "Пакет із джерельним кодом"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Status"
+msgstr "Стан"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Summary"
+msgstr "Короткий опис"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Supplements"
+msgstr "Доповнює"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "The change is pending; apply it to send it to the installer."
+msgstr "Зміна очікує; застосуйте її, щоб надіслати інсталятору."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "The details could not be loaded."
+msgstr "Не вдалося завантажити подробиці."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The installation has started, so the software selection cannot be changed anymore."
+msgstr "Встановлення почалося, тому вибір програм більше не можна змінити."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installation has started; the changes were not applied."
+msgstr "Встановлення почалося; зміни не застосовано."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The installation set could not be computed"
+msgstr "Не вдалося обчислити пакети для встановлення"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer could not be reached; the changes were not applied."
+msgstr "Не вдалося зв'язатися з інсталятором; зміни не застосовано."
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer is updating the software proposal: %s"
+msgstr "Інсталятор оновлює пропонований набір програм: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer is updating the software proposal…"
+msgstr "Інсталятор оновлює пропонований набір програм…"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer rejected the changes: %s"
+msgstr "Інсталятор відхилив зміни: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer reports %d software issue"
+msgid_plural "The installer reports %d software issues"
+msgstr[0] "Інсталятор повідомляє про %d проблему з програмами"
+msgstr[1] "Інсталятор повідомляє про %d проблеми з програмами"
+msgstr[2] "Інсталятор повідомляє про %d проблем із програмами"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The last package list is still shown."
+msgstr "Досі показано останній список пакетів."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
+msgstr "Список усіх пакетів для встановлення точний, лише якщо засіб вибору пакетів встановлено за допомогою параметра завантаження inst.dud=, який також задає inst.solver_testcase=1, або якщо цей параметр задано безпосередньо. Інакше це оцінка."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is not running"
+msgstr "Служба даних про пакети не працює"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is starting…"
+msgstr "Служба даних про пакети запускається…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service reported a problem"
+msgstr "Служба даних про пакети повідомила про проблему"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The package data service was updated (%s). Reload to update this page."
+msgstr "Службу даних про пакети оновлено (%s). Перезавантажте сторінку, щоб оновити її."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package list is provided by the agama-package-selector service on the installer system. Check its state with:"
+msgstr "Список пакетів надає служба agama-package-selector у системі інсталятора. Перевірте її стан командою:"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The selection was sent; the installer is still updating the proposal."
+msgstr "Вибір надіслано; інсталятор ще оновлює пропозицію."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The set leaves out the requests that cause the conflicts."
+msgstr "У списку не враховано запити, які спричиняють конфлікти."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "There are no pending changes."
+msgstr "Немає змін, що очікують."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "There are no repositories with package data yet."
+msgstr "Ще немає репозиторіїв із даними про пакети."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "This package is not available in the configured repositories."
+msgstr "Цей пакет недоступний у налаштованих репозиторіях."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This package selection is an unofficial extension. It is not part of the Agama installer and it is not supported by the Agama project."
+msgstr "Цей вибір пакетів — неофіційне розширення. Воно не є частиною інсталятора Agama і не підтримується проєктом Agama."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page needs the Agama API version 2."
+msgstr "Для цієї сторінки потрібен API Agama версії 2."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page updates itself as soon as the service has published the data."
+msgstr "Ця сторінка оновиться автоматично, щойно служба опублікує дані."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Translations and language support"
+msgstr "Переклади та мовна підтримка"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Undo"
+msgstr "Скасувати"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the addition"
+msgstr "Скасувати додавання"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the removal"
+msgstr "Скасувати вилучення"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Unofficial Agama extension"
+msgstr "Неофіційне розширення Agama"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Unsupported Agama version"
+msgstr "Непідтримувана версія Agama"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Updating the installation set"
+msgstr "Оновлення списку пакетів для встановлення"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Version"
+msgstr "Версія"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Versions"
+msgstr "Версії"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Waiting for the installer to load the repositories…"
+msgstr "Очікування, доки інсталятор завантажить репозиторії…"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
+msgstr "Якщо це розширення встановлено за допомогою параметра завантаження inst.dud=, воно вимикає віддалений доступ до всього інсталятора (inst.remote=0). Щоб дозволити його, завантажтеся з параметром inst.remote=1."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Will be installed as a dependency; it cannot be deselected here."
+msgstr "Буде встановлено як залежність; скасувати вибір тут не можна."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
+msgstr "За віддаленого доступу будь-хто в мережі може відкрити сторінку входу інсталятора та без входу побачити доступні пакети й пакети для встановлення. Дозволяйте його лише в довіреній мережі."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "You have not selected any packages."
+msgstr "Ви не вибрали жодного пакета."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total %s package will be installed."
+msgid_plural "in total %s packages will be installed."
+msgstr[0] "усього буде встановлено %s пакет."
+msgstr[1] "усього буде встановлено %s пакети."
+msgstr[2] "усього буде встановлено %s пакетів."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total about 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total about %s package will be installed."
+msgid_plural "in total about %s packages will be installed."
+msgstr[0] "усього буде встановлено приблизно %s пакет."
+msgstr[1] "усього буде встановлено приблизно %s пакети."
+msgstr[2] "усього буде встановлено приблизно %s пакетів."
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "the pattern %s"
+msgstr "шаблон %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "the product"
+msgstr "продукт"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "without %s"
+msgstr "без %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "…and %s more"
+msgid_plural "…and %s more"
+msgstr[0] "…і ще %s"
+msgstr[1] "…і ще %s"
+msgstr[2] "…і ще %s"

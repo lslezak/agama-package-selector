@@ -1,0 +1,835 @@
+# Indonesian translations of the Agama package selector.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: agama-package-selector\n"
+"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: id\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d change (+%d −%d)"
+msgid_plural "%d changes (+%d −%d)"
+msgstr[0] "%d perubahan (+%d −%d)"
+
+#: packages/web/src/components/StateViews.tsx
+#, c-format
+msgid "%d change that was not applied has been discarded."
+msgid_plural "%d changes that were not applied have been discarded."
+msgstr[0] "%d perubahan yang belum diterapkan telah dibuang."
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to add"
+msgid_plural "%d packages to add"
+msgstr[0] "%d paket akan ditambahkan"
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to remove"
+msgid_plural "%d packages to remove"
+msgstr[0] "%d paket akan dihapus"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d selected package is not available: %s"
+msgid_plural "%d selected packages are not available: %s"
+msgstr[0] "%d paket yang dipilih tidak tersedia: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%d versions"
+msgstr "%d versi"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%s (%d)"
+msgstr "%s (%d)"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package manually selected"
+msgid_plural "%s packages manually selected"
+msgstr[0] "%s paket dipilih secara manual"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package not found"
+msgid_plural "%s packages not found"
+msgstr[0] "%s paket tidak ditemukan"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total"
+msgid_plural "%s packages selected in total"
+msgstr[0] "total %s paket dipilih"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total (estimate)"
+msgid_plural "%s packages selected in total (estimate)"
+msgstr[0] "total %s paket dipilih (perkiraan)"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%s pending change"
+msgid_plural "%s pending changes"
+msgstr[0] "%s perubahan tertunda"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s selected"
+msgid_plural "%s selected"
+msgstr[0] "%s dipilih"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · %s packages"
+msgstr "%s · %s paket"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · will be installed"
+msgstr "%s · akan diinstal"
+
+#. TRANSLATORS: joins "Additional 3 packages selected" and "in total 873 packages will be installed." into one sentence
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s, %s"
+msgstr "%s, %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "(selected)"
+msgstr "(dipilih)"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "+%d"
+msgstr "+%d"
+
+#. TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid ", "
+msgstr ", "
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "About the estimate"
+msgstr "Tentang perkiraan"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Actions"
+msgstr "Tindakan"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] "%s paket tambahan dipilih"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Additional packages"
+msgstr "Paket tambahan"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "Agama used space %s"
+msgstr "Ruang yang digunakan menurut Agama: %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Also installed because of %s: removing it from your selection does not remove it."
+msgstr "Juga diinstal karena %s: menghapusnya dari pilihan Anda tidak membatalkan instalasinya."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Application"
+msgstr "Aplikasi"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Apply"
+msgstr "Terapkan"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Arch"
+msgstr "Ars."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Automatically selected"
+msgstr "Dipilih secara otomatis"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Back to installer"
+msgstr "Kembali ke penginstal"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Breadcrumbs"
+msgstr "Breadcrumb"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Built"
+msgstr "Dibuat"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Cancel"
+msgstr "Batal"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Change packages"
+msgstr "Ubah paket"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Changes are pending until they are applied."
+msgstr "Perubahan tertunda sampai diterapkan."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Close details"
+msgstr "Tutup detail"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Computed with a zypper dry run from the installer's selection, including the packages for this machine's hardware and file systems. The installer also adds packages for the storage setup and the boot loader, which the estimate does not know about, so the real installation is usually somewhat larger."
+msgstr "Dihitung dengan uji coba zypper dari pilihan penginstal, termasuk paket untuk perangkat keras dan sistem file mesin ini. Penginstal juga menambahkan paket untuk penyiapan penyimpanan dan boot loader, yang tidak diketahui oleh perkiraan ini, sehingga instalasi sebenarnya biasanya sedikit lebih besar."
+
+#: packages/web/src/components/InstallSetSummary.tsx packages/web/src/components/StateViews.tsx
+msgid "Computing the installation set…"
+msgstr "Menghitung paket yang akan diinstal…"
+
+#: packages/web/src/App.tsx
+msgid "Connecting to the installer…"
+msgstr "Menyambungkan ke penginstal…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connecting…"
+msgstr "Menyambungkan…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connection lost"
+msgstr "Sambungan terputus"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Continue"
+msgstr "Lanjutkan"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Could not log in. Please, make sure that the password is correct."
+msgstr "Tidak dapat masuk. Pastikan kata sandi sudah benar."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Debug"
+msgstr "Debug"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Default"
+msgstr "Bawaan"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Default packages"
+msgstr "Paket bawaan"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts"
+msgstr "Konflik dependensi"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts (estimate)"
+msgstr "Konflik dependensi (perkiraan)"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Desktop applications"
+msgstr "Aplikasi desktop"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "Details are shown for version %s."
+msgstr "Detail yang ditampilkan adalah untuk versi %s."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Development"
+msgstr "Pengembangan"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Discard"
+msgstr "Buang"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Documentation"
+msgstr "Dokumentasi"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Done"
+msgstr "Selesai"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Download size"
+msgstr "Ukuran unduhan"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Drivers and firmware for certain hardware"
+msgstr "Driver dan firmware untuk perangkat keras tertentu"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Estimated installation set"
+msgstr "Perkiraan paket yang akan diinstal"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Estimated to be installed as a dependency; it cannot be deselected here."
+msgstr "Diperkirakan akan diinstal sebagai dependensi; pilihannya tidak dapat dibatalkan di sini."
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr "Ekstensi: Pemilihan paket"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "For more details or to report a problem see the project page:"
+msgstr "Untuk detail selengkapnya atau untuk melaporkan masalah, lihat halaman proyek:"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
+msgstr "Untuk daftar yang tepat, instal pemilih paket dengan opsi boot inst.dud=, atau boot dengan inst.solver_testcase=1."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Hardware"
+msgstr "Perangkat keras"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Hide the issues"
+msgstr "Sembunyikan masalah"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Homepage"
+msgstr "Situs web"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "In pattern: %s"
+msgstr "Dalam pola: %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total %s package will be installed."
+msgid_plural "In total %s packages will be installed."
+msgstr[0] "Total %s paket akan diinstal."
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] "Total sekitar %s paket akan diinstal."
+
+#: packages/ui-extension/src/software.tsx
+msgid "Individually selected packages, in addition to the patterns."
+msgstr "Paket yang dipilih satu per satu, selain pola."
+
+#. TRANSLATORS: First breadcrumb item, the link to the installer's main page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Installation"
+msgstr "Instalasi"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Installed anyway because of %s; it cannot be deselected here."
+msgstr "Tetap diinstal karena %s; pilihannya tidak dapat dibatalkan di sini."
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Installed automatically"
+msgstr "Diinstal secara otomatis"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Known limitations:"
+msgstr "Keterbatasan yang diketahui:"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Label"
+msgstr "Label"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Labels"
+msgstr "Label"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "License"
+msgstr "Lisensi"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Loading details"
+msgstr "Memuat detail"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Loading the package list…"
+msgstr "Memuat daftar paket…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Loading…"
+msgstr "Memuat…"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Localization"
+msgstr "Pelokalan"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in"
+msgstr "Masuk"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in with the installer password to select packages for installation."
+msgstr "Masuk dengan kata sandi penginstal untuk memilih paket yang akan diinstal."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Manage my selection"
+msgstr "Kelola pilihan saya"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionCheckbox.tsx
+msgid "Manually selected"
+msgstr "Dipilih secara manual"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Manually selected packages"
+msgstr "Paket yang dipilih secara manual"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Multi-lib"
+msgstr "Multi-lib"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Name"
+msgstr "Nama"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "No installation set"
+msgstr "Daftar instalasi tidak tersedia"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "No packages match the search and filters."
+msgstr "Tidak ada paket yang cocok dengan pencarian dan filter."
+
+#: packages/ui-extension/src/software.tsx
+msgid "None selected"
+msgstr "Tidak ada yang dipilih"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Not found"
+msgstr "Tidak ditemukan"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
+msgstr "Tidak dipilih"
+
+#: packages/ui-extension/src/view.ts
+msgid "Package data service is not running"
+msgstr "Layanan data paket tidak berjalan"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Package list updated"
+msgstr "Daftar paket diperbarui"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Package list; use the arrow keys to move, Space to select and Enter to show or hide the details"
+msgstr "Daftar paket; gunakan tombol panah untuk berpindah, Spasi untuk memilih, dan Enter untuk menampilkan atau menyembunyikan detail"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Package selection"
+msgstr "Pemilihan paket"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Package selection is not available during installation"
+msgstr "Pemilihan paket tidak tersedia selama instalasi"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Package summaries and descriptions are available only in English."
+msgstr "Ringkasan dan deskripsi paket hanya tersedia dalam bahasa Inggris."
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Packages"
+msgstr "Paket"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages are selected by name. The installer decides which version, architecture and repository is used."
+msgstr "Paket dipilih berdasarkan nama. Penginstal menentukan versi, arsitektur, dan repositori yang digunakan."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages can only be added. Packages needed by the product, by the selected patterns or by other packages cannot be deselected."
+msgstr "Paket hanya dapat ditambahkan. Paket yang dibutuhkan oleh produk, pola yang dipilih, atau paket lain tidak dapat dibatalkan pilihannya."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages that are not found in the repositories make the installer report an issue."
+msgstr "Jika suatu paket tidak ditemukan di repositori, penginstal melaporkan masalah."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Packages that define a pattern"
+msgstr "Paket yang mendefinisikan pola"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to add"
+msgstr "Paket yang akan ditambahkan"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to remove"
+msgstr "Paket yang akan dihapus"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Password"
+msgstr "Kata sandi"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/kind-label.ts
+msgid "Pattern"
+msgstr "Pola"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Pattern: %s"
+msgstr "Pola: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Patterns that include it"
+msgstr "Pola yang menyertakannya"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending add"
+msgstr "Akan ditambahkan"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackagesPage.tsx
+msgid "Pending changes"
+msgstr "Perubahan tertunda"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending remove"
+msgstr "Akan dihapus"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Product"
+msgstr "Produk"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Product: %s"
+msgstr "Produk: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Provides"
+msgstr "Menyediakan"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reading the package lists of the repositories…"
+msgstr "Membaca daftar paket dari repositori…"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Recommends"
+msgstr "Merekomendasikan"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Release packages of products"
+msgstr "Paket rilis produk"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reload"
+msgstr "Muat ulang"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Remove"
+msgstr "Hapus"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Remove from selection"
+msgstr "Hapus dari pilihan"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx
+msgid "Repository"
+msgstr "Repositori"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Requires"
+msgstr "Membutuhkan"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/StateViews.tsx
+msgid "Retry"
+msgstr "Coba lagi"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Review"
+msgstr "Tinjau"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Review the changes"
+msgstr "Tinjau perubahan"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search by name or summary"
+msgstr "Cari berdasarkan nama atau ringkasan"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search packages"
+msgstr "Cari paket"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Security and privacy:"
+msgstr "Keamanan dan privasi:"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+#, c-format
+msgid "Select %s"
+msgstr "Pilih %s"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Select a product in the installer first"
+msgstr "Pilih produk di penginstal terlebih dahulu"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select any package of the repositories in addition to the patterns."
+msgstr "Pilih paket apa pun dari repositori, selain pola."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Select for installation"
+msgstr "Pilih untuk diinstal"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select packages"
+msgstr "Pilih paket"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Selected"
+msgstr "Dipilih"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Selection applied"
+msgstr "Pilihan diterapkan"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Sending the selection to the installer…"
+msgstr "Mengirim pilihan ke penginstal…"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Show the issues"
+msgstr "Tampilkan masalah"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "Showing %s of %s packages"
+msgstr "Menampilkan %s dari %s paket"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Size"
+msgstr "Ukuran"
+
+#. TRANSLATORS: Breadcrumb item, the link to the installer's Software page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Software"
+msgstr "Perangkat Lunak"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Something went wrong"
+msgstr "Ada yang tidak beres"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Source package"
+msgstr "Paket sumber"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Status"
+msgstr "Status"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Summary"
+msgstr "Ringkasan"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Supplements"
+msgstr "Melengkapi"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "The change is pending; apply it to send it to the installer."
+msgstr "Perubahan tertunda; terapkan untuk mengirimkannya ke penginstal."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "The details could not be loaded."
+msgstr "Detail tidak dapat dimuat."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The installation has started, so the software selection cannot be changed anymore."
+msgstr "Instalasi telah dimulai, sehingga pilihan perangkat lunak tidak dapat diubah lagi."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installation has started; the changes were not applied."
+msgstr "Instalasi telah dimulai; perubahan tidak diterapkan."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The installation set could not be computed"
+msgstr "Paket yang akan diinstal tidak dapat dihitung"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer could not be reached; the changes were not applied."
+msgstr "Penginstal tidak dapat dihubungi; perubahan tidak diterapkan."
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer is updating the software proposal: %s"
+msgstr "Penginstal sedang memperbarui usulan perangkat lunak: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer is updating the software proposal…"
+msgstr "Penginstal sedang memperbarui usulan perangkat lunak…"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer rejected the changes: %s"
+msgstr "Penginstal menolak perubahan: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer reports %d software issue"
+msgid_plural "The installer reports %d software issues"
+msgstr[0] "Penginstal melaporkan %d masalah perangkat lunak"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The last package list is still shown."
+msgstr "Daftar paket terakhir masih ditampilkan."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
+msgstr "Daftar semua paket yang akan diinstal hanya tepat jika pemilih paket diinstal dengan opsi boot inst.dud=, yang juga menetapkan inst.solver_testcase=1, atau jika opsi tersebut ditetapkan secara langsung. Jika tidak, daftar itu merupakan perkiraan."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is not running"
+msgstr "Layanan data paket tidak berjalan"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is starting…"
+msgstr "Layanan data paket sedang dimulai…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service reported a problem"
+msgstr "Layanan data paket melaporkan masalah"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The package data service was updated (%s). Reload to update this page."
+msgstr "Layanan data paket telah diperbarui (%s). Muat ulang untuk memperbarui halaman ini."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package list is provided by the agama-package-selector service on the installer system. Check its state with:"
+msgstr "Daftar paket disediakan oleh layanan agama-package-selector di sistem penginstal. Periksa statusnya dengan:"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The selection was sent; the installer is still updating the proposal."
+msgstr "Pilihan telah dikirim; penginstal masih memperbarui usulan."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The set leaves out the requests that cause the conflicts."
+msgstr "Daftar ini tidak menyertakan permintaan yang menyebabkan konflik."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "There are no pending changes."
+msgstr "Tidak ada perubahan tertunda."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "There are no repositories with package data yet."
+msgstr "Belum ada repositori dengan data paket."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "This package is not available in the configured repositories."
+msgstr "Paket ini tidak tersedia di repositori yang dikonfigurasi."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This package selection is an unofficial extension. It is not part of the Agama installer and it is not supported by the Agama project."
+msgstr "Pemilihan paket ini adalah ekstensi tidak resmi. Ekstensi ini bukan bagian dari penginstal Agama dan tidak didukung oleh proyek Agama."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page needs the Agama API version 2."
+msgstr "Halaman ini memerlukan API Agama versi 2."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page updates itself as soon as the service has published the data."
+msgstr "Halaman ini akan diperbarui sendiri segera setelah layanan memublikasikan data."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Translations and language support"
+msgstr "Terjemahan dan dukungan bahasa"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Undo"
+msgstr "Urungkan"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the addition"
+msgstr "Urungkan penambahan"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the removal"
+msgstr "Urungkan penghapusan"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Unofficial Agama extension"
+msgstr "Ekstensi Agama tidak resmi"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Unsupported Agama version"
+msgstr "Versi Agama tidak didukung"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Updating the installation set"
+msgstr "Memperbarui paket yang akan diinstal"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Version"
+msgstr "Versi"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Versions"
+msgstr "Versi"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Waiting for the installer to load the repositories…"
+msgstr "Menunggu penginstal memuat repositori…"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
+msgstr "Jika diinstal dengan opsi boot inst.dud=, ekstensi ini menonaktifkan akses jarak jauh ke seluruh penginstal (inst.remote=0). Untuk mengizinkannya, boot dengan inst.remote=1."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Will be installed as a dependency; it cannot be deselected here."
+msgstr "Akan diinstal sebagai dependensi; pilihannya tidak dapat dibatalkan di sini."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
+msgstr "Dengan akses jarak jauh, siapa pun di jaringan dapat membuka halaman masuk penginstal serta melihat paket yang tersedia dan paket yang akan diinstal tanpa masuk. Izinkan hanya di jaringan tepercaya."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "You have not selected any packages."
+msgstr "Anda belum memilih paket apa pun."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total %s package will be installed."
+msgid_plural "in total %s packages will be installed."
+msgstr[0] "total %s paket akan diinstal."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total about 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total about %s package will be installed."
+msgid_plural "in total about %s packages will be installed."
+msgstr[0] "total sekitar %s paket akan diinstal."
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "the pattern %s"
+msgstr "pola %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "the product"
+msgstr "produk"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "without %s"
+msgstr "tanpa %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "…and %s more"
+msgid_plural "…and %s more"
+msgstr[0] "…dan %s lainnya"

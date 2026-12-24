@@ -166,10 +166,10 @@ export function DetailsPanel({
         <Table variant="compact" aria-label={_("Versions")} className="pf-v6-u-mb-md aps-versions">
           <Thead>
             <Tr>
-              <Th>{_("Version")}</Th>
-              <Th>{_("Arch")}</Th>
-              <Th>{_("Repository")}</Th>
-              <Th>{_("Size")}</Th>
+              <Th modifier="nowrap">{_("Version")}</Th>
+              <Th modifier="nowrap">{_("Arch")}</Th>
+              <Th modifier="nowrap">{_("Repository")}</Th>
+              <Th modifier="nowrap">{_("Size")}</Th>
             </Tr>
           </Thead>
           <Tbody>

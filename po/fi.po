@@ -1,0 +1,853 @@
+# Finnish translations of the Agama package selector.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: agama-package-selector\n"
+"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: fi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d change (+%d −%d)"
+msgid_plural "%d changes (+%d −%d)"
+msgstr[0] "%d muutos (+%d −%d)"
+msgstr[1] "%d muutosta (+%d −%d)"
+
+#: packages/web/src/components/StateViews.tsx
+#, c-format
+msgid "%d change that was not applied has been discarded."
+msgid_plural "%d changes that were not applied have been discarded."
+msgstr[0] "%d muutos, jota ei ollut otettu käyttöön, on hylätty."
+msgstr[1] "%d muutosta, joita ei ollut otettu käyttöön, on hylätty."
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to add"
+msgid_plural "%d packages to add"
+msgstr[0] "%d lisättävä paketti"
+msgstr[1] "%d lisättävää pakettia"
+
+#: packages/web/src/components/SelectionModals.tsx
+#, c-format
+msgid "%d package to remove"
+msgid_plural "%d packages to remove"
+msgstr[0] "%d poistettava paketti"
+msgstr[1] "%d poistettavaa pakettia"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%d selected package is not available: %s"
+msgid_plural "%d selected packages are not available: %s"
+msgstr[0] "%d valittu paketti ei ole saatavilla: %s"
+msgstr[1] "%d valittua pakettia ei ole saatavilla: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%d versions"
+msgstr "%d versiota"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "%s (%d)"
+msgstr "%s (%d)"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package manually selected"
+msgid_plural "%s packages manually selected"
+msgstr[0] "%s paketti valittu manuaalisesti"
+msgstr[1] "%s pakettia valittu manuaalisesti"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s package not found"
+msgid_plural "%s packages not found"
+msgstr[0] "%s pakettia ei löytynyt"
+msgstr[1] "%s pakettia ei löytynyt"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total"
+msgid_plural "%s packages selected in total"
+msgstr[0] "%s paketti valittu yhteensä"
+msgstr[1] "%s pakettia valittu yhteensä"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "%s package selected in total (estimate)"
+msgid_plural "%s packages selected in total (estimate)"
+msgstr[0] "%s paketti valittu yhteensä (arvio)"
+msgstr[1] "%s pakettia valittu yhteensä (arvio)"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "%s pending change"
+msgid_plural "%s pending changes"
+msgstr[0] "%s odottava muutos"
+msgstr[1] "%s odottavaa muutosta"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s selected"
+msgid_plural "%s selected"
+msgstr[0] "%s valittu"
+msgstr[1] "%s valittu"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · %s packages"
+msgstr "%s · %s pakettia"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "%s · will be installed"
+msgstr "%s · asennetaan"
+
+#. TRANSLATORS: joins "Additional 3 packages selected" and "in total 873 packages will be installed." into one sentence
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "%s, %s"
+msgstr "%s, %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "(selected)"
+msgstr "(valittu)"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "+%d"
+msgstr "+%d"
+
+#. TRANSLATORS: between "3 packages manually selected" and "873 packages selected in total / 2.65 GiB"
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid ", "
+msgstr ", "
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "About the estimate"
+msgstr "Tietoja arviosta"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Actions"
+msgstr "Toiminnot"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "Additional %s package selected"
+msgid_plural "Additional %s packages selected"
+msgstr[0] "%s lisäpaketti valittu"
+msgstr[1] "%s lisäpakettia valittu"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Additional packages"
+msgstr "Lisäpaketit"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "Agama used space %s"
+msgstr "Käytetty tila Agaman mukaan: %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Also installed because of %s: removing it from your selection does not remove it."
+msgstr "Asennetaan myös seuraavasta syystä: %s. Valinnasta poistaminen ei estä asennusta."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Application"
+msgstr "Sovellus"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Apply"
+msgstr "Ota käyttöön"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Arch"
+msgstr "Arkk."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Automatically selected"
+msgstr "Automaattisesti valittu"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Back to installer"
+msgstr "Takaisin asennusohjelmaan"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Breadcrumbs"
+msgstr "Navigointipolku"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Built"
+msgstr "Koostettu"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Cancel"
+msgstr "Peruuta"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Change packages"
+msgstr "Muuta paketteja"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Changes are pending until they are applied."
+msgstr "Muutokset odottavat, kunnes ne otetaan käyttöön."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Close details"
+msgstr "Sulje tiedot"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Computed with a zypper dry run from the installer's selection, including the packages for this machine's hardware and file systems. The installer also adds packages for the storage setup and the boot loader, which the estimate does not know about, so the real installation is usually somewhat larger."
+msgstr "Laskettu zypperin koeajolla asennusohjelman valinnan perusteella, mukaan lukien tämän koneen laitteiston ja tiedostojärjestelmien paketit. Asennusohjelma lisää myös tallennusmäärityksen ja käynnistyslataimen paketteja, joita arvio ei tunne, joten todellinen asennus on yleensä hieman suurempi."
+
+#: packages/web/src/components/InstallSetSummary.tsx packages/web/src/components/StateViews.tsx
+msgid "Computing the installation set…"
+msgstr "Lasketaan asennettavia paketteja…"
+
+#: packages/web/src/App.tsx
+msgid "Connecting to the installer…"
+msgstr "Yhdistetään asennusohjelmaan…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connecting…"
+msgstr "Yhdistetään…"
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Connection lost"
+msgstr "Yhteys katkesi"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Continue"
+msgstr "Jatka"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Could not log in. Please, make sure that the password is correct."
+msgstr "Ei voitu kirjautua sisään. Varmista, että salasana on oikein."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Debug"
+msgstr "Virheenjäljitys"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Default"
+msgstr "Oletus"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Default packages"
+msgstr "Oletuspaketit"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts"
+msgstr "Riippuvuusristiriidat"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Dependency conflicts (estimate)"
+msgstr "Riippuvuusristiriidat (arvio)"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Desktop applications"
+msgstr "Työpöytäsovellukset"
+
+#: packages/web/src/components/DetailsPanel.tsx
+#, c-format
+msgid "Details are shown for version %s."
+msgstr "Näytetään version %s tiedot."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Development"
+msgstr "Ohjelmistokehitys"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Discard"
+msgstr "Hylkää"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Documentation"
+msgstr "Dokumentaatio"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Done"
+msgstr "Valmis"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Download size"
+msgstr "Latauskoko"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Drivers and firmware for certain hardware"
+msgstr "Ajurit ja laiteohjelmistot tietyille laitteille"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Estimated installation set"
+msgstr "Arvio asennettavista paketeista"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Estimated to be installed as a dependency; it cannot be deselected here."
+msgstr "Asennetaan arvion mukaan riippuvuutena; valintaa ei voi poistaa tässä."
+
+#: packages/web/src/components/AppHeader.tsx
+msgid "Extension: Package selection"
+msgstr "Laajennus: Pakettien valinta"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "For more details or to report a problem see the project page:"
+msgstr "Lisätietoja ja mahdollisuus ilmoittaa ongelmasta projektin sivulla:"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "For the exact list, install the package selector with the inst.dud= boot option, or boot with inst.solver_testcase=1."
+msgstr "Tarkan luettelon saat asentamalla pakettivalitsimen käynnistysvalinnalla inst.dud= tai käynnistämällä valinnalla inst.solver_testcase=1."
+
+#: packages/web/src/components/kind-label.ts
+msgid "Hardware"
+msgstr "Laitteisto"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Hide the issues"
+msgstr "Piilota ongelmat"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Homepage"
+msgstr "Kotisivu"
+
+#: packages/web/src/components/PackageTable.tsx
+#, c-format
+msgid "In pattern: %s"
+msgstr "Ohjelmistoryhmässä: %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total %s package will be installed."
+msgid_plural "In total %s packages will be installed."
+msgstr[0] "Yhteensä asennetaan %s paketti."
+msgstr[1] "Yhteensä asennetaan %s pakettia."
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "In total about %s package will be installed."
+msgid_plural "In total about %s packages will be installed."
+msgstr[0] "Yhteensä asennetaan noin %s paketti."
+msgstr[1] "Yhteensä asennetaan noin %s pakettia."
+
+#: packages/ui-extension/src/software.tsx
+msgid "Individually selected packages, in addition to the patterns."
+msgstr "Yksitellen valitut paketit ohjelmistoryhmien lisäksi."
+
+#. TRANSLATORS: First breadcrumb item, the link to the installer's main page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Installation"
+msgstr "Asennus"
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "Installed anyway because of %s; it cannot be deselected here."
+msgstr "Asennetaan silti seuraavasta syystä: %s. Valintaa ei voi poistaa tässä."
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Installed automatically"
+msgstr "Asennetaan automaattisesti"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Known limitations:"
+msgstr "Tunnetut rajoitukset:"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Label"
+msgstr "Tunniste"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Labels"
+msgstr "Tunnisteet"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "License"
+msgstr "Lisenssi"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Loading details"
+msgstr "Ladataan tietoja"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Loading the package list…"
+msgstr "Ladataan pakettiluetteloa…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Loading…"
+msgstr "Ladataan…"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Localization"
+msgstr "Kotoistaminen"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in"
+msgstr "Kirjaudu sisään"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Log in with the installer password to select packages for installation."
+msgstr "Kirjaudu sisään asennusohjelman salasanalla valitaksesi asennettavat paketit."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Manage my selection"
+msgstr "Hallitse valintaani"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/SelectionCheckbox.tsx
+msgid "Manually selected"
+msgstr "Manuaalisesti valittu"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Manually selected packages"
+msgstr "Manuaalisesti valitut paketit"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Multi-lib"
+msgstr "Multi-lib"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Name"
+msgstr "Nimi"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "No installation set"
+msgstr "Asennusluettelo ei ole saatavilla"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "No packages match the search and filters."
+msgstr "Mikään paketti ei vastaa hakua ja suodattimia."
+
+#: packages/ui-extension/src/software.tsx
+msgid "None selected"
+msgstr "Ei valittuja"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Not found"
+msgstr "Ei löytynyt"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+msgid "Not selected"
+msgstr "Ei valittu"
+
+#: packages/ui-extension/src/view.ts
+msgid "Package data service is not running"
+msgstr "Pakettitietopalvelu ei ole käynnissä"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Package list updated"
+msgstr "Pakettiluettelo päivitetty"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Package list; use the arrow keys to move, Space to select and Enter to show or hide the details"
+msgstr "Pakettiluettelo; siirry nuolinäppäimillä, valitse välilyönnillä ja näytä tai piilota tiedot Enter-näppäimellä"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Package selection"
+msgstr "Pakettien valinta"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Package selection is not available during installation"
+msgstr "Paketteja ei voi valita asennuksen aikana"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Package summaries and descriptions are available only in English."
+msgstr "Pakettien yhteenvedot ja kuvaukset ovat saatavilla vain englanniksi."
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Packages"
+msgstr "Paketit"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages are selected by name. The installer decides which version, architecture and repository is used."
+msgstr "Paketit valitaan nimen perusteella. Asennusohjelma päättää käytettävän version, arkkitehtuurin ja asennuslähteen."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Packages can only be added. Packages needed by the product, by the selected patterns or by other packages cannot be deselected."
+msgstr "Paketteja voi vain lisätä. Tuotteen, valittujen ohjelmistoryhmien tai muiden pakettien tarvitsemien pakettien valintaa ei voi poistaa."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages that are not found in the repositories make the installer report an issue."
+msgstr "Jos pakettia ei löydy asennuslähteistä, asennusohjelma ilmoittaa ongelmasta."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Packages that define a pattern"
+msgstr "Ohjelmistoryhmän määrittelevät paketit"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to add"
+msgstr "Lisättävät paketit"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Packages to remove"
+msgstr "Poistettavat paketit"
+
+#: packages/web/src/components/LoginView.tsx
+msgid "Password"
+msgstr "Salasana"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/kind-label.ts
+msgid "Pattern"
+msgstr "Ohjelmistoryhmä"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Pattern: %s"
+msgstr "Ohjelmistoryhmä: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Patterns that include it"
+msgstr "Paketin sisältävät ohjelmistoryhmät"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending add"
+msgstr "Lisätään"
+
+#: packages/web/src/components/FilterToolbar.tsx packages/web/src/components/PackagesPage.tsx
+msgid "Pending changes"
+msgstr "Odottavat muutokset"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Pending remove"
+msgstr "Poistetaan"
+
+#: packages/web/src/components/kind-label.ts
+msgid "Product"
+msgstr "Tuote"
+
+#: packages/web/src/components/kind-label.ts
+#, c-format
+msgid "Product: %s"
+msgstr "Tuote: %s"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Provides"
+msgstr "Tarjoaa"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reading the package lists of the repositories…"
+msgstr "Luetaan asennuslähteiden pakettiluetteloita…"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Recommends"
+msgstr "Suosittelee"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Release packages of products"
+msgstr "Tuotteiden julkaisupaketit"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Reload"
+msgstr "Lataa uudelleen"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Remove"
+msgstr "Poista"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Remove from selection"
+msgstr "Poista valinnasta"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/FilterToolbar.tsx
+msgid "Repository"
+msgstr "Asennuslähde"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Requires"
+msgstr "Vaatii"
+
+#: packages/web/src/components/PackagesPage.tsx packages/web/src/components/StateViews.tsx
+msgid "Retry"
+msgstr "Yritä uudelleen"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Review"
+msgstr "Tarkista"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Review the changes"
+msgstr "Tarkista muutokset"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search by name or summary"
+msgstr "Hae nimellä tai yhteenvedolla"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Search packages"
+msgstr "Hae paketteja"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Security and privacy:"
+msgstr "Tietoturva ja yksityisyys:"
+
+#: packages/web/src/components/SelectionCheckbox.tsx
+#, c-format
+msgid "Select %s"
+msgstr "Valitse %s"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Select a product in the installer first"
+msgstr "Valitse ensin tuote asennusohjelmassa"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select any package of the repositories in addition to the patterns."
+msgstr "Valitse mitä tahansa asennuslähteiden paketteja ohjelmistoryhmien lisäksi."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Select for installation"
+msgstr "Valitse asennettavaksi"
+
+#: packages/ui-extension/src/software.tsx
+msgid "Select packages"
+msgstr "Valitse paketteja"
+
+#: packages/web/src/components/PackageTable.tsx
+msgid "Selected"
+msgstr "Valittu"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Selection applied"
+msgstr "Valinta otettu käyttöön"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Sending the selection to the installer…"
+msgstr "Lähetetään valintaa asennusohjelmalle…"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Show the issues"
+msgstr "Näytä ongelmat"
+
+#: packages/web/src/components/FilterToolbar.tsx
+#, c-format
+msgid "Showing %s of %s packages"
+msgstr "Näytetään %s/%s pakettia"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Size"
+msgstr "Koko"
+
+#. TRANSLATORS: Breadcrumb item, the link to the installer's Software page
+#: packages/web/src/components/AppHeader.tsx
+msgid "Software"
+msgstr "Ohjelmisto"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Something went wrong"
+msgstr "Jokin meni pieleen"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Source package"
+msgstr "Lähdepaketti"
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Status"
+msgstr "Tila"
+
+#: packages/web/src/components/PackageTable.tsx packages/web/src/components/PackagesPage.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Summary"
+msgstr "Yhteenveto"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Supplements"
+msgstr "Täydentää"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "The change is pending; apply it to send it to the installer."
+msgstr "Muutos odottaa; ota se käyttöön lähettääksesi sen asennusohjelmalle."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "The details could not be loaded."
+msgstr "Tietoja ei voitu ladata."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The installation has started, so the software selection cannot be changed anymore."
+msgstr "Asennus on alkanut, joten ohjelmistovalintaa ei voi enää muuttaa."
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installation has started; the changes were not applied."
+msgstr "Asennus on alkanut; muutoksia ei otettu käyttöön."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The installation set could not be computed"
+msgstr "Asennettavia paketteja ei voitu laskea"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer could not be reached; the changes were not applied."
+msgstr "Asennusohjelmaan ei saatu yhteyttä; muutoksia ei otettu käyttöön."
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer is updating the software proposal: %s"
+msgstr "Asennusohjelma päivittää ohjelmistoehdotusta: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The installer is updating the software proposal…"
+msgstr "Asennusohjelma päivittää ohjelmistoehdotusta…"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer rejected the changes: %s"
+msgstr "Asennusohjelma hylkäsi muutokset: %s"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The installer reports %d software issue"
+msgid_plural "The installer reports %d software issues"
+msgstr[0] "Asennusohjelma ilmoittaa %d ohjelmisto-ongelmasta"
+msgstr[1] "Asennusohjelma ilmoittaa %d ohjelmisto-ongelmasta"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The last package list is still shown."
+msgstr "Viimeisin pakettiluettelo on edelleen näkyvissä."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
+msgstr "Kaikkien asennettavien pakettien luettelo on tarkka vain, kun pakettivalitsin asennetaan käynnistysvalinnalla inst.dud=, joka asettaa myös valinnan inst.solver_testcase=1, tai kun kyseinen valinta asetetaan suoraan. Muuten se on arvio."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is not running"
+msgstr "Pakettitietopalvelu ei ole käynnissä"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service is starting…"
+msgstr "Pakettitietopalvelu käynnistyy…"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package data service reported a problem"
+msgstr "Pakettitietopalvelu ilmoitti ongelmasta"
+
+#: packages/web/src/components/PackagesPage.tsx
+#, c-format
+msgid "The package data service was updated (%s). Reload to update this page."
+msgstr "Pakettitietopalvelu on päivitetty (%s). Päivitä tämä sivu lataamalla se uudelleen."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "The package list is provided by the agama-package-selector service on the installer system. Check its state with:"
+msgstr "Pakettiluettelon tarjoaa asennusjärjestelmän palvelu agama-package-selector. Tarkista sen tila komennolla:"
+
+#: packages/web/src/components/PackagesPage.tsx
+msgid "The selection was sent; the installer is still updating the proposal."
+msgstr "Valinta lähetettiin; asennusohjelma päivittää vielä ehdotusta."
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "The set leaves out the requests that cause the conflicts."
+msgstr "Luettelosta puuttuvat ristiriidat aiheuttavat pyynnöt."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "There are no pending changes."
+msgstr "Odottavia muutoksia ei ole."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "There are no repositories with package data yet."
+msgstr "Pakettitietoja sisältäviä asennuslähteitä ei vielä ole."
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "This package is not available in the configured repositories."
+msgstr "Tämä paketti ei ole saatavilla määritetyissä asennuslähteissä."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This package selection is an unofficial extension. It is not part of the Agama installer and it is not supported by the Agama project."
+msgstr "Tämä pakettien valinta on epävirallinen laajennus. Se ei ole osa Agama-asennusohjelmaa, eikä Agama-projekti tue sitä."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page needs the Agama API version 2."
+msgstr "Tämä sivu vaatii Agaman API-version 2."
+
+#: packages/web/src/components/StateViews.tsx
+msgid "This page updates itself as soon as the service has published the data."
+msgstr "Tämä sivu päivittyy itsestään heti, kun palvelu on julkaissut tiedot."
+
+#: packages/web/src/components/FilterToolbar.tsx
+msgid "Translations and language support"
+msgstr "Käännökset ja kielituki"
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "Undo"
+msgstr "Kumoa"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the addition"
+msgstr "Kumoa lisäys"
+
+#: packages/web/src/components/SelectionAction.tsx packages/web/src/components/SelectionModals.tsx
+msgid "Undo the removal"
+msgstr "Kumoa poisto"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "Unofficial Agama extension"
+msgstr "Epävirallinen Agama-laajennus"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Unsupported Agama version"
+msgstr "Agaman versiota ei tueta"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+msgid "Updating the installation set"
+msgstr "Päivitetään asennettavia paketteja"
+
+#: packages/web/src/components/DetailsPanel.tsx packages/web/src/components/PackageTable.tsx
+msgid "Version"
+msgstr "Versio"
+
+#: packages/web/src/components/DetailsPanel.tsx
+msgid "Versions"
+msgstr "Versiot"
+
+#: packages/web/src/components/StateViews.tsx
+msgid "Waiting for the installer to load the repositories…"
+msgstr "Odotetaan, että asennusohjelma lataa asennuslähteet…"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
+msgstr "Kun tämä laajennus asennetaan käynnistysvalinnalla inst.dud=, se estää koko asennusohjelman etäkäytön (inst.remote=0). Voit sallia etäkäytön käynnistämällä valinnalla inst.remote=1."
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "Will be installed as a dependency; it cannot be deselected here."
+msgstr "Asennetaan riippuvuutena; valintaa ei voi poistaa tässä."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
+msgstr "Kun etäkäyttö on sallittu, kuka tahansa verkossa voi avata asennusohjelman kirjautumissivun ja nähdä kirjautumatta saatavilla olevat ja asennettavat paketit. Salli se vain luotetussa verkossa."
+
+#: packages/web/src/components/SelectionModals.tsx
+msgid "You have not selected any packages."
+msgstr "Et ole valinnut yhtään pakettia."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total %s package will be installed."
+msgid_plural "in total %s packages will be installed."
+msgstr[0] "yhteensä asennetaan %s paketti."
+msgstr[1] "yhteensä asennetaan %s pakettia."
+
+#. TRANSLATORS: the end of "Additional 3 packages selected, in total about 873 packages will be installed."
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "in total about %s package will be installed."
+msgid_plural "in total about %s packages will be installed."
+msgstr[0] "yhteensä asennetaan noin %s paketti."
+msgstr[1] "yhteensä asennetaan noin %s pakettia."
+
+#: packages/web/src/components/SelectionAction.tsx
+#, c-format
+msgid "the pattern %s"
+msgstr "ohjelmistoryhmä %s"
+
+#: packages/web/src/components/SelectionAction.tsx
+msgid "the product"
+msgstr "tuote"
+
+#: packages/web/src/components/InstallSetSummary.tsx
+#, c-format
+msgid "without %s"
+msgstr "ilman: %s"
+
+#: packages/ui-extension/src/view.ts
+#, c-format
+msgid "…and %s more"
+msgid_plural "…and %s more"
+msgstr[0] "…ja %s muu"
+msgstr[1] "…ja %s muuta"
