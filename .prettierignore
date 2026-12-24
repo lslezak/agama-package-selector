@@ -2,5 +2,4 @@ sources/
 **/dist/
 **/e2e-dist/
 package-lock.json
-SPECIFICATION.md
 spikes/

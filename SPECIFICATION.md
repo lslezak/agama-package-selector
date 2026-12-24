@@ -14,37 +14,37 @@ more than 53,000 packages.
 
 ### Goals
 
-* Browse, search and filter every package available in the repositories Agama has configured.
-* Show package details: summary, description, version, architecture, repository, size, license,
+- Browse, search and filter every package available in the repositories Agama has configured.
+- Show package details: summary, description, version, architecture, repository, size, license,
   URL, and the patterns it belongs to.
-* Add packages to or remove them from the user's package selection (`software.packages` in the
+- Add packages to or remove them from the user's package selection (`software.packages` in the
   Agama config), and show what Agama reports back: issues, conflicts, disk space.
-* Show the complete set of packages that will be installed, dependencies included. The set is
+- Show the complete set of packages that will be installed, dependencies included. The set is
   **exact** when Agama runs with `inst.solver_testcase=1`, which the DUD RPM turns on (D11), and
   otherwise **estimated** with a read-only zypper dry-run (§6.4).
-* Stay responsive with 50k+ packages: search updates within 50 ms, scrolling at 60 fps.
-* No changes to Agama itself. The tool is injected into a stock Agama live system.
-* TypeScript everywhere, with PatternFly 6 and React 18 for the UI (the same versions the Agama
+- Stay responsive with 50k+ packages: search updates within 50 ms, scrolling at 60 fps.
+- No changes to Agama itself. The tool is injected into a stock Agama live system.
+- TypeScript everywhere, with PatternFly 6 and React 18 for the UI (the same versions the Agama
   web UI uses: `@patternfly/*` 6.7.0, React 18.3).
 
 ### Target products
 
-* **openSUSE Tumbleweed** is the target for v1. It is tested on every release, and it is the
+- **openSUSE Tumbleweed** is the target for v1. It is tested on every release, and it is the
   only product the performance budgets (§9) are measured on.
-* **Leap 16.1 and newer, SLE 16.1 and newer: best effort.** The design avoids anything
+- **Leap 16.1 and newer, SLE 16.1 and newer: best effort.** The design avoids anything
   Tumbleweed-specific where this costs little: no hard-coded repository aliases, an architecture
   filter for multi-arch repositories (§6.3), sanitised SCC repository URLs (§10), and product data
   read from `products.d` (§5.6). Problems there are fixed when reported, but they do not block a
   release.
-* **Not supported:** Leap 16.0, SLE 16.0 and older. Leap 16.0 defaults to Node 22 (§2.8.2); its
+- **Not supported:** Leap 16.0, SLE 16.0 and older. Leap 16.0 defaults to Node 22 (§2.8.2); its
   repository was measured in M0 only as a size reference.
 
 ### Non-goals
 
-* Changing the Agama API. A possible upstream API is listed in §12 only as a long-term path.
-* Package removal or taboo. Agama's config can only *add* packages; see §11.
-* Selecting a specific version, architecture or repository. Agama selects packages by name.
-* Replacing the Agama web UI. This is an add-on page at `https://<host>/packages/`.
+- Changing the Agama API. A possible upstream API is listed in §12 only as a long-term path.
+- Package removal or taboo. Agama's config can only _add_ packages; see §11.
+- Selecting a specific version, architecture or repository. Agama selects packages by name.
+- Replacing the Agama web UI. This is an add-on page at `https://<host>/packages/`.
 
 ---
 
@@ -55,51 +55,51 @@ Checked against the Agama sources (`sources/agama/`, commit `f3df2d26d`) and the
 
 ### 2.1 HTTP server and static files
 
-| Fact | Source / evidence |
-|---|---|
-| Static files come from `/usr/share/agama/web_ui` through `tower_http::ServeDir` as the router **fallback**, so they **need no login**. | `rust/agama-server/src/web/service.rs` (`fallback_service(serve)`), `DEFAULT_WEB_UI_DIR` in `agama-web-server.rs` |
-| `ServeDir` uses `.precompressed_gzip()`, so a `foo.json.gz` next to `foo.json` is served when the client accepts gzip. Other responses get on-the-fly brotli compression (`CompressionLayer::br`). | `service.rs` |
-| Every response gets `Cache-Control: no-store` unless a header is already set. **Browser HTTP caching cannot be used** for our files. | `SetResponseHeaderLayer::if_not_present(CACHE_CONTROL, "no-store")` |
-| `/usr/share/agama/web_ui` is writable on the live system (root `/dev/mapper/live-rw`). The root is a device-mapper snapshot whose copy-on-write store `/overlay` lives on tmpfs, so **every byte written there consumes RAM** (see the budget in §5). | Checked on the VM (`dmsetup table live-rw`, `losetup -a`) |
-| **Deleting files on the root frees no RAM.** The snapshot keeps every block that was ever written, and it does not support discard (`fstrim` fails). Rewriting files allocates new blocks, so the copy-on-write store keeps growing. Data that is rewritten often or meant to be freed must therefore **not** live on the root. | VM test below |
-| `/run` is a real tmpfs (779 MB, 20 % of the 3.9 GB RAM on the VM). Deleting a file there frees its RAM at once. | VM test below |
-| `ServeDir` **follows symlinks**: a symlink in `web_ui` pointing to `/run/...` was served. | Checked on the VM (symlink removed afterwards) |
-| A systemd `RuntimeDirectory=` survives automatic restarts with `RuntimeDirectoryPreserve=restart`, and is removed when the unit stops, including a clean exit. | Checked on the VM with a transient `systemd-run` unit |
+| Fact                                                                                                                                                                                                                                                                                                                            | Source / evidence                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Static files come from `/usr/share/agama/web_ui` through `tower_http::ServeDir` as the router **fallback**, so they **need no login**.                                                                                                                                                                                          | `rust/agama-server/src/web/service.rs` (`fallback_service(serve)`), `DEFAULT_WEB_UI_DIR` in `agama-web-server.rs` |
+| `ServeDir` uses `.precompressed_gzip()`, so a `foo.json.gz` next to `foo.json` is served when the client accepts gzip. Other responses get on-the-fly brotli compression (`CompressionLayer::br`).                                                                                                                              | `service.rs`                                                                                                      |
+| Every response gets `Cache-Control: no-store` unless a header is already set. **Browser HTTP caching cannot be used** for our files.                                                                                                                                                                                            | `SetResponseHeaderLayer::if_not_present(CACHE_CONTROL, "no-store")`                                               |
+| `/usr/share/agama/web_ui` is writable on the live system (root `/dev/mapper/live-rw`). The root is a device-mapper snapshot whose copy-on-write store `/overlay` lives on tmpfs, so **every byte written there consumes RAM** (see the budget in §5).                                                                           | Checked on the VM (`dmsetup table live-rw`, `losetup -a`)                                                         |
+| **Deleting files on the root frees no RAM.** The snapshot keeps every block that was ever written, and it does not support discard (`fstrim` fails). Rewriting files allocates new blocks, so the copy-on-write store keeps growing. Data that is rewritten often or meant to be freed must therefore **not** live on the root. | VM test below                                                                                                     |
+| `/run` is a real tmpfs (779 MB, 20 % of the 3.9 GB RAM on the VM). Deleting a file there frees its RAM at once.                                                                                                                                                                                                                 | VM test below                                                                                                     |
+| `ServeDir` **follows symlinks**: a symlink in `web_ui` pointing to `/run/...` was served.                                                                                                                                                                                                                                       | Checked on the VM (symlink removed afterwards)                                                                    |
+| A systemd `RuntimeDirectory=` survives automatic restarts with `RuntimeDirectoryPreserve=restart`, and is removed when the unit stops, including a clean exit.                                                                                                                                                                  | Checked on the VM with a transient `systemd-run` unit                                                             |
 
 RAM test on the VM (`free -m`, "shared" column; tmpfs and the copy-on-write store count there):
 
-| Step | Shared RAM |
-|---|---|
-| Write 200 MB to `/` | 444 → 643 MB (+200) |
-| Delete it, then `fstrim /` | no change |
-| Write 200 MB to `/` again | +127 MB more |
-| Write 200 MB to `/run`, then delete it | +200, then −200 |
+| Step                                                                                                                             | Shared RAM                                     |
+| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Write 200 MB to `/`                                                                                                              | 444 → 643 MB (+200)                            |
+| Delete it, then `fstrim /`                                                                                                       | no change                                      |
+| Write 200 MB to `/` again                                                                                                        | +127 MB more                                   |
+| Write 200 MB to `/run`, then delete it                                                                                           | +200, then −200                                |
 | The listening ports are `*:80` and `*:443`. HTTP to `localhost` is answered directly, with no redirect. `firewalld` is inactive. | `ss -tlnp`, `curl http://localhost/api/status` |
 
 ### 2.2 Authentication
 
-* `POST /api/auth {"password": "..."}` returns `{"token": "..."}` and sets the cookie
+- `POST /api/auth {"password": "..."}` returns `{"token": "..."}` and sets the cookie
   `agamaToken=<jwt>; HttpOnly; SameSite=Strict`. The cookie has no `Path` attribute, so the
   browser uses `/api` as the default path. A page on the same origin is therefore authenticated
   automatically once the user has logged in, either in the Agama UI or in our own login form.
-* `GET /api/auth` returns 200 when authenticated and 401 (`application/problem+json`) otherwise.
-* `Authorization: Bearer <token>` also works, and `/api/ws` accepts the cookie.
-* **`/run/agama/token`** (mode `0400`, owner root) holds a valid API token for local root clients
+- `GET /api/auth` returns 200 when authenticated and 401 (`application/problem+json`) otherwise.
+- `Authorization: Bearer <token>` also works, and `/api/ws` accepts the cookie.
+- **`/run/agama/token`** (mode `0400`, owner root) holds a valid API token for local root clients
   (the CLI uses it). A root daemon on the live system can call `http://localhost/api/...` with it.
   Checked on the VM.
 
 ### 2.3 Software API (API version 2, header `x-api-version: 2`, paths are under `/api/`)
 
-| Endpoint | Relevant content |
-|---|---|
-| `GET /api/config` | `{"product":{"id":"Tumbleweed"},"software":{"patterns":{"add":[...]},"packages":["vim"], ...}}` |
-| `PATCH /api/config` | Body `{"update": <partial config>}`. **Objects are deep-merged and arrays are replaced whole.** Checked: patching `software.packages` keeps `software.patterns`. Allowed only in stage `configuring`. |
-| `GET /api/extended_config` | Config with defaults filled in. |
-| `GET /api/proposal` | `software.usedSpace` (KiB) and `software.patterns` (`name → "user"\|"auto"\|"none"\|"removed"`). **There is no per-package state.** |
-| `GET /api/system` | `software.patterns[]` (name, category, summary, description, order, preselected, desktop) and `products[]`. **There is no package list and no repository list.** |
-| `GET /api/issues` | `[{scope, class, description, details?}]`. Software classes include `selectResolvable` (unknown package), `conflict`, `missingProduct`, `missingRegistration`, `loadSource`, `addRepo`, `removeRepo`. |
-| `GET /api/status` | `{stage, tasks, progresses}`. |
-| `WS /api/ws` | JSON events `{"type": ...}`: `StageChanged`, `ProgressChanged`, `ProgressFinished{scope}`, `IssuesChanged{scope}`, `SystemChanged{scope}`, `ConfigChanged{scope}`, `ProposalChanged{scope}`, `TaskAdded/TaskStarted/TaskFinished{task}`, `Question*`. |
+| Endpoint                   | Relevant content                                                                                                                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/config`          | `{"product":{"id":"Tumbleweed"},"software":{"patterns":{"add":[...]},"packages":["vim"], ...}}`                                                                                                                                                       |
+| `PATCH /api/config`        | Body `{"update": <partial config>}`. **Objects are deep-merged and arrays are replaced whole.** Checked: patching `software.packages` keeps `software.patterns`. Allowed only in stage `configuring`.                                                 |
+| `GET /api/extended_config` | Config with defaults filled in.                                                                                                                                                                                                                       |
+| `GET /api/proposal`        | `software.usedSpace` (KiB) and `software.patterns` (`name → "user"\|"auto"\|"none"\|"removed"`). **There is no per-package state.**                                                                                                                   |
+| `GET /api/system`          | `software.patterns[]` (name, category, summary, description, order, preselected, desktop) and `products[]`. **There is no package list and no repository list.**                                                                                      |
+| `GET /api/issues`          | `[{scope, class, description, details?}]`. Software classes include `selectResolvable` (unknown package), `conflict`, `missingProduct`, `missingRegistration`, `loadSource`, `addRepo`, `removeRepo`.                                                 |
+| `GET /api/status`          | `{stage, tasks, progresses}`.                                                                                                                                                                                                                         |
+| `WS /api/ws`               | JSON events `{"type": ...}`: `StageChanged`, `ProgressChanged`, `ProgressFinished{scope}`, `IssuesChanged{scope}`, `SystemChanged{scope}`, `ConfigChanged{scope}`, `ProposalChanged{scope}`, `TaskAdded/TaskStarted/TaskFinished{task}`, `Question*`. |
 
 `software.packages` is a list of **package names**. Agama selects each one with
 `ResolvableSelected::User`. An unknown name produces a `selectResolvable` issue, but the config
@@ -126,120 +126,121 @@ takes about 1.3 s. The UI should therefore batch changes and apply them explicit
 
 ### 2.4 libzypp state on the live system
 
-* Agama runs libzypp in-process (`agama-web-server`, thread `Zypp-main`) with the target root
+- Agama runs libzypp in-process (`agama-web-server`, thread `Zypp-main`) with the target root
   **`/run/agama/zypp`**. That directory is wiped and re-created on (re)initialisation
   (`initialize_target_dir()`: `remove_dir_all` + `create_dir_all`).
-* **A repository refresh replaces `raw/<alias>/` as a whole.** libzypp downloads into a temporary
+- **A repository refresh replaces `raw/<alias>/` as a whole.** libzypp downloads into a temporary
   sibling directory (`TmpDir::makeSibling(rawCachePath)`) and swaps it in with
   `filesystem::exchange()`, which renames the directories (`libzypp zypp/ng/repo/refresh.cc`,
   `RefreshContext::saveToRawCache()`). Inotify watches follow inodes, not paths, so a watch on
   `raw/<alias>/…` stays on the old directory and never sees the new files (§6.2).
-* Repositories: `/run/agama/zypp/etc/zypp/repos.d/*.repo`. Aliases are `agama-0`, `agama-1`, …
+- Repositories: `/run/agama/zypp/etc/zypp/repos.d/*.repo`. Aliases are `agama-0`, `agama-1`, …
   plus the user's extra repositories and, on SLE, the registration service repositories.
-* Raw metadata (rpm-md): `/run/agama/zypp/var/cache/zypp/raw/<alias>/repodata/{repomd.xml, *-primary.xml.(zst|gz), *-susedata.xml.zst, …}`.
+- Raw metadata (rpm-md): `/run/agama/zypp/var/cache/zypp/raw/<alias>/repodata/{repomd.xml, *-primary.xml.(zst|gz), *-susedata.xml.zst, …}`.
   Solv cache: `/run/agama/zypp/var/cache/zypp/solv/<alias>/solv`.
-* Tumbleweed OSS `primary.xml.zst`: 17.5 MB compressed, **175.6 MB uncompressed, 52,961
+- Tumbleweed OSS `primary.xml.zst`: 17.5 MB compressed, **175.6 MB uncompressed, 52,961
   packages** (28,112 noarch and 24,849 x86_64). The non-oss repo and the update repo are small.
   All three repos together have **53,330 solvables**.
-* Translated summaries and descriptions are in `susedata.<lang>.xml`. Only `susedata.xml` is
+- Translated summaries and descriptions are in `susedata.<lang>.xml`. Only `susedata.xml` is
   downloaded on the VM. Tumbleweed has them for 14 languages, but they are sparse: the German one
   covers 2,667 of the 52.7k packages (1,169 with a description). The page therefore shows the
   repositories' English summaries in every language (§2.16).
-* The product definitions are in `/usr/share/agama/products.d/*.yaml` (`base_product`,
+- The product definitions are in `/usr/share/agama/products.d/*.yaml` (`base_product`,
   `mandatory_packages`, `optional_packages`, `mandatory_patterns`, …). They are **not** exposed
   through the API.
 
 ### 2.5 Measured parsing performance (VM, Node 26)
 
-| Operation | Time |
-|---|---|
-| `zlib.zstdDecompressSync` of the OSS primary (17.5 MB → 175.6 MB) | 0.44 s |
-| Regex-based extraction of 8 fields for 52,961 packages | 0.25 s |
-| Peak RSS with the whole buffer in memory | 615 MB (too much, so streaming is required) |
-| Compact JSON of `[name, arch, ver, rel, summary, size, group, license]` | 7.56 MB, **1.49 MB gzipped** |
+| Operation                                                               | Time                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------- |
+| `zlib.zstdDecompressSync` of the OSS primary (17.5 MB → 175.6 MB)       | 0.44 s                                      |
+| Regex-based extraction of 8 fields for 52,961 packages                  | 0.25 s                                      |
+| Peak RSS with the whole buffer in memory                                | 615 MB (too much, so streaming is required) |
+| Compact JSON of `[name, arch, ver, rel, summary, size, group, license]` | 7.56 MB, **1.49 MB gzipped**                |
 
 ### 2.6 zypper on the Agama root (read-only)
 
-* A plain `zypper --root /run/agama/zypp …` fails with *"System management is locked by …
-  agama-web-server"*.
-* With **`ZYPP_READONLY_HACK=1`** in the environment, zypper skips the lock. This is the name
+- A plain `zypper --root /run/agama/zypp …` fails with _"System management is locked by …
+  agama-web-server"_.
+- With **`ZYPP_READONLY_HACK=1`** in the environment, zypper skips the lock. This is the name
   libzypp and zypper read (`libzypp ZYppFactory.cc`, `zypper/src/Zypper.cc`). The hack also
   stops libzypp from importing keys and from cleaning the cache. Combined with `--no-refresh`,
   the repository solv files were left untouched (mtimes checked). The small `@System` cache can
   be rebuilt, though (§2.8.3).
 
-| Command (`ZYPP_READONLY_HACK=1 zypper --root /run/agama/zypp -n --no-refresh -x …`) | Time | Result |
-|---|---|---|
-| `search -s -t package` | 1.07 s | 53,330 solvables (name, edition, arch, repository; **no summary**) |
-| `info htop` | 0.38 s | Human-readable text inside an XML `<message>` |
-| `install --dry-run patterns-base-base pattern:selinux htop vim` | **0.45 s** | Full dependency closure: 315 packages with summary, plus `<install-summary download-size space-usage-installed …>`. **Nothing is downloaded.** |
+| Command (`ZYPP_READONLY_HACK=1 zypper --root /run/agama/zypp -n --no-refresh -x …`) | Time       | Result                                                                                                                                         |
+| ----------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search -s -t package`                                                              | 1.07 s     | 53,330 solvables (name, edition, arch, repository; **no summary**)                                                                             |
+| `info htop`                                                                         | 0.38 s     | Human-readable text inside an XML `<message>`                                                                                                  |
+| `install --dry-run patterns-base-base pattern:selinux htop vim`                     | **0.45 s** | Full dependency closure: 315 packages with summary, plus `<install-summary download-size space-usage-installed …>`. **Nothing is downloaded.** |
 
 A pure `--dry-run` skips package download; only the file-conflict check is skipped with a
 warning (see libzypp `maintainer-docs/08-target-commit-and-rpm.md` §commit, step 7).
 
 ### 2.6a Exact solver result: `inst.solver_testcase=1`
 
-* Boot options are read from `/run/agama/cmdline.d/agama.conf` (`agama-utils/src/kernel_cmdline.rs`).
+- Boot options are read from `/run/agama/cmdline.d/agama.conf` (`agama-utils/src/kernel_cmdline.rs`).
   Appending a line there and restarting `agama.service` and `agama-web-server.service` has the
   same effect as the boot option, which allows testing without a reboot. Note that a restart
   resets the installer state and repeats the storage questions.
-* With `inst.solver_testcase=1`, Agama saves a libsolv testcase after the **final** solver run of
+- With `inst.solver_testcase=1`, Agama saves a libsolv testcase after the **final** solver run of
   every software proposal (`zypp_server.rs` → `run_solver(…, save_solver_testcase)`), in
   **`/run/agama/testcase/`**: `testcase.t`, `solver.result`, `<alias>.repo.gz`, `zypp-control.yaml`, ….
-* **`solver.result` is Agama's exact transaction**, one line per package:
+- **`solver.result` is Agama's exact transaction**, one line per package:
   `install <name>-<edition>.<arch>@<repo-alias>` (checked: 873 lines for Tumbleweed with the
   default patterns + `htop` + `vim`).
-  * `testcase.t` contains the solver jobs, including `namespace:language(en_US)` and
+  - `testcase.t` contains the solver jobs, including `namespace:language(en_US)` and
     `namespace:modalias(...)`. Locale- and hardware-dependent packages are therefore covered,
     which a zypper dry-run cannot reproduce.
-* Cost: **about 2.0 s per proposal** ("Solver testcase saved …, elapsed time: 2.02 s"; this
+- Cost: **about 2.0 s per proposal** ("Solver testcase saved …, elapsed time: 2.02 s"; this
   roughly doubles the 1.3 s cycle of §2.3) and about 9.8 MB written to tmpfs each time
   (`agama-0.repo.gz` is 9.8 MB).
 
 ### 2.6b Certificate and WebSocket origin
 
-* **The WebSocket checks `Origin`**: a handshake with a foreign `Origin` header is rejected, even
+- **The WebSocket checks `Origin`**: a handshake with a foreign `Origin` header is rejected, even
   with a valid cookie (checked with Node). Anything that forwards `/api/ws` (§3 B2) has to send
   the Agama origin.
-* Port 80 answers remote clients with `308` to https (only `localhost` is served over plain HTTP).
-* The Agama certificate (`/etc/agama.d/ssl/cert.pem`, self-signed with `CA:TRUE`) has SAN
+- Port 80 answers remote clients with `308` to https (only `localhost` is served over plain HTTP).
+- The Agama certificate (`/etc/agama.d/ssl/cert.pem`, self-signed with `CA:TRUE`) has SAN
   `DNS:agama, DNS:agama.local` only. Access by IP therefore always shows a certificate warning,
   and every extra HTTPS port shows one more.
 
 ### 2.7 Injection mechanisms
 
-* **Pre-scripts** (`scripts.pre[]` in the config, given as `{name, content}` or `{name, url}`;
+- **Pre-scripts** (`scripts.pre[]` in the config, given as `{name, content}` or `{name, url}`;
   the URL schemes are those of `agama-transfer`: http(s), ftp, tftp, `device:`, `usb:`, `label:`,
   `cd:`/`dvd:`/`hd:`, relative URLs).
-  * They run as root, without chroot, in the `pre_scripts` task of **every** config apply, *before*
+  - They run as root, without chroot, in the `pre_scripts` task of **every** config apply, _before_
     the security/…/storage/software tasks. They **block the pipeline while they run**.
-  * A script whose `/run/agama/scripts/pre/<name>.stdout` exists is **never run again**, so
+  - A script whose `/run/agama/scripts/pre/<name>.stdout` exists is **never run again**, so
     re-running something needs a new name.
-  * A failing script (exit code ≠ 0) opens a **blocking "retry?" question** in the Agama UI.
-  * The script stays in `GET /api/config`, so it ends up in any exported profile.
-  * **Removing it from the config**, tested on the VM:
+  - A failing script (exit code ≠ 0) opens a **blocking "retry?" question** in the Agama UI.
+  - The script stays in `GET /api/config`, so it ends up in any exported profile.
+  - **Removing it from the config**, tested on the VM:
 
-    | Request | Result |
-    |---|---|
+    | Request                                           | Result                                                                        |
+    | ------------------------------------------------- | ----------------------------------------------------------------------------- |
     | `PATCH {"update":{"scripts":{"pre":[<others>]}}}` | ✓ the entry is removed and the other scripts are kept (the array is replaced) |
-    | `PATCH {"update":{"scripts":{"pre":[]}}}` | Leaves `"scripts":{"pre":[]}` in the config and the exported profile |
-    | `PATCH {"update":{"scripts":null}}` | ✗ 400, schema validation (`null is not of type "object"`) |
-    | `GET` → delete `scripts` → `PUT` | ✓ a clean config; `agama config show` no longer lists `scripts` |
+    | `PATCH {"update":{"scripts":{"pre":[]}}}`         | Leaves `"scripts":{"pre":[]}` in the config and the exported profile          |
+    | `PATCH {"update":{"scripts":null}}`               | ✗ 400, schema validation (`null is not of type "object"`)                     |
+    | `GET` → delete `scripts` → `PUT`                  | ✓ a clean config; `agama config show` no longer lists `scripts`               |
 
     In all cases the already-executed scripts are **not run again**, because their
     `/run/agama/scripts/pre/<name>.stdout` files remain.
-  * `systemd-run --unit=X …` from a pre-script starts a detached service that keeps running
+
+  - `systemd-run --unit=X …` from a pre-script starts a detached service that keeps running
     (checked on the VM). The agama services run as root with `ProtectSystem=no` and
     `PrivateTmp=no`.
-* **DUD** (`inst.dud=<url>` boot option, `live/live-root/usr/lib/dracut/modules.d/99agama-dud`):
+- **DUD** (`inst.dud=<url>` boot option, `live/live-root/usr/lib/dracut/modules.d/99agama-dud`):
   the files of an RPM are unpacked into the live root at boot. **RPM scriptlets do not run**, so a
   unit file has to be enabled by shipping the `*.wants/` symlink.
-* **Runtimes available in the live image**:
-  * `nodejs(engine)` is part of the official image (`live/src/agama-installer.kiwi`, "for openQA
+- **Runtimes available in the live image**:
+  - `nodejs(engine)` is part of the official image (`live/src/agama-installer.kiwi`, "for openQA
     puppeteer tests") on aarch64, x86_64, ppc64le, s390x and riscv64, for the openSUSE,
     Leap 16.2 and SLE 16.2 profiles. The VM has Node v26.13.1, whose `zlib` has native zstd.
-  * Python is **removed** by `config.sh` and must not be used.
-  * `jq`, `zstd`, `curl` and `systemd-run` are available.
+  - Python is **removed** by `config.sh` and must not be used.
+  - `jq`, `zstd`, `curl` and `systemd-run` are available.
 
 ### 2.8 Milestone M0 findings (2026-12-20)
 
@@ -250,18 +251,18 @@ formats, whole-buffer, not streaming). All VM changes were reverted afterwards.
 
 Tested with files on tmpfs, reached through a symlink in `web_ui` (`curl http://localhost/…`):
 
-| Files present | `Accept-Encoding` | Result |
-|---|---|---|
-| `only.json.gz` | `gzip, deflate, br, zstd` (every browser) | **200**, `content-encoding: gzip`, `content-type: application/json` |
-| `only.json.gz` | `br`, `identity`, or none | 404 |
-| `both.json` + `both.json.gz` | gzip | 200, the `.gz` |
-| `both.json` + `both.json.gz` | not gzip | 200, the plain file |
-| `sub/x.json.gz` (subdirectory) | gzip | 200, gzip |
+| Files present                  | `Accept-Encoding`                         | Result                                                              |
+| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------- |
+| `only.json.gz`                 | `gzip, deflate, br, zstd` (every browser) | **200**, `content-encoding: gzip`, `content-type: application/json` |
+| `only.json.gz`                 | `br`, `identity`, or none                 | 404                                                                 |
+| `both.json` + `both.json.gz`   | gzip                                      | 200, the `.gz`                                                      |
+| `both.json` + `both.json.gz`   | not gzip                                  | 200, the plain file                                                 |
+| `sub/x.json.gz` (subdirectory) | gzip                                      | 200, gzip                                                           |
 
-* **The plain files are not needed.** Agama relies on this itself: its `web_ui` contains
+- **The plain files are not needed.** Agama relies on this itself: its `web_ui` contains
   `index.js.LICENSE.txt.gz` without a plain copy.
-* The `.gz` is sent as stored; the brotli layer does not compress it again.
-* Tools that read the data must send `Accept-Encoding: gzip` (`curl --compressed`). Node's
+- The `.gz` is sent as stored; the brotli layer does not compress it again.
+- Tools that read the data must send `Accept-Encoding: gzip` (`curl --compressed`). Node's
   `fetch` and the browsers do that by default.
 
 #### 2.8.2 Node and zstd on Leap 16 and SLE 16
@@ -270,17 +271,17 @@ The image installs `nodejs(engine)` for every product profile (`openSUSE`, `Leap
 `SUSE_SLE_16.2`, `SUSE_SLE_NV_16.2`; `live/src/agama-installer.kiwi`). Which Node that resolves to
 was checked in the public repositories (`repo/oss` primary):
 
-| Distribution | Packages providing `nodejs(engine)` (x86_64) | Default (`nodejs-default`) |
-|---|---|---|
-| Tumbleweed (VM) | Node 26.13.1 installed in the image | – |
-| Leap 16.0 | `nodejs22` 22.15.1 … 22.23.5, `nodejs24` 24.13.0 … 24.22.3 | 22 |
-| Leap 16.1 | `nodejs24` 24.18.1 … 24.22.3 | 24 |
-| Leap 16.2, SLE 16.x | not public; SLE 16.n shares its sources with Leap 16.n | – |
+| Distribution        | Packages providing `nodejs(engine)` (x86_64)               | Default (`nodejs-default`) |
+| ------------------- | ---------------------------------------------------------- | -------------------------- |
+| Tumbleweed (VM)     | Node 26.13.1 installed in the image                        | –                          |
+| Leap 16.0           | `nodejs22` 22.15.1 … 22.23.5, `nodejs24` 24.13.0 … 24.22.3 | 22                         |
+| Leap 16.1           | `nodejs24` 24.18.1 … 24.22.3                               | 24                         |
+| Leap 16.2, SLE 16.x | not public; SLE 16.n shares its sources with Leap 16.n     | –                          |
 
-* **Decision:** only Leap 16.1 and newer (and the matching SLE 16.1 and newer) are supported
+- **Decision:** only Leap 16.1 and newer (and the matching SLE 16.1 and newer) are supported
   (§1, D3). Leap 16.0 is out of scope, so the minimum Node version is **24**, which every
   supported product ships (Leap 16.1: 24.18.1 and newer; Tumbleweed: 26).
-* zstd has been part of Node's `zlib` since 22.15.0 and 23.8.0, so every supported Node has it.
+- zstd has been part of Node's `zlib` since 22.15.0 and 23.8.0, so every supported Node has it.
   The `zstd -dc` fallback is therefore dropped. A build without zstd is still reported clearly
   by the startup check of §6.1. Whether the Leap 16.1 `nodejs24` binary really has it is checked
   in the best-effort Leap testing (§1); it was not run in M0.
@@ -290,19 +291,19 @@ was checked in the public repositories (`repo/oss` primary):
 `ZYPP_READONLY_HACK=1 zypper --root /run/agama/zypp -n --no-refresh -x install --dry-run …`,
 Tumbleweed, two runs each (identical results and times):
 
-| Inputs | Packages | Download | Installed | Time |
-|---|---|---|---|---|
-| `pattern:enhanced_base` | 599 | 277 MB | 1.02 GB | 0.43 s |
-| + `pattern:gnome` | 1,778 | 1.28 GB | 4.33 GB | 0.51 s |
-| `enhanced_base` + `kde` + `kde_plasma` | 2,134 | 1.41 GB | 4.52 GB | 0.54 s |
-| `enhanced_base` + `gnome` + `kde` + `kde_plasma` + `office` + `devel_basis` + `devel_C_C++` + `multimedia` | 2,714 | 2.04 GB | 6.83 GB | 0.62 s |
+| Inputs                                                                                                     | Packages | Download | Installed | Time   |
+| ---------------------------------------------------------------------------------------------------------- | -------- | -------- | --------- | ------ |
+| `pattern:enhanced_base`                                                                                    | 599      | 277 MB   | 1.02 GB   | 0.43 s |
+| + `pattern:gnome`                                                                                          | 1,778    | 1.28 GB  | 4.33 GB   | 0.51 s |
+| `enhanced_base` + `kde` + `kde_plasma`                                                                     | 2,134    | 1.41 GB  | 4.52 GB   | 0.54 s |
+| `enhanced_base` + `gnome` + `kde` + `kde_plasma` + `office` + `devel_basis` + `devel_C_C++` + `multimedia` | 2,714    | 2.04 GB  | 6.83 GB   | 0.62 s |
 
-* The 2 s budget of §9 holds with a wide margin. The XML output is about 400 bytes per package
+- The 2 s budget of §9 holds with a wide margin. The XML output is about 400 bytes per package
   (1.08 MB for 2,714 packages).
-* **A conflict** exits with code 4 and prints, instead of the install list, a
+- **A conflict** exits with code 4 and prints, instead of the install list, a
   `<prompt>` whose `<description>` starts with `Problem:` and lists the problem and its
   solutions (for example `postfix` + `exim`: "… conflicts with 'exim' provided by …").
-* **The `@System` cache:** the first zypper run of the M0 session rewrote
+- **The `@System` cache:** the first zypper run of the M0 session rewrote
   `solv/@System/{solv,solv.idx,cookie}` (154 bytes for the empty target); later runs did not.
   zypper rebuilds this cache when its cookie does not match the target's rpm database. Agama
   initialises the same target (`Zypp::init_target("/run/agama/zypp")`), so the file is shared.
@@ -311,34 +312,34 @@ Tumbleweed, two runs each (identical results and times):
 
 #### 2.8.4 SLE repository URLs (from the sources; no SLE registration was available)
 
-* Registration (`agama-software/src/model/registration.rs`) gets a **service URL** from SCC or
+- Registration (`agama-software/src/model/registration.rs`) gets a **service URL** from SCC or
   RMT. Agama reads the name of the credentials file from its `credentials` query parameter,
   writes `etc/zypp/credentials.d/<name>`, and adds the service to libzypp.
-* Repositories of a service (`libzypp zypp/ng/repo/workflows/serviceswf.cc`):
-  * the alias is **`<service>:<repo>`** (with a colon), and the `.repo` file has
+- Repositories of a service (`libzypp zypp/ng/repo/workflows/serviceswf.cc`):
+  - the alias is **`<service>:<repo>`** (with a colon), and the `.repo` file has
     `service=<service>`;
-  * the URL comes from the service's `repoindex.xml`, either as `url` or as `path`, which is
+  - the URL comes from the service's `repoindex.xml`, either as `url` or as `path`, which is
     appended to the service URL. A URL taken from the service keeps its query string,
     including `credentials=`;
-  * credentials can be in the URL authority (`user:pass@`), in the query string
+  - credentials can be in the URL authority (`user:pass@`), in the query string
     (`credentials=<file>`; SCC repository URLs are also known to carry an access token as the
     query string, still to be confirmed), or in `credentials.d`.
-* Consequences:
-  * The sanitising rule of §10 (drop userinfo, query string and fragment) covers every form.
-  * Aliases can contain `:`. They are used as directory names (`raw/<alias>`), never as URL
+- Consequences:
+  - The sanitising rule of §10 (drop userinfo, query string and fragment) covers every form.
+  - Aliases can contain `:`. They are used as directory names (`raw/<alias>`), never as URL
     paths, so they need no escaping. The page shows the repo `name`, not the alias.
-  * The raw `baseurl` in a `.repo` file can contain repo variables (`$basearch`,
+  - The raw `baseurl` in a `.repo` file can contain repo variables (`$basearch`,
     `${releasever}`). They are shown as they are, not expanded.
-* **To be checked on a registered SLE 16.1 system** during the best-effort Leap/SLE testing (§1).
+- **To be checked on a registered SLE 16.1 system** during the best-effort Leap/SLE testing (§1).
 
 #### 2.8.5 `solver.result` details (`inst.solver_testcase=1`)
 
-* **Patterns and products are listed**, with the same `install` prefix (Tumbleweed default, 869
+- **Patterns and products are listed**, with the same `install` prefix (Tumbleweed default, 869
   lines): 7 × `install pattern:<name>-<edition>.<arch>@<alias>`, 1 ×
   `install product:openSUSE-20261218-0.x86_64@agama-0`, and 861 packages.
-* **After a failed solve** (`software.packages: ["postfix", "exim"]`):
-  * Agama raises the issue `{"scope":"software","class":"conflict"}`.
-  * `solver.result` still contains the transaction **without the conflicting packages** (869
+- **After a failed solve** (`software.packages: ["postfix", "exim"]`):
+  - Agama raises the issue `{"scope":"software","class":"conflict"}`.
+  - `solver.result` still contains the transaction **without the conflicting packages** (869
     `install` lines), followed by the problem lines:
 
     ```
@@ -347,8 +348,8 @@ Tumbleweed, two runs each (identical results and times):
     problem 7488ef5e solution 95baae95 deljob install pkg exim-4.98.2-4.7.x86_64@agama-0
     ```
 
-  * `testcase.t` ends with `result transaction,problems solver.result`.
-* **The testcase directory is not stable during a proposal** (`zypp-agama/src/lib.rs`,
+  - `testcase.t` ends with `result transaction,problems solver.result`.
+- **The testcase directory is not stable during a proposal** (`zypp-agama/src/lib.rs`,
   `run_solver`): a testcase is written after **every failed** solver run, even **without**
   `inst.solver_testcase=1`, and the directory is **deleted** after every successful run that does
   not save one. Agama runs the solver twice per proposal; the first run never saves on success.
@@ -359,30 +360,30 @@ Tumbleweed, two runs each (identical results and times):
 
 `gen-size.mjs`, gzip only (2.8.1), sizes of the `.gz` files:
 
-| Data | Variants | Index | Details (256 shards, avg / max) | Patterns | **Total** | tmpfs (4 KiB pages) |
-|---|---|---|---|---|---|---|
-| Tumbleweed, 3 repos (VM) | 53,330 | 1.37 MB | 10.32 MB (40 / 53 KB) | 0.04 MB | **11.73 MB** | 12.23 MB |
-| Tumbleweed fixture (`sources/repodata/`) | 52,722 | 1.35 MB | 10.21 MB | 0.04 MB | 11.59 MB | 12.10 MB |
-| same, `--no-deps` (§5 fallback) | 52,722 | 1.35 MB | 6.35 MB | 0.04 MB | 7.74 MB | 8.27 MB |
-| Leap 16.0 OSS, all archs (not supported; size reference) | 149,761 | 1.74 MB | 10.70 MB | 0.03 MB | 12.48 MB | 13.01 MB |
-| Leap 16.0 OSS, x86_64 archs only (same) | – | 1.17 MB | 8.26 MB | 0.03 MB | 9.47 MB | 9.98 MB |
-| Leap 16.1 OSS, all archs | 96,448 | 1.38 MB | 9.35 MB | 0.03 MB | 10.77 MB | 11.30 MB |
-| Leap 16.1 OSS, x86_64 archs only | – | 0.96 MB | 7.42 MB | 0.03 MB | 8.41 MB | 8.91 MB |
+| Data                                                     | Variants | Index   | Details (256 shards, avg / max) | Patterns | **Total**    | tmpfs (4 KiB pages) |
+| -------------------------------------------------------- | -------- | ------- | ------------------------------- | -------- | ------------ | ------------------- |
+| Tumbleweed, 3 repos (VM)                                 | 53,330   | 1.37 MB | 10.32 MB (40 / 53 KB)           | 0.04 MB  | **11.73 MB** | 12.23 MB            |
+| Tumbleweed fixture (`sources/repodata/`)                 | 52,722   | 1.35 MB | 10.21 MB                        | 0.04 MB  | 11.59 MB     | 12.10 MB            |
+| same, `--no-deps` (§5 fallback)                          | 52,722   | 1.35 MB | 6.35 MB                         | 0.04 MB  | 7.74 MB      | 8.27 MB             |
+| Leap 16.0 OSS, all archs (not supported; size reference) | 149,761  | 1.74 MB | 10.70 MB                        | 0.03 MB  | 12.48 MB     | 13.01 MB            |
+| Leap 16.0 OSS, x86_64 archs only (same)                  | –        | 1.17 MB | 8.26 MB                         | 0.03 MB  | 9.47 MB      | 9.98 MB             |
+| Leap 16.1 OSS, all archs                                 | 96,448   | 1.38 MB | 9.35 MB                         | 0.03 MB  | 10.77 MB     | 11.30 MB            |
+| Leap 16.1 OSS, x86_64 archs only                         | –        | 0.96 MB | 7.42 MB                         | 0.03 MB  | 8.41 MB      | 8.91 MB             |
 
-* **The §5 budget holds easily:** two generations plus the one being written take about 37 MB
+- **The §5 budget holds easily:** two generations plus the one being written take about 37 MB
   for Tumbleweed. The 25 MB fallback is not reached by any of these repositories.
-* **gzip level:** on the fixture, level 6 gives the same total size as level 9 (11.59 MB) and
+- **gzip level:** on the fixture, level 6 gives the same total size as level 9 (11.59 MB) and
   takes 0.74 s instead of 1.19 s; level 1 gives 13.20 MB in 0.48 s. Level 6 is used (§5).
-* **Leap repositories contain all five architectures** (aarch64, ppc64le, s390x, x86_64,
+- **Leap repositories contain all five architectures** (aarch64, ppc64le, s390x, x86_64,
   noarch) and several versions of a package. Filtering by architecture halves the plain size
   (Leap 16.0: 153 → 61 MB of JSON before compression) and the parse work; see §6.3. Leap 16.1
   has the same layout.
-* **Streaming is mandatory, not only for RAM:** uncompressed primaries are 176 MB (Tumbleweed),
+- **Streaming is mandatory, not only for RAM:** uncompressed primaries are 176 MB (Tumbleweed),
   414 MB (Leap 16.1) and 1,185 MB (Leap 16.0). The last one exceeds V8's maximum string length
   of 512 MB (`ERR_STRING_TOO_LONG`), and Leap 16.1 is not far from it. The spike had
   to slice the decompressed buffer per package. Peak RSS with whole buffers: 965 MB on the VM
   (Tumbleweed), 3.4 GB locally for Leap 16.0. Both are at or above the unit's `MemoryMax=1G`.
-* **Time on the VM** (Tumbleweed, whole buffer, regex per field): parse 2.35 s + build 0.42 s +
+- **Time on the VM** (Tumbleweed, whole buffer, regex per field): parse 2.35 s + build 0.42 s +
   write 1.45 s = **4.2 s**, close to the 5 s budget of §6.3. The VM is about 2 × slower than the
   development machine. The real scanner has to avoid one regex per field (one pass per element),
   and it can gzip the shards in parallel (`zlib.gzip` runs on the libuv thread pool).
@@ -392,16 +393,16 @@ Tumbleweed, two runs each (identical results and times):
 Measured with the daemon running as the §6.1 transient unit on the VM (Tumbleweed, 3 repos,
 53,330 packages).
 
-* **Reindex time:** 2.0–2.3 s (scan of the OSS primary 1.4 s, the rest is building and the
+- **Reindex time:** 2.0–2.3 s (scan of the OSS primary 1.4 s, the rest is building and the
   parallel gzip). The fixture takes 1.3–1.4 s locally.
-* **Memory:**
+- **Memory:**
 
-  | Setup | Peak RSS of a reindex | RSS between reindexes |
-  |---|---|---|
-  | Default Node flags, details as strings (first draft) | 373 MB | – |
-  | `--max-semi-space-size=4 --max-old-space-size=256`, details as Buffers, in-process | 247 → 274 → 319 MB over 3 reindexes | 220–265 MB |
-  | same + `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072`, in-process | plateau at 243 MB (loop), 276 MB (daemon) | 180–220 MB |
-  | same, **reindex in a child process** (§6.1, final) | 205–209 MB on every reindex | daemon 92 MB RSS, 28 MB anonymous |
+  | Setup                                                                              | Peak RSS of a reindex                     | RSS between reindexes             |
+  | ---------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------- |
+  | Default Node flags, details as strings (first draft)                               | 373 MB                                    | –                                 |
+  | `--max-semi-space-size=4 --max-old-space-size=256`, details as Buffers, in-process | 247 → 274 → 319 MB over 3 reindexes       | 220–265 MB                        |
+  | same + `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072`, in-process              | plateau at 243 MB (loop), 276 MB (daemon) | 180–220 MB                        |
+  | same, **reindex in a child process** (§6.1, final)                                 | 205–209 MB on every reindex               | daemon 92 MB RSS, 28 MB anonymous |
 
   The unit's cgroup `memory.peak` over the 6 reindexes of the final setup was 219 MB. Leap 16.1
   OSS peaks at 168 MB (locally), and a synthetic 158,166-variant root at 390 MB (locally,
@@ -409,18 +410,19 @@ Measured with the daemon running as the §6.1 transient unit on the VM (Tumblewe
 
   After a forced GC the JS heap holds only about 6 MB. The rest is native memory that glibc keeps,
   so reducing `--max-old-space-size` to 128 MB changes nothing. This led to the child process.
-* **Event flow:** after `PUT /api/config` with an extra repository, the daemon deferred the
+
+- **Event flow:** after `PUT /api/config` with an extra repository, the daemon deferred the
   reindex while Agama was busy (`software_config` task, `software` progress). Agama stayed busy
   for as long as an "Unknown GPG key" question was open (more than a minute). The new
   generation was published 1.4 s after Agama went idle, and the previous one was kept. Removing
   the repository again published the next generation and pruned the oldest.
-* **WebSocket:** the daemon's connection to `ws://localhost/api/ws` (Node's global `WebSocket`
+- **WebSocket:** the daemon's connection to `ws://localhost/api/ws` (Node's global `WebSocket`
   with the Bearer token) passes Agama's `Origin` check (§2.6b).
-* **Crash restart:** after `kill -9` the unit restarts after 5 s. The data survives in the
+- **Crash restart:** after `kill -9` the unit restarts after 5 s. The data survives in the
   runtime directory, the restarted daemon recognises the current generation (§6.1) and indexes
   nothing. A `kill -9` during a reindex also ends the reindex child (the IPC channel closes)
   without leaving a temporary directory behind.
-* **Serving:** `https://<vm>/packages/data/manifest.json` (and the generation files) are served
+- **Serving:** `https://<vm>/packages/data/manifest.json` (and the generation files) are served
   through the `web_ui/packages/data` symlink as precompressed `.gz`, confirming §2.8.1 for
   symlinked directories.
 
@@ -430,25 +432,25 @@ Measured with the page deployed by `npm run deploy` and the daemon of M1, in the
 Firefox 161 (headless, driven by `npm run e2e`), against `https://localhost` (Tumbleweed, 53,069
 names, 53,330 variants).
 
-* **Search latency** (page → worker → page, `aps-search` performance measures, 60–90 queries
+- **Search latency** (page → worker → page, `aps-search` performance measures, 60–90 queries
   including one-letter and summary searches): p50 5 ms, **p95 6–8 ms**, maximum 16 ms. The
   §8.4 budget is 50 ms. The same engine on a synthetic 158k-row index in Node stays below 50 ms
   p95 (unit test).
-* **Page load** (from the navigation start of a reload): first contentful paint 87–191 ms; index
+- **Page load** (from the navigation start of a reload): first contentful paint 87–191 ms; index
   loaded and table interactive after 319–575 ms. Over a LAN the 1.4 MB index adds its transfer
   time.
-* **Bundle:** 163 KB JavaScript and 90 KB CSS gzipped (the PatternFly base CSS is most of the
+- **Bundle:** 163 KB JavaScript and 90 KB CSS gzipped (the PatternFly base CSS is most of the
   CSS), plus a 3 KB worker and the PatternFly fonts (woff2, about 280 KB, not gzipped). Well
   below the §9 budget of 600 KB.
-* **DOM:** about 30 table rows are rendered for the whole list, also when scrolled to the end.
-* **Repository names:** Agama's `.repo` files have no `name`, so every repository is called
+- **DOM:** about 30 table rows are rendered for the whole list, also when scrolled to the end.
+- **Repository names:** Agama's `.repo` files have no `name`, so every repository is called
   `agama-<n>`. The page shows the shortened URL instead (`download.opensuse.org/tumbleweed/repo/oss`)
   when the name equals the alias.
-* **Descriptions** in the primary are hard-wrapped; the page joins the lines of each paragraph.
-* **Theme:** Agama's `brand.css` references `/fonts/SUSE-VariableFont_wght.ttf`, which Agama
+- **Descriptions** in the primary are hard-wrapped; the page joins the lines of each paragraph.
+- **Theme:** Agama's `brand.css` references `/fonts/SUSE-VariableFont_wght.ttf`, which Agama
   serves; Firefox logs an aborted download (`NS_BINDING_ABORTED`) only when a navigation cancels
   it, which the browser checks ignore.
-* **Browser automation:** Playwright cannot drive a stock Firefox build (it needs its patched
+- **Browser automation:** Playwright cannot drive a stock Firefox build (it needs its patched
   one), and the development container has no browser. The checks therefore use `puppeteer-core`
   with WebDriver BiDi and the Firefox that ships on the Agama live image, run on the VM itself
   (§14).
@@ -457,27 +459,27 @@ names, 53,330 variants).
 
 Measured with `npm run e2e -- --host <vm> select-apply` (§14) on the same VM.
 
-* **Apply round trip** (click on Apply → "Selection applied"; it includes `GET /api/status`,
+- **Apply round trip** (click on Apply → "Selection applied"; it includes `GET /api/status`,
   `GET /api/config`, the `PATCH` and the wait for `TaskFinished{software_config}`): 870 ms for an
   addition, 440 ms for two removals. No reindex is needed: changing `software.packages` does not
   touch the repositories.
-* **Unknown names:** Agama accepts any string in `software.packages` (HTTP 200) and reports it as
+- **Unknown names:** Agama accepts any string in `software.packages` (HTTP 200) and reports it as
   a software issue `{"class":"selectResolvable","description":"Could not select package 'x' for
-  installation","details":"Failed to find package with name 'x'"}`. The page shows its own
+installation","details":"Failed to find package with name 'x'"}`. The page shows its own
   warning ("N selected packages are not available", with a "Manage my selection" link) and hides
   `selectResolvable` issues while that warning is shown, so the same problem is not reported
   twice (§8.6).
-* **Restoring a config** in tests: `PATCH` with the original `software.packages` leaves an empty
+- **Restoring a config** in tests: `PATCH` with the original `software.packages` leaves an empty
   `"software": {"packages": []}` behind when there was none. The checks therefore save the whole
   `GET /api/config` and restore it with `PUT /api/config`.
-* **Extra repository** (`extra-repo`, devel:tools with 1,733 packages): the daemon published the
+- **Extra repository** (`extra-repo`, devel:tools with 1,733 packages): the daemon published the
   new generation 7–10 s after the `PATCH` (it notices the change after Agama's quiet period; the
   reindex itself takes 2.4 s). The page at first showed it only after 30 s: Agama's last event
   came before the daemon noticed the change, so `status.json` still said `ready` and only the
   safety poll found the new generation. With the 1 s follow-up polling after software events
   (§8.7) the toast appears 0.4 s after the publish. Removing the repository again re-publishes
   the previous generation from the kept files ("reused").
-* **PatternFly:** the `Modal` header has its own "Close" button, so the footer buttons are called
+- **PatternFly:** the `Modal` header has its own "Close" button, so the footer buttons are called
   "Cancel" and "Done". Table cell widths need the `width` prop of `Th`; plain CSS widths are
   overridden by PatternFly's cell variables.
 
@@ -488,17 +490,17 @@ Measured with `npm run e2e -- --host <vm> install-release` (§14) on the VM. For
 password and a storage section that reuses the disk:
 `{"root":{"password":"…"},"storage":{"drives":[{"search":"/dev/sda","partitions":[{"search":"*","delete":true},{"generate":"default"}]}]}}`.
 
-* After `POST /api/action "install"` (200): `/run/agama-package-selector` was gone after
+- After `POST /api/action "install"` (200): `/run/agama-package-selector` was gone after
   **110 ms** and the unit was inactive after **117 ms** (budget 5 s). The page showed the
   installation notice after 228 ms, with "1 change that was not applied has been discarded.",
   and no table. `GET /packages/data/status.json` returned 404. A reload kept the notice without
   the draft message, and there were no console errors.
-* **Memory:** the data was 11.7 MiB. No process kept a deleted data file open, so tmpfs freed
+- **Memory:** the data was 11.7 MiB. No process kept a deleted data file open, so tmpfs freed
   the pages. The system-wide `free -m` "shared" value is no usable gate at this moment, though:
   it dropped by 6 MiB within a second and by 58 MiB a minute later, because the installer itself
   writes to tmpfs and adds swap (3.9 → 5.9 GiB) as it starts. The check therefore asserts that
   no process holds a deleted data file and prints "shared" and the `/run` usage for information.
-* **Second run** (after a reboot, with the corrected check): data gone after 131 ms, unit inactive
+- **Second run** (after a reboot, with the corrected check): data gone after 131 ms, unit inactive
   after 137 ms, notice after 255 ms, no held files, no console errors. The data was 23.5 MiB this
   time (the current generation plus the kept previous one, after the `extra-repo` check), and the
   `/run` usage dropped by 24 MiB, exactly the data size ("shared" dropped by 15 MiB).
@@ -508,65 +510,65 @@ password and a storage section that reuses the disk:
 Measured with `npm run e2e -- --host <vm> install-set` (§14) on the same VM, Tumbleweed default
 selection, in both modes. Exact mode was switched on without a reboot (below).
 
-* **Switching modes without a reboot:** append `inst.solver_testcase=1` to
+- **Switching modes without a reboot:** append `inst.solver_testcase=1` to
   `/run/agama/cmdline.d/agama.conf` (or remove it), then
   `systemctl restart agama.service agama-web-server.service`. The restart resets Agama's config,
   so the product has to be selected again (`PUT /api/config {"product":{"id":"Tumbleweed"}}`).
   The daemon follows through its WebSocket reconnect: "waiting for repositories", reindex, then
   the installation set.
-* **`solver.result` is written before the proposal ends.** The final file appears about 6 ms
-  *before* `ProposalChanged{software}` and `TaskFinished{software_config}`, not 2 s after the
+- **`solver.result` is written before the proposal ends.** The final file appears about 6 ms
+  _before_ `ProposalChanged{software}` and `TaskFinished{software_config}`, not 2 s after the
   solver run as assumed in M0. With the boot option, `software_config` takes about 1.9 s. So the
   daemon needs no stability wait: when `TaskFinished` arrives, the file is complete. A file is
   taken as the result of the current proposal if its mtime is at most 1 s older than the
   proposal's `TaskStarted{software_config}` (§6.4.0).
-* **Exact mode:** parsing and publishing take **2 ms** (877 packages, 7 patterns, 1 product;
+- **Exact mode:** parsing and publishing take **2 ms** (877 packages, 7 patterns, 1 product;
   9 KiB gzipped). The page shows the new set **306–372 ms** after `TaskFinished` (budget 1 s,
   three runs of 4 selections each). Most of that time is the page's 250 ms status polling (§8.7)
   and loading the estimate file.
-* **zypper mode:** one dry-run takes 0.55–1.0 s. The page shows the new set **608–1371 ms**
+- **zypper mode:** one dry-run takes 0.55–1.0 s. The page shows the new set **608–1371 ms**
   after `TaskFinished` (budget 3 s, five runs of 4–5 selections each). Each round runs zypper
   once: the check cycles through more selections than the two kept estimates (§6.4), so none is
   reused. The occasional 1.3 s rounds were not investigated further; they stay well within the
   budget.
-* **Unknown names:** `zypper install` with a name it cannot find exits with **104**, prints
+- **Unknown names:** `zypper install` with a name it cannot find exits with **104**, prints
   `<message type="error">No provider of 'x' found.</message>`, and lists **nothing** to install.
   The daemon reruns zypper without those names (at most 3 reruns) and lists them in
   `inputs.skippedUnknown`. This replaces the planned check against the index: it also covers
   capabilities (`/usr/bin/foo`, `perl(Foo)`) that are not package names.
-* **How far off the estimate is.** With the default selection, a plain `zypper install` of
+- **How far off the estimate is.** With the default selection, a plain `zypper install` of
   Agama's inputs lists **657 packages**; Agama's exact set has **877** ("−25 % vs Agama" for the
   used space). Every one of the 657 is in the exact set. The missing packages fall into two
   groups:
-  * **Hardware and file system supplements** (`virtualbox-guest-tools` with its GTK/X/Mesa
+  - **Hardware and file system supplements** (`virtualbox-guest-tools` with its GTK/X/Mesa
     stack, `open-vm-tools`, `fuse3`, …). Agama solves in "install new recommends" mode
     (`setIgnoreAlreadyRecommended(false)` in `zypp-agama` `run_solver`), so libsolv also honours
     supplements on the system itself: `modalias(…)`, `filesystem(…)`, `locale(…)`. zypper forces
     the opposite for `install`, has no option to change it, and `zypper inr` accepts no package
     names. `zypper shell` does not help either: it resets all selections after every `install`
     command. The image has no other solver front end (no `testsolv`, no bindings).
-  * **Storage and boot loader** packages that Agama's other services add internally and do not
+  - **Storage and boot loader** packages that Agama's other services add internally and do not
     expose through the API: `btrfsprogs`, `snapper`, `sdbootutil`, `systemd-boot`,
     `efibootmgr`, `tpm2.0-tools` and their dependencies (about 40 packages).
-* **Closing the first gap.** `zypper inr --dry-run --no-recommends` on the empty target (0.41 s)
+- **Closing the first gap.** `zypper inr --dry-run --no-recommends` on the empty target (0.41 s)
   lists what the system's hardware, file systems and languages supplement, with dependencies
   (114 packages):
-  * Passing all inr-only packages to the install run conflicts (exit 4): they include
+  - Passing all inr-only packages to the install run conflicts (exit 4): they include
     alternatives that inr chose separately (`busybox`, the SLE and Aeon `systemd-presets`).
     A plain union of both results reached 830 of 871 packages but had 11 such wrong packages.
-  * Passing only the packages whose **own** supplements are a system namespace (7 on the VM:
+  - Passing only the packages whose **own** supplements are a system namespace (7 on the VM:
     `fuse3`, `open-vm-tools`, `patterns-glibc-hwcaps-x86_64_v3`, `sg3_utils`, `util-linux`,
     `virtualbox-guest-tools`, `virtualbox-kmp-default`) gives **836 packages, all in the exact
     set, none wrong**, in one install run (0.58 s); the install run picks their dependencies and
     the second-order supplements consistently. Their installed size is 9 % below Agama's
     `usedSpace`.
-  * The inr result depends only on the machine and the repositories, so it is computed once per
+  - The inr result depends only on the machine and the repositories, so it is computed once per
     generation (0.6–1.4 s) and adds nothing to later estimates (§6.4.1).
-* **Memory:** the daemon's `RssAnon` went 35 → 41.8 → 41.2 → 38.0 MB over 30 zypper rounds (no
+- **Memory:** the daemon's `RssAnon` went 35 → 41.8 → 41.2 → 38.0 MB over 30 zypper rounds (no
   growth), and was **39 MB** 75 s after the last one, close to the 40 MB budget of §9 (M1 measured
   28 MB without estimates). The unit's `memory.peak` was 195 MB, below the reindex budget
   (the zypper child is part of the unit).
-* **Default selection labels:** patterns that are in the installation set but not in
+- **Default selection labels:** patterns that are in the installation set but not in
   `proposal.software.patterns` (for example patterns pulled in by other patterns) are also shown
   as selected in the pattern filter (§8.5).
 
@@ -577,31 +579,31 @@ http://localhost:8080/` and served to the VM through an SSH reverse tunnel. The 
 container cannot accept connections from the LAN (rootless podman), so the files were not served
 from a separate LAN host.
 
-* **Profile snippet** (`agama config load http://localhost:8080/profile-snippet.json`, after
+- **Profile snippet** (`agama config load http://localhost:8080/profile-snippet.json`, after
   removing every installed file): the command returned after 1.66 s, and the entry was gone from
   the config 2.2 s after the start. `bootstrap.sh` printed the URL of the page, stderr only had
   `systemd-run`'s "Running as unit" line, and the config showed the user's own settings
   unchanged. The inline variant (`profile-snippet-inline.json`) works the same way. All browser
   checks (smoke, select-apply, search-bench, install-set) passed on the bootstrapped system.
-* **`agama config load` replaces arrays:** it sends a `PATCH`, so the snippet replaces an
+- **`agama config load` replaces arrays:** it sends a `PATCH`, so the snippet replaces an
   existing `scripts.pre` list. Profiles with their own pre-scripts have to merge the entry
   (README, `deploy/LOCAL-HOSTING.md`).
-* **No `ConfigChanged` for files:** in Agama's sources only the network and software services
+- **No `ConfigChanged` for files:** in Agama's sources only the network and software services
   send `ConfigChanged`. Every config apply, however, runs the `pre_scripts` task, so the daemon
   checks for the bootstrap entry after `TaskFinished{pre_scripts}` (§6.7).
-* **DUD RPM:** the steps of `agama-dud-apply.sh` (`agama download`, `file` → "RPM v3.0 bin
+- **DUD RPM:** the steps of `agama-dud-apply.sh` (`agama download`, `file` → "RPM v3.0 bin
   noarch", `rpm2cpio | cpio`, `cp -a` into the root) followed by `systemctl daemon-reload`
   give a unit with `WantedBy=multi-user.target` from the shipped `.wants/` symlink;
   `systemctl list-dependencies multi-user.target` lists it, so it starts at boot.
   `systemctl is-enabled` still says `disabled`, because it only looks at links in `/etc`. The
   unit started and published the data. The VM's `rpm` accepts the package (`rpm -K`, and
   `rpm -i --test` with the `nodejs >= 24` dependency).
-* **Real boot and first release (2026-12-21):** a real boot of the VM with `inst.dud=` works,
+- **Real boot and first release (2026-12-21):** a real boot of the VM with `inst.dud=` works,
   and the first run of the release workflow succeeded: it published the GitHub release and
   the GitHub Pages URLs.
-* **Clock skew:** the VM's clock was 9 hours behind (not synchronised), so `tar` warned about
+- **Clock skew:** the VM's clock was 9 hours behind (not synchronised), so `tar` warned about
   every file "in the future". `bootstrap.sh` extracts with `--touch`.
-* **Startup at boot:** the static unit can start before Agama's API is up. The daemon's backoff
+- **Startup at boot:** the static unit can start before Agama's API is up. The daemon's backoff
   while it waits for the API is now at most 5 s instead of 30 s (§6.1).
 
 ### 2.15 Milestone M5a findings (2026-12-21)
@@ -610,29 +612,29 @@ Checked on the VM (agama-web-ui 25+1637.4ef7dce2c, booted with the M5 DUD RPM an
 `inst.solver_testcase=1`) after `npm run deploy`, whose daemon patched Agama's untouched
 `index.html`.
 
-* **Anchors:** the rendered overview still matches §8.9: `div.installation-settings-summary`
+- **Anchors:** the rendered overview still matches §8.9: `div.installation-settings-summary`
   with six `.agm-summary` cards (Registration renders nothing on Tumbleweed), the Software card
   found by `h3 a[href="#/software"]`, `.agm-summary__body`, and the icons with the `agm-icon-md`
   class. A card with issues has the `warning` icon with
   `pf-v6-u-text-color-status-warning`. The rendered grid is the unit-test fixture
   (`packages/ui-extension/test/fixtures/overview.html`).
-* **`GET /api/auth` answers 200 with an empty body** (`content-length: 0`). The first version of
+- **`GET /api/auth` answers 200 with an empty body** (`content-length: 0`). The first version of
   the card parsed the body as JSON, treated the error as "Agama unreachable" and never loaded;
   the requests now check the status first. The unit tests' mock answers the same way.
-* **Patch:** the daemon added the tag at startup; `index.html` grew from 1172 to 1257 bytes and
+- **Patch:** the daemon added the tag at startup; `index.html` grew from 1172 to 1257 bytes and
   `index.html.gz` from 578 to 618 bytes, and `ServeDir` serves `packages/ui-extension.js`
   (200, `text/javascript`).
-* **Timing (`e2e ui-extension`):** the card appears 4–109 ms after the overview grid. A `PATCH`
+- **Timing (`e2e ui-extension`):** the card appears 4–109 ms after the overview grid. A `PATCH`
   of `software.packages` is shown after 1.05–1.19 s (Agama's config apply, then the 300 ms
   debounce); a new installation set 218–259 ms after the daemon published it (the fast
   `status.json` poll).
-* **Size:** `ui-extension.js` is 10.3 KB, 4.2 KB gzipped (limit 10 KB, checked by its build).
-* **Unknown names** come from Agama's `selectResolvable` issues (§2.10) instead of the package
+- **Size:** `ui-extension.js` is 10.3 KB, 4.2 KB gzipped (limit 10 KB, checked by its build).
+- **Unknown names** come from Agama's `selectResolvable` issues (§2.10) instead of the package
   index, which would be a 3 MB download for the overview page.
-* **Fresh boot:** a boot of the VM with `inst.dud=` pointing to a build that contains the card
+- **Fresh boot:** a boot of the VM with `inst.dud=` pointing to a build that contains the card
   passes `e2e ui-extension`: the daemon started from the DUD unit patches `index.html` before the
   first page load.
-* The `install-set` check failed when the VM's config already had its first selection (`mc`):
+- The `install-set` check failed when the VM's config already had its first selection (`mc`):
   the `PATCH` changed nothing, so the summary never changed. It now starts with a selection that
   differs from the current config.
 
@@ -641,39 +643,39 @@ Checked on the VM (agama-web-ui 25+1637.4ef7dce2c, booted with the M5 DUD RPM an
 Checked on the VM (agama-web-ui 25+1637.4ef7dce2c) with a temporary German catalog that was
 not committed.
 
-* **Agama's UI language** is `l10n.locale` of `GET /api/system` (for example `de_DE.UTF-8`). The
+- **Agama's UI language** is `l10n.locale` of `GET /api/system` (for example `de_DE.UTF-8`). The
   request needs a login and returns about 82 KB. `<html lang>`, which Agama sets, has no region,
   so it cannot tell `zh_CN` from `zh_TW`. `l10n.locale` of `/api/extended_config` is the
-  *installed system's* locale, not the UI language. Agama switches the language with
+  _installed system's_ locale, not the UI language. Agama switches the language with
   `POST /api/action {"configureL10n": {"locale": …}}`, which sends `SystemChanged{scope: "l10n"}`.
   Agama's languages are ca, de, en, es, fr, id, it, ja, ka, pt-BR, ru, sv, uk, zh-CN and zh-TW.
-* **A language change re-probes software and storage.** Agama shows its progress screen
+- **A language change re-probes software and storage.** Agama shows its progress screen
   instead of the overview, and `GET /api/system` takes 1.6–2.3 s meanwhile. The card shows the
   new language 3.5–4.4 s after the action; the package selector page takes 0.06–0.3 s. The page
   is re-mounted, so it loads its index again.
-* **Background tabs:** the card closes its WebSocket while the tab is hidden (§8.9 item 6), so it
+- **Background tabs:** the card closes its WebSocket while the tab is hidden (§8.9 item 6), so it
   misses the event there. It reads the language again when the tab becomes visible, and the
   check brings each tab to the front first.
-* **Package summaries stay English** (§2.4): `susedata.<lang>` covers too few packages, and with
+- **Package summaries stay English** (§2.4): `susedata.<lang>` covers too few packages, and with
   an English UI libzypp only downloads `susedata.xml`. Showing a translated summary for 5 % of
   the packages would mix the languages in the table.
-* **Card size with bundled translations:** the first version bundled the card's 16 strings of
+- **Card size with bundled translations:** the first version bundled the card's 16 strings of
   every `po/*.po` file into `ui-extension.js`. With strings of the same length taken from
   Agama's catalogs for its 14 languages, it grew to 11.3 KB gzipped, over the 10 KB limit. The
   catalogs are now separate modules imported on demand (§12a): the script was 5.8 KB (6.1 KB with
   14 entries in its file map), and one catalog is about 1.2 KB.
-* **The section with PatternFly React** (D9): the script grows from 5.9 KB to 65 KB gzipped
+- **The section with PatternFly React** (D9): the script grows from 5.9 KB to 65 KB gzipped
   (217 KB raw). React DOM takes 127 KB raw, PatternFly about 55 KB (its class-name objects,
   and Checkbox and Radio, which `Card` imports for selectable cards), React and its scheduler
   11 KB. A version that wrote the same markup as JSX turned directly into DOM elements stayed at
   5.9 KB, but repeated PatternFly's structure by hand.
-* **The Software page** (`#/software`, as rendered on the VM, `test/fixtures/software.html`): a
+- **The Software page** (`#/software`, as rendered on the VM, `test/fixtures/software.html`): a
   `pf-v6-l-grid` with one `pf-v6-l-grid__item pf-m-6-col-on-lg` per section (Desktops,
   Additional patterns). Each section is a compact `pf-v6-c-card`, and "Additional patterns" links
   to `#/software/patterns/select` from its footer or its empty state. While a proposal is
   computed, Agama replaces the grid with a progress screen; when it comes back, the observer
   inserts the section again.
-* **Checks:** `e2e ui-extension` passes with the Software page steps (§14), and a scripted check
+- **Checks:** `e2e ui-extension` passes with the Software page steps (§14), and a scripted check
   switches Agama to German and back with the overview, the Software page and the package
   selector open. The card, the section and the page all follow the change, with no console
   errors.
@@ -687,36 +689,36 @@ not committed.
 The page PATCHes the config with a pre-script (each refresh needs a new name). The script parses
 the metadata and writes JSON into `/usr/share/agama/web_ui/packages/data`.
 
-* ➕ Simple, with no long-running process.
-* ➖ Every refresh **adds another script to the config**, which pollutes exported profiles.
-* ➖ Every refresh re-runs the whole config pipeline (about 1.3 s, storage proposal included), and
+- ➕ Simple, with no long-running process.
+- ➖ Every refresh **adds another script to the config**, which pollutes exported profiles.
+- ➖ Every refresh re-runs the whole config pipeline (about 1.3 s, storage proposal included), and
   the parsing (1–2 s) **blocks** that pipeline.
-* ➖ Every refresh writes new data files to the root, and that RAM is never freed (§2.1), unless
+- ➖ Every refresh writes new data files to the root, and that RAM is never freed (§2.1), unless
   the script writes into `/run` as Option C does.
-* ➖ Pre-scripts run *before* `software_config`. A refresh triggered together with a repository
+- ➖ Pre-scripts run _before_ `software_config`. A refresh triggered together with a repository
   change sees stale metadata, so the page has to do it in two steps.
-* ➖ Nothing reacts to changes made by other clients, profile loads or registration.
-* ➖ A failure shows a blocking retry question in the main UI.
+- ➖ Nothing reacts to changes made by other clients, profile loads or registration.
+- ➖ A failure shows a blocking retry question in the main UI.
 
 ### Option B – Separate HTTPS helper server on its own port (idea 2)
 
 A Node/TypeScript server is injected by a pre-script or DUD and listens on, for example, `:9443`.
 There are two sub-variants, depending on where the page comes from.
 
-* **B1 – page in `web_ui`, data from the helper.** The page's `fetch()` to `https://host:9443`
+- **B1 – page in `web_ui`, data from the helper.** The page's `fetch()` to `https://host:9443`
   **fails silently** until the user has accepted that self-signed certificate separately; Firefox
   stores certificate exceptions per host:port. **Not viable** without an extra manual step.
-* **B2 – the helper serves the page too** (`https://host:9443/`). The top-level navigation shows
+- **B2 – the helper serves the page too** (`https://host:9443/`). The top-level navigation shows
   the certificate warning, so the user can accept it. The helper reaches Agama as a **reverse
   proxy**: it forwards `/api/*` and the WebSocket upgrade to `http://localhost`, passing the user's
   cookie and token through and rewriting `Origin` (§2.6b). From the browser's point of view
   everything is then same-origin. Cookies are not port-scoped, so the login cookie is shared with
   the Agama UI on `:443`.
-* ➕ On-demand queries ("what-if": selecting X adds N packages, file search) and data that requires
+- ➕ On-demand queries ("what-if": selecting X adds N packages, file search) and data that requires
   authentication (the helper validates the caller with `GET http://localhost/api/auth`).
-* ➖ A second TLS endpoint with one more certificate warning, an extra open port (firewalled on
+- ➖ A second TLS endpoint with one more certificate warning, an extra open port (firewalled on
   some products), and one more root-owned network service.
-* ➖ The data still has to be indexed. B changes only how it is delivered, so it can be layered on
+- ➖ The data still has to be indexed. B changes only how it is delivered, so it can be layered on
   top of C later (§12).
 
 ### Option C – Background indexer publishing static files (**recommended**)
@@ -738,14 +740,14 @@ is started **once** as a transient systemd unit, by a pre-script or a DUD. It:
 The page loads everything from the Agama origin, so there is no extra port, TLS, CORS or
 authentication layer.
 
-* ➕ The data refreshes automatically, whoever changed the repositories (UI, profile, CLI,
+- ➕ The data refreshes automatically, whoever changed the repositories (UI, profile, CLI,
   registration).
-* ➕ Exactly one pre-script, run once, so the pipeline is not blocked repeatedly (the script
+- ➕ Exactly one pre-script, run once, so the pipeline is not blocked repeatedly (the script
   returns in well under a second).
-* ➕ Parsing runs off the config pipeline, at low CPU and I/O priority.
-* ➖ Data files are readable without login, like every other static file (§10).
-* ➖ Depends on Node being in the live image (mitigation: Option D as fallback).
-* ➖ No synchronous on-demand queries. The estimate is precomputed per proposal change, and
+- ➕ Parsing runs off the config pipeline, at low CPU and I/O priority.
+- ➖ Data files are readable without login, like every other static file (§10).
+- ➖ Depends on Node being in the live image (mitigation: Option D as fallback).
+- ➖ No synchronous on-demand queries. The estimate is precomputed per proposal change, and
   "what-if" questions are not possible. A local HTTP endpoint can be added later if needed (§12).
 
 ### Option D – Client-side parsing of the raw cache (no daemon)
@@ -754,39 +756,39 @@ A pre-script creates a single symlink, `web_ui/packages/raw → /run/agama/zypp/
 The browser downloads `repomd.xml` and `primary.xml.zst` itself and parses them in a Web Worker
 (WASM or JS zstd, streaming XML scanner).
 
-* ➕ No daemon and no Node. The data is always fresh: it is Agama's own cache.
-* ➖ The browser downloads 17.5 MB and parses 175 MB of XML per load. `no-store` prevents HTTP
+- ➕ No daemon and no Node. The data is always fresh: it is Agama's own cache.
+- ➖ The browser downloads 17.5 MB and parses 175 MB of XML per load. `no-store` prevents HTTP
   caching, so IndexedDB is needed.
-* ➖ **The repository list cannot be discovered**: `ServeDir` has no directory listing and the API
+- ➖ **The repository list cannot be discovered**: `ServeDir` has no directory listing and the API
   does not expose repositories. Aliases would have to be guessed (`agama-N`, the config's
   `extraRepositories`), which fails for SCC service repos.
-* ➖ No solver estimate. The symlink exposes the raw cache without login. Never link anything else
+- ➖ No solver estimate. The symlink exposes the raw cache without login. Never link anything else
   (for example `credentials.d`).
-* Kept as the **fallback** if Node is ever dropped from the image.
+- Kept as the **fallback** if Node is ever dropped from the image.
 
 ### Rejected
 
-* **Browser fetching mirrors directly:** download.opensuse.org has no CORS guarantees, offline
+- **Browser fetching mirrors directly:** download.opensuse.org has no CORS guarantees, offline
   media (`dir:`, `hd:`, `cd:`) is unreachable, and SCC repos need authentication.
-* **Scraping the Agama terminal WebSocket** (`/api/terminal/ws`): a root shell over a pty; fragile
+- **Scraping the Agama terminal WebSocket** (`/api/terminal/ws`): a root shell over a pty; fragile
   and an abuse of a debugging feature.
-* **Parsing libsolv `.solv` files in TypeScript:** an undocumented binary format that is
+- **Parsing libsolv `.solv` files in TypeScript:** an undocumented binary format that is
   version-dependent.
-* **`zypper search` as the main index source:** no summaries in the output, and it is slower than
+- **`zypper search` as the main index source:** no summaries in the output, and it is slower than
   parsing `primary.xml`. It is kept as a fallback for non-rpm-md repos (§6.3).
 
 ### Comparison
 
-| Criterion | A | B2 | **C** | D |
-|---|---|---|---|---|
-| Automatic refresh on repo changes | ✗ | ✓ | **✓** | ✓ |
-| No extra port / TLS / certificate warning | ✓ | ✗ | **✓** | ✓ |
-| Config pollution | one script per refresh | none | **none** (DUD; the pre-script entry is removed automatically, §6.7) | 1 script |
-| Installation set (exact with `inst.solver_testcase=1`, otherwise estimated) | ✗ | ✓ | **✓** | ✗ |
-| "What-if" queries on demand | ✗ | ✓ | ✗ (later via §12) | ✗ |
-| Data readable without login | yes | no | **yes** (sanitised, §10) | yes |
-| Browser load cost | ~1.5 MB | small | **~1.5 MB** | ~18 MB + heavy parsing |
-| Runtime dependency on the live image | Node | Node | **Node** | none |
+| Criterion                                                                   | A                      | B2    | **C**                                                               | D                      |
+| --------------------------------------------------------------------------- | ---------------------- | ----- | ------------------------------------------------------------------- | ---------------------- |
+| Automatic refresh on repo changes                                           | ✗                      | ✓     | **✓**                                                               | ✓                      |
+| No extra port / TLS / certificate warning                                   | ✓                      | ✗     | **✓**                                                               | ✓                      |
+| Config pollution                                                            | one script per refresh | none  | **none** (DUD; the pre-script entry is removed automatically, §6.7) | 1 script               |
+| Installation set (exact with `inst.solver_testcase=1`, otherwise estimated) | ✗                      | ✓     | **✓**                                                               | ✗                      |
+| "What-if" queries on demand                                                 | ✗                      | ✓     | ✗ (later via §12)                                                   | ✗                      |
+| Data readable without login                                                 | yes                    | no    | **yes** (sanitised, §10)                                            | yes                    |
+| Browser load cost                                                           | ~1.5 MB                | small | **~1.5 MB**                                                         | ~18 MB + heavy parsing |
+| Runtime dependency on the live image                                        | Node                   | Node  | **Node**                                                            | none                   |
 
 **Decision: Option C.** The daemon's core (indexing, installation set, Agama client) does not
 depend on how the data is delivered. A B2 reverse-proxy mode for on-demand queries, or the D
@@ -826,20 +828,20 @@ D11).
 
 ### 4.1 Files on the live system
 
-| Path | Owner | Content |
-|---|---|---|
-| `/usr/share/agama/web_ui/packages/index.html`, `assets/*` (+ `.gz`) | deployment | The page (Vite build, relative base). |
+| Path                                                                         | Owner                              | Content                                                                                                                                                           |
+| ---------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/usr/share/agama/web_ui/packages/index.html`, `assets/*` (+ `.gz`)          | deployment                         | The page (Vite build, relative base).                                                                                                                             |
 | `/usr/share/agama/web_ui/packages/data` → `/run/agama-package-selector/data` | deployment (checked by the daemon) | **Symlink** into tmpfs, so that the generated data can really be freed (§2.1, §6.8). It dangles while the daemon is not running, and `ServeDir` then answers 404. |
-| `/run/agama-package-selector/` | systemd (`RuntimeDirectory=`) | Created when the unit starts; **removed by systemd when the unit stops**. Kept across automatic restarts (`RuntimeDirectoryPreserve=restart`). |
-| `/run/agama-package-selector/data/status.json` (+`.gz`) | daemon | Daemon state (§5.1). Small, rewritten often. |
-| `/run/agama-package-selector/data/manifest.json` (+`.gz`) | daemon | Points to the current generation (§5.2). |
-| `/run/agama-package-selector/data/<generation>/…` | daemon | Index, detail shards, patterns, product (§5.3–5.6). |
-| `/run/agama-package-selector/data/estimate-<id>.json` | daemon | Estimated install set (§5.7). |
-| `/usr/share/agama/web_ui/packages/ui-extension.js` | deployment | Agama UI extension: the packages summary in the overview's Software card and the Software page section (§8.9). |
-| `/usr/share/agama/web_ui/index.html` (+ `.gz`) | **Agama** (patched by the daemon) | One `<script>` tag is added (§6.6); nothing else in Agama's files is changed. |
-| `/usr/lib/agama-package-selector/indexer.mjs` | deployment | Bundled daemon. |
-| `/usr/lib/systemd/system/agama-package-selector.service` | DUD only | Static unit; pre-script deployments use `systemd-run`. |
-| journal (`journalctl -u agama-package-selector`) | daemon | Logs. |
+| `/run/agama-package-selector/`                                               | systemd (`RuntimeDirectory=`)      | Created when the unit starts; **removed by systemd when the unit stops**. Kept across automatic restarts (`RuntimeDirectoryPreserve=restart`).                    |
+| `/run/agama-package-selector/data/status.json` (+`.gz`)                      | daemon                             | Daemon state (§5.1). Small, rewritten often.                                                                                                                      |
+| `/run/agama-package-selector/data/manifest.json` (+`.gz`)                    | daemon                             | Points to the current generation (§5.2).                                                                                                                          |
+| `/run/agama-package-selector/data/<generation>/…`                            | daemon                             | Index, detail shards, patterns, product (§5.3–5.6).                                                                                                               |
+| `/run/agama-package-selector/data/estimate-<id>.json`                        | daemon                             | Estimated install set (§5.7).                                                                                                                                     |
+| `/usr/share/agama/web_ui/packages/ui-extension.js`                           | deployment                         | Agama UI extension: the packages summary in the overview's Software card and the Software page section (§8.9).                                                    |
+| `/usr/share/agama/web_ui/index.html` (+ `.gz`)                               | **Agama** (patched by the daemon)  | One `<script>` tag is added (§6.6); nothing else in Agama's files is changed.                                                                                     |
+| `/usr/lib/agama-package-selector/indexer.mjs`                                | deployment                         | Bundled daemon.                                                                                                                                                   |
+| `/usr/lib/systemd/system/agama-package-selector.service`                     | DUD only                           | Static unit; pre-script deployments use `systemd-run`.                                                                                                            |
+| journal (`journalctl -u agama-package-selector`)                             | daemon                             | Logs.                                                                                                                                                             |
 
 ---
 
@@ -855,12 +857,12 @@ returned when old generations are pruned, and all of it when the daemon releases
 start of the installation (§6.8). Nothing that the daemon rewrites is ever written to the root;
 the only root writes are the one-time deployment and the `index.html` patch (§6.6).
 
-* Every JSON file is written **only** gzipped (level 6, `.gz`), with no plain copy: `ServeDir`
+- Every JSON file is written **only** gzipped (level 6, `.gz`), with no plain copy: `ServeDir`
   serves the `.gz` to every client that accepts gzip (§2.8.1). Level 6 gives the same size as
   level 9 in about 60 % of the time (§2.8.6).
-* Measured size of one generation: about **12 MB** for Tumbleweed and 8.4–10.8 MB for Leap 16.1
+- Measured size of one generation: about **12 MB** for Tumbleweed and 8.4–10.8 MB for Leap 16.1
   (§2.8.6). Two kept generations plus the one being written stay below 40 MB.
-* The daemon checks the size of each generation it writes. If a generation exceeds 25 MB, it is
+- The daemon checks the size of each generation it writes. If a generation exceeds 25 MB, it is
   regenerated without `requires`/`recommends`/`supplements`/`provides` in the details, and a
   warning is logged.
 
@@ -876,13 +878,13 @@ interface DaemonStatus {
   formatVersion: 1;
   daemonVersion: string;
   state: "starting" | "waiting-for-repos" | "indexing" | "estimating" | "ready" | "error";
-  message?: string;              // human-readable, English
-  generation?: string;           // current index generation (= manifest.generation)
-  estimateId?: string;           // current estimate file id, if any
+  message?: string; // human-readable, English
+  generation?: string; // current index generation (= manifest.generation)
+  estimateId?: string; // current estimate file id, if any
   estimateState?: "disabled" | "pending" | "ok" | "failed" | "conflict";
-  estimateSource?: "agama-testcase" | "zypper-dry-run";   // source selected by §6.4 (D2)
-  bootstrapEntryRemoved?: boolean;                        // §6.7 (D6)
-  updatedAt: string;             // ISO 8601
+  estimateSource?: "agama-testcase" | "zypper-dry-run"; // source selected by §6.4 (D2)
+  bootstrapEntryRemoved?: boolean; // §6.7 (D6)
+  updatedAt: string; // ISO 8601
 }
 ```
 
@@ -891,31 +893,31 @@ interface DaemonStatus {
 ```ts
 interface Manifest {
   formatVersion: 1;
-  generation: string;            // sha256 (hex, first 16 chars) of daemonVersion + every repo fingerprint
+  generation: string; // sha256 (hex, first 16 chars) of daemonVersion + every repo fingerprint
   createdAt: string;
-  packageCount: number;          // number of variants in index
-  nameCount: number;             // number of distinct names
+  packageCount: number; // number of variants in index
+  nameCount: number; // number of distinct names
   repositories: RepoInfo[];
   files: {
-    index: string;               // "<generation>/index.json"
-    detailShards: { pathTemplate: string; count: number };   // "<generation>/details/{shard}.json", 256
-    patterns?: string;           // "<generation>/patterns.json"
-    product?: string;            // "<generation>/product-<hash>.json"
+    index: string; // "<generation>/index.json"
+    detailShards: { pathTemplate: string; count: number }; // "<generation>/details/{shard}.json", 256
+    patterns?: string; // "<generation>/patterns.json"
+    product?: string; // "<generation>/product-<hash>.json"
   };
 }
 
 interface RepoInfo {
-  id: number;                    // index used in PackageIndex.repo
+  id: number; // index used in PackageIndex.repo
   alias: string;
   name: string;
-  url: string;                   // SANITISED: no userinfo, no query string, no fragment (§10)
-  priority: number;              // libzypp: lower = preferred, default 99
+  url: string; // SANITISED: no userinfo, no query string, no fragment (§10)
+  priority: number; // libzypp: lower = preferred, default 99
   enabled: boolean;
   type: "rpm-md" | "susetags" | "plaindir" | "unknown";
   status: "ok" | "unsupported" | "no-metadata" | "error";
   message?: string;
   packageCount: number;
-  revision?: string;             // repomd.xml <revision>
+  revision?: string; // repomd.xml <revision>
 }
 ```
 
@@ -930,27 +932,27 @@ interface PackageIndex {
   formatVersion: 1;
   generation: string;
   count: number;
-  archs: string[];               // interned, e.g. ["noarch","x86_64","i586"]
-  licenses: string[];            // interned
-  name: string[];                // length = count
-  edition: string[];             // "[epoch:]version-release"
-  arch: number[];                // index into archs
-  repo: number[];                // RepoInfo.id
+  archs: string[]; // interned, e.g. ["noarch","x86_64","i586"]
+  licenses: string[]; // interned
+  name: string[]; // length = count
+  edition: string[]; // "[epoch:]version-release"
+  arch: number[]; // index into archs
+  repo: number[]; // RepoInfo.id
   summary: string[];
-  installSize: number[];         // bytes (<size installed>)
-  downloadSize: number[];        // bytes (<size package>)
-  license: number[];             // index into licenses
-  flags: number[];               // bit 0: is a pattern package (provides "pattern()"),
-                                 // bit 1: -debuginfo/-debugsource, bit 2: -devel (not for patterns),
-                                 // bit 3: not used, bit 4: -32bit/-64bit (multilib, not for patterns),
-                                 // bit 5: hardware ("modalias(...)", also inside a rich dependency, in the
-                                 //        supplements, enhances or provides; or provides "firmware(...)"),
-                                 // bit 6: localization (provides "locale(...)"),
-                                 // bit 7: product (provides "product(<name>)"),
-                                 // bit 8: documentation (-doc, -docs, -doc-html, -doc-pdf),
-                                 // bit 9: desktop application (provides "application()")
-  patternNames?: Record<string, string>;   // package name → name in its "pattern() = <name>"
-  productNames?: Record<string, string>;   // package name → name in its "product(<name>)"
+  installSize: number[]; // bytes (<size installed>)
+  downloadSize: number[]; // bytes (<size package>)
+  license: number[]; // index into licenses
+  flags: number[]; // bit 0: is a pattern package (provides "pattern()"),
+  // bit 1: -debuginfo/-debugsource, bit 2: -devel (not for patterns),
+  // bit 3: not used, bit 4: -32bit/-64bit (multilib, not for patterns),
+  // bit 5: hardware ("modalias(...)", also inside a rich dependency, in the
+  //        supplements, enhances or provides; or provides "firmware(...)"),
+  // bit 6: localization (provides "locale(...)"),
+  // bit 7: product (provides "product(<name>)"),
+  // bit 8: documentation (-doc, -docs, -doc-html, -doc-pdf),
+  // bit 9: desktop application (provides "application()")
+  patternNames?: Record<string, string>; // package name → name in its "pattern() = <name>"
+  productNames?: Record<string, string>; // package name → name in its "product(<name>)"
 }
 ```
 
@@ -965,15 +967,17 @@ measurement was 1.49 MB).
 type DetailShard = Record<string /* name */, PackageDetail[] /* one per variant, same order as index */>;
 
 interface PackageDetail {
-  edition: string; arch: string; repo: number;
+  edition: string;
+  arch: string;
+  repo: number;
   description: string;
-  url?: string;                  // upstream URL
+  url?: string; // upstream URL
   sourceRpm?: string;
-  buildTime?: number;            // unix seconds
-  requires?: string[];           // capability names only, without rpmlib(...) and without
-  recommends?: string[];         // file paths; deduplicated; each list capped at 200 entries
+  buildTime?: number; // unix seconds
+  requires?: string[]; // capability names only, without rpmlib(...) and without
+  recommends?: string[]; // file paths; deduplicated; each list capped at 200 entries
   supplements?: string[];
-  provides?: string[];           // capped at 50, without file paths
+  provides?: string[]; // capped at 50, without file paths
 }
 ```
 
@@ -987,12 +991,15 @@ Built from pattern packages (packages that provide `pattern() = <name>`). As in 
 name is decoded (`base%2d32bit` is `base-32bit`).
 
 ```ts
-type PatternMap = Record<string /* pattern name */, {
-  package: string;               // e.g. "patterns-kde-kde"
-  visible: boolean;              // offered to the user, see below
-  requires: string[];            // package names (capabilities that resolve to a package name in the index)
-  recommends: string[];
-}>;
+type PatternMap = Record<
+  string /* pattern name */,
+  {
+    package: string; // e.g. "patterns-kde-kde"
+    visible: boolean; // offered to the user, see below
+    requires: string[]; // package names (capabilities that resolve to a package name in the index)
+    recommends: string[];
+  }
+>;
 ```
 
 `visible` follows libzypp's `Pattern::userVisible()`: the package provides `pattern-visible()`, or
@@ -1008,9 +1015,13 @@ from `/usr/share/agama/products.d/*.yaml` for the product in `GET /api/config` (
 
 ```ts
 interface ProductInfo {
-  id: string; mode?: string; baseProduct?: string;
-  mandatoryPackages: string[]; optionalPackages: string[];
-  mandatoryPatterns: string[]; optionalPatterns: string[];
+  id: string;
+  mode?: string;
+  baseProduct?: string;
+  mandatoryPackages: string[];
+  optionalPackages: string[];
+  mandatoryPatterns: string[];
+  optionalPatterns: string[];
 }
 ```
 
@@ -1027,25 +1038,27 @@ the generation.
 ```ts
 interface InstallEstimate {
   formatVersion: 1;
-  id: string;                    // sha256 prefix (16 hex digits) of source + generation + the inputs
-                                 // (zypper, §6.4.1) or the solver.result content (testcase, §6.4.0)
-  source: "agama-testcase" | "zypper-dry-run";   // exact (inst.solver_testcase=1) vs. estimate
-  generation: string;            // index generation that was current when it was computed
+  id: string; // sha256 prefix (16 hex digits) of source + generation + the inputs
+  // (zypper, §6.4.1) or the solver.result content (testcase, §6.4.0)
+  source: "agama-testcase" | "zypper-dry-run"; // exact (inst.solver_testcase=1) vs. estimate
+  generation: string; // index generation that was current when it was computed
   computedAt: string;
   durationMs: number;
   result: "ok" | "conflict" | "failed";
-  problems?: string[];           // on conflict: zypper "Problem:" texts, or solver.result "problem … info" texts
-  message?: string;              // on failure: zypper's error messages
-  inputs?: {                     // zypper only
-    product?: string; patterns: string[];
-    packages: string[];          // everything requested, including the skipped names
-    skippedUnknown: string[];    // names zypper did not find; not passed in the final run
+  problems?: string[]; // on conflict: zypper "Problem:" texts, or solver.result "problem … info" texts
+  message?: string; // on failure: zypper's error messages
+  inputs?: {
+    // zypper only
+    product?: string;
+    patterns: string[];
+    packages: string[]; // everything requested, including the skipped names
+    skippedUnknown: string[]; // names zypper did not find; not passed in the final run
     systemSupplements?: string[]; // what zypper inr selects for the hardware etc. (§6.4.1), as passed in the final run
     onlyRequired: boolean;
   };
   packages: { name: string; edition: string; arch: string; repo: string /* alias */ }[];
-  patterns: string[];            // pattern names in the transaction (solver.result "pattern:" lines, zypper type="pattern")
-  products: string[];            // product names in the transaction
+  patterns: string[]; // pattern names in the transaction (solver.result "pattern:" lines, zypper type="pattern")
+  products: string[]; // product names in the transaction
 }
 ```
 
@@ -1058,15 +1071,15 @@ index to publish it.
 
 ### 6.1 Runtime and process model
 
-* Node ≥ 24 (every supported product ships it, §2.8.2). TypeScript 5 targeting ES2023, bundled
+- Node ≥ 24 (every supported product ships it, §2.8.2). TypeScript 5 targeting ES2023, bundled
   with esbuild into `indexer.mjs`. The only runtime libraries are bundled ones (`yaml`). There is
   no XML library; a hand-written streaming scanner is used (§6.3).
-* **Decompression:** `.zst` uses `zlib.createZstdDecompress`, and `.gz` uses `zlib.createGunzip`.
+- **Decompression:** `.zst` uses `zlib.createZstdDecompress`, and `.gz` uses `zlib.createGunzip`.
   For `.xz`, spawn `xz -dc` if it exists; otherwise the repo is reported as `unsupported`. At
   startup the daemon checks `process.versions.node` and the presence of
   `zlib.createZstdDecompress`. If either check fails, it writes `status.state = "error"` with
   "Node 24 or newer is required", and exits with status 0, so that systemd does not restart it.
-* Started as the transient unit `agama-package-selector.service`:
+- Started as the transient unit `agama-package-selector.service`:
 
   ```sh
   systemd-run --unit=agama-package-selector --collect \
@@ -1079,14 +1092,14 @@ index to publish it.
       /usr/lib/agama-package-selector/indexer.mjs
   ```
 
-  * The node flags keep V8 from growing the young generation and the heap far beyond what the
+  - The node flags keep V8 from growing the young generation and the heap far beyond what the
     data needs (without them a reindex peaked at 373 MB, §2.9).
-  * The malloc variables limit glibc to two arenas and make it return freed memory early. Most
+  - The malloc variables limit glibc to two arenas and make it return freed memory early. Most
     of a reindex's memory is native (zlib streams, Buffers) and is allocated from the libuv
     thread pool, which otherwise spreads it over one arena per thread. Measured on the VM: the
     peak of a reindex goes from 229 to 199 MB, and repeated reindexes in one process stop
     growing (§2.9).
-  * `MemoryMax=1G` is a safety cap, not a working budget (§9). It is about 2.5 × the peak of a
+  - `MemoryMax=1G` is a safety cap, not a working budget (§9). It is about 2.5 × the peak of a
     synthetic 158k-variant reindex (390 MB). If it is ever hit, the kernel's OOM killer picks
     the largest process in the unit, which is the reindex child. The daemon then reports
     `status.state = "error"` ("the reindex process was killed by SIGKILL") and tries again on
@@ -1097,55 +1110,56 @@ index to publish it.
   across `Restart=on-failure` restarts, and removes it when
   the unit stops for any other reason: a clean exit (§6.8), `systemctl stop`, or a kill. Checked
   on the VM (§2.1). A clean exit (status 0) is not restarted by `Restart=on-failure`.
-* **No reindex after a crash:** at startup, and before every reindex, the daemon compares the
+
+- **No reindex after a crash:** at startup, and before every reindex, the daemon compares the
   manifest's `generation` with `generationId(daemon version, arch, withDeps, fingerprint)` for
   the current repositories (both `withDeps` values), and checks that the generation's
   `index.json.gz` exists. If they match, it only marks the status `ready` and re-checks the
   product (checked on the VM with `kill -9`: the restarted daemon publishes nothing new).
-* **Data symlink:** at startup the daemon makes sure that `<web-ui>/packages/data` is a symlink to
+- **Data symlink:** at startup the daemon makes sure that `<web-ui>/packages/data` is a symlink to
   `--out` (created with a temporary name plus `rename()`). If a real directory is in its place
   (an old deployment), it is removed first and a warning is logged. This is skipped when `--out`
   is itself inside `<web-ui>` (development, `--once`).
-* **Startup outside `configuring`:** if `GET /api/status` reports another stage, the daemon logs
+- **Startup outside `configuring`:** if `GET /api/status` reports another stage, the daemon logs
   it and exits with status 0 at once, before indexing anything (§6.8).
 
-* A single daemon process with a serial job queue. Jobs are `reindex`, `product` and `estimate`.
+- A single daemon process with a serial job queue. Jobs are `reindex`, `product` and `estimate`.
   Requests for a job already in the queue are merged.
-* **Each reindex runs in a short-lived child process:** `child_process.fork()` of the same
+- **Each reindex runs in a short-lived child process:** `child_process.fork()` of the same
   `indexer.mjs` with the hidden first argument `--reindex-worker` and the daemon's node flags. It
   receives the discovered repositories, the product and the output directory over the IPC
   channel, writes the generation and the manifest, replies with the result and exits.
-  * Why: glibc does not return the native memory of a reindex to the system while the process
+  - Why: glibc does not return the native memory of a reindex to the system while the process
     lives. In one process, the daemon stayed at 180–220 MB RSS between reindexes, and the peak
     grew with every reindex (247 → 274 → 319 MB over three reindexes on the VM without the
     malloc variables). With the child, the daemon idles at its baseline, and every reindex peaks
     like the first one.
-  * An abort (Agama becomes busy, a stage change, SIGTERM) sends SIGTERM to the child, which
+  - An abort (Agama becomes busy, a stage change, SIGTERM) sends SIGTERM to the child, which
     stops at the next chunk, removes its temporary directory and exits; SIGKILL follows after
     5 s. The child also aborts when the IPC channel closes (the daemon died). systemd's default
     `KillMode=control-group` stops it with the unit anyway.
-  * `--once` runs the reindex in-process (the process exits right after it).
-* **CLI flags** (complete list):
+  - `--once` runs the reindex in-process (the process exits right after it).
+- **CLI flags** (complete list):
 
-  | Flag | Default | Meaning |
-  |---|---|---|
-  | `--root <dir>` | `/run/agama/zypp` | libzypp root to read |
-  | `--arch <arch>` | from `process.arch` | System architecture for the arch filter (§6.3) |
-  | `--out <dir>` | `/run/agama-package-selector/data` | Output directory (tmpfs, §4.1) |
-  | `--web-ui <dir>` | `/usr/share/agama/web_ui` | Agama's static directory (for `index.html`, §6.6) |
-  | `--agama-url <url>` | `http://localhost` | Agama API base URL |
-  | `--token-file <file>` | `/run/agama/token` | API token |
-  | `--testcase-dir <dir>` | `/run/agama/testcase` | Solver testcase directory (§6.4.0) |
-  | `--cmdline-file <file>` | `/run/agama/cmdline.d/agama.conf` | Boot options as Agama sees them (§6.4) |
-  | `--products-dir <dir>` | `/usr/share/agama/products.d` | Product definitions (§5.6) |
-  | `--poll-interval <s>` | `60` | Safety poll interval in seconds (§6.2, layer 3) |
-  | `--no-estimate` | off | Do not publish an installation set |
-  | `--no-ui-extension` | off | Do not patch `index.html` (§6.6) |
-  | `--remove-ui-extension` | – | Restore `index.html`, then exit (§6.6) |
-  | `--remove-bootstrap-entry=<name>` | – | Remove that pre-script from the config (§6.7) |
-  | `--once` | off | Index once and exit; no Agama connection needed (tests against `sources/repodata/`) |
-  | `--debug` | off | Verbose logging |
-  | `--version` | – | Print the version and exit |
+  | Flag                              | Default                            | Meaning                                                                             |
+  | --------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------- |
+  | `--root <dir>`                    | `/run/agama/zypp`                  | libzypp root to read                                                                |
+  | `--arch <arch>`                   | from `process.arch`                | System architecture for the arch filter (§6.3)                                      |
+  | `--out <dir>`                     | `/run/agama-package-selector/data` | Output directory (tmpfs, §4.1)                                                      |
+  | `--web-ui <dir>`                  | `/usr/share/agama/web_ui`          | Agama's static directory (for `index.html`, §6.6)                                   |
+  | `--agama-url <url>`               | `http://localhost`                 | Agama API base URL                                                                  |
+  | `--token-file <file>`             | `/run/agama/token`                 | API token                                                                           |
+  | `--testcase-dir <dir>`            | `/run/agama/testcase`              | Solver testcase directory (§6.4.0)                                                  |
+  | `--cmdline-file <file>`           | `/run/agama/cmdline.d/agama.conf`  | Boot options as Agama sees them (§6.4)                                              |
+  | `--products-dir <dir>`            | `/usr/share/agama/products.d`      | Product definitions (§5.6)                                                          |
+  | `--poll-interval <s>`             | `60`                               | Safety poll interval in seconds (§6.2, layer 3)                                     |
+  | `--no-estimate`                   | off                                | Do not publish an installation set                                                  |
+  | `--no-ui-extension`               | off                                | Do not patch `index.html` (§6.6)                                                    |
+  | `--remove-ui-extension`           | –                                  | Restore `index.html`, then exit (§6.6)                                              |
+  | `--remove-bootstrap-entry=<name>` | –                                  | Remove that pre-script from the config (§6.7)                                       |
+  | `--once`                          | off                                | Index once and exit; no Agama connection needed (tests against `sources/repodata/`) |
+  | `--debug`                         | off                                | Verbose logging                                                                     |
+  | `--version`                       | –                                  | Print the version and exit                                                          |
 
   Test hook: the environment variable `APS_TEST_NO_WATCH=1` disables the layer 2 watches, so
   that the integration tests can check the safety poll alone.
@@ -1158,52 +1172,52 @@ index to publish it.
 
 ### 6.2 Change detection
 
-* **Repository fingerprint**: for each `*.repo` in `<root>/etc/zypp/repos.d`, record the alias,
+- **Repository fingerprint**: for each `*.repo` in `<root>/etc/zypp/repos.d`, record the alias,
   enabled flag, priority, name, and the sanitised `baseurl`; for its raw cache, record the
   `repomd.xml` mtime and size plus the primary checksum taken from `repomd.xml`. Computing it
   costs a few `stat()` calls and reading one `repomd.xml` per repository.
-* **The fingerprint comparison is the single source of truth.** The triggers below never start a
+- **The fingerprint comparison is the single source of truth.** The triggers below never start a
   reindex directly. They only call `scheduleCheck(reason)`, which:
-  * coalesces calls within **1 s** (debounce; an event burst during a refresh leads to one check);
-  * then recomputes the fingerprint;
-  * queues `reindex` only if it changed and the quiet period (below) allows it.
-  The reason is logged at debug level.
-* **Three trigger layers:**
+  - coalesces calls within **1 s** (debounce; an event burst during a refresh leads to one check);
+  - then recomputes the fingerprint;
+  - queues `reindex` only if it changed and the quiet period (below) allows it.
+    The reason is logged at debug level.
+- **Three trigger layers:**
 
-  | Layer | Trigger | Covers |
-  |---|---|---|
-  | 1. **Agama events** (primary) | `TaskFinished{software_config}`, `SystemChanged{software}`, `ProgressFinished{software}`, and every WebSocket (re)connect | Every repository change. They all happen inside Agama's software service, which always ends with these events (§2.3). A reconnect after an Agama restart covers the wipe of `/run/agama/zypp`. The events arrive when a change is *complete*. |
-  | 2. **inotify on parent directories** (secondary) | Non-recursive `fs.watch` on `<root>/var/cache/zypp/raw/` and `<root>/etc/zypp/repos.d/` | Changes while the WebSocket is down. The directory swap of a refresh shows up as rename events in `raw/`, and `.repo` writes as events in `repos.d/`. |
-  | 3. **Safety poll** (last resort) | `scheduleCheck("poll")` every **60 s** | A watch that silently stopped working, or missed events (inotify queue overflow). |
+  | Layer                                            | Trigger                                                                                                                   | Covers                                                                                                                                                                                                                                        |
+  | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 1. **Agama events** (primary)                    | `TaskFinished{software_config}`, `SystemChanged{software}`, `ProgressFinished{software}`, and every WebSocket (re)connect | Every repository change. They all happen inside Agama's software service, which always ends with these events (§2.3). A reconnect after an Agama restart covers the wipe of `/run/agama/zypp`. The events arrive when a change is _complete_. |
+  | 2. **inotify on parent directories** (secondary) | Non-recursive `fs.watch` on `<root>/var/cache/zypp/raw/` and `<root>/etc/zypp/repos.d/`                                   | Changes while the WebSocket is down. The directory swap of a refresh shows up as rename events in `raw/`, and `.repo` writes as events in `repos.d/`.                                                                                         |
+  | 3. **Safety poll** (last resort)                 | `scheduleCheck("poll")` every **60 s**                                                                                    | A watch that silently stopped working, or missed events (inotify queue overflow).                                                                                                                                                             |
 
-* **Why not watch the files themselves:** both ways the target paths change replace the inode,
+- **Why not watch the files themselves:** both ways the target paths change replace the inode,
   which inotify follows: the directory swap of a refresh (§2.4), and the wipe and re-creation of
   `/run/agama/zypp`. Watching the parent directories `raw/` and `repos.d/` avoids the first. The
   re-arming watcher below handles the second.
-* **Re-arming watcher (layer 2):** a small `PathWatcher` keeps each watch target alive.
-  * If the target does not exist (yet), it watches the **deepest existing ancestor**, up to
+- **Re-arming watcher (layer 2):** a small `PathWatcher` keeps each watch target alive.
+  - If the target does not exist (yet), it watches the **deepest existing ancestor**, up to
     `/run/agama`, and on any event there re-resolves the path, descending as directories appear
     (`mkdir -p` creates them one by one).
-  * If a watched directory goes away (`rename`/`error` event, or `ENOENT` on re-stat), it closes
+  - If a watched directory goes away (`rename`/`error` event, or `ENOENT` on re-stat), it closes
     the watch, falls back to the ancestor watch, and calls `scheduleCheck("rearm")`.
-  * After every (re)arm it calls `scheduleCheck("rearm")` once, because events between the
+  - After every (re)arm it calls `scheduleCheck("rearm")` once, because events between the
     directory appearing and the watch being added would otherwise be missed.
-  * It does not use `fs.watch(…, {recursive: true})`: Node implements recursive watching on Linux
+  - It does not use `fs.watch(…, {recursive: true})`: Node implements recursive watching on Linux
     in JavaScript, and that implementation has had correctness bugs. Only a handful of
     non-recursive watches are needed.
-* **Other triggers:**
-  * `TaskFinished{software_config}` and `ProposalChanged{software}` queue `estimate` (both
+- **Other triggers:**
+  - `TaskFinished{software_config}` and `ProposalChanged{software}` queue `estimate` (both
     arrive at the end of every software proposal, which every software config change causes).
     A published reindex queues `estimate` as well. These need no file watching.
-  * The `index.html` marker (§6.6) uses the same `PathWatcher` on the `web_ui` directory (an RPM
+  - The `index.html` marker (§6.6) uses the same `PathWatcher` on the `web_ui` directory (an RPM
     update replaces `index.html` by rename) plus the 60 s safety poll.
-* **Quiet period**: `reindex` and `estimate` run only while Agama is idle for the software scope,
+- **Quiet period**: `reindex` and `estimate` run only while Agama is idle for the software scope,
   meaning `GET /api/status` lists no software progress and no running `software_config` task. If
   Agama starts refreshing during a job, the job is aborted and retried.
-* **Installation stage:** the daemon follows `StageChanged` and `GET /api/status` (on every
+- **Installation stage:** the daemon follows `StageChanged` and `GET /api/status` (on every
   WebSocket reconnect and in the 60 s poll). As soon as the stage is no longer `configuring`, it
   **releases everything and exits** (§6.8).
-* WebSocket client: Node's global `WebSocket` with
+- WebSocket client: Node's global `WebSocket` with
   `{headers: {Authorization: "Bearer <token>"}}` (checked on Node 24). Reconnect with exponential
   backoff (1 s → 30 s). The token file is re-read on every reconnect, and after a 401 the backoff
   restarts.
@@ -1212,9 +1226,9 @@ index to publish it.
 
 1. Parse every `*.repo` (INI). Skip disabled repos, but list them in the manifest.
 2. For each enabled repo:
-   * `raw/<alias>/repodata/repomd.xml` exists → `rpm-md`. Find the `primary` location (`href`)
+   - `raw/<alias>/repodata/repomd.xml` exists → `rpm-md`. Find the `primary` location (`href`)
      and its checksum.
-   * Otherwise, report `susetags`, `plaindir` or `no-metadata` accordingly. **Fallback (M6):**
+   - Otherwise, report `susetags`, `plaindir` or `no-metadata` accordingly. **Fallback (M6):**
      `ZYPP_READONLY_HACK=1 zypper -x search -s -t package -r <alias>`, which gives name, edition,
      arch and repo but no summary; the details come from `zypper -x info` on demand when the
      estimator runs.
@@ -1223,18 +1237,18 @@ index to publish it.
    `name`, `arch`, `version@epoch/ver/rel`, `summary`, `description`, `url`, `size@package`,
    `size@installed`, `time@build`, `rpm:license`, `rpm:sourcerpm`, and the `rpm:entry@name`
    values in `rpm:provides/requires/recommends/supplements`.
-   * Skip `arch="src"` and `arch="nosrc"`.
-   * **Keep only installable architectures:** `noarch` plus the archs libzypp considers
+   - Skip `arch="src"` and `arch="nosrc"`.
+   - **Keep only installable architectures:** `noarch` plus the archs libzypp considers
      compatible with the system arch (a static table taken from libzypp `Arch.cc`; for example
      x86_64 → `x86_64`, its `x86_64_v2`…`v4` sub-archs, `i686`, `i586`, `i486`, `i386`;
      s390x → `s390x`, `s390`). Leap repositories contain all five architectures, and this filter
      halves the data (§2.8.6). The system arch comes from `process.arch`, or from `--arch`.
-   * **Never hold the whole primary in memory:** the Leap 16.1 primary is 414 MB uncompressed,
+   - **Never hold the whole primary in memory:** the Leap 16.1 primary is 414 MB uncompressed,
      close to V8's maximum string length, and repositories only grow (§2.8.6). Decode each element separately from the stream.
-   * Match each element in one pass (no regular expression per field); the naive spike needs
+   - Match each element in one pass (no regular expression per field); the naive spike needs
      4.2 s on the VM, close to the budget in step 5.
-   * Decode XML entities (`&amp; &lt; &gt; &quot; &apos; &#N; &#xN;`) in text and attributes.
-   * The parser is a pure function over a string chunk, so it can be unit-tested against the
+   - Decode XML entities (`&amp; &lt; &gt; &quot; &apos; &#N; &#xN;`) in text and attributes.
+   - The parser is a pure function over a string chunk, so it can be unit-tested against the
      `sources/repodata/` fixture (52,722 packages).
 4. Build the columnar index, detail shards, pattern map and product info. Write them atomically
    (§5).
@@ -1247,10 +1261,10 @@ index to publish it.
 
 **Source selection (decision D2)** is automatic, with no configuration:
 
-* If `inst.solver_testcase=1` is present in `/run/agama/cmdline.d/agama.conf` (the same parsing
+- If `inst.solver_testcase=1` is present in `/run/agama/cmdline.d/agama.conf` (the same parsing
   rule as Agama: the last occurrence wins), use **exact mode** (§6.4.0).
-* Otherwise use the **zypper fallback** (§6.4.1).
-* **Always on with the DUD RPM (D11):** its oneshot unit
+- Otherwise use the **zypper fallback** (§6.4.1).
+- **Always on with the DUD RPM (D11):** its oneshot unit
   `agama-package-selector-boot-options.service` (`Before=agama.service agama-web-server.service`,
   `WantedBy=multi-user.target`) runs `/usr/lib/agama-package-selector/boot-options.sh`, which
   appends `inst.solver_testcase=1` to that file unless an `inst.solver_testcase` option is already
@@ -1261,43 +1275,43 @@ index to publish it.
   development deployment (§7.3) start when Agama is already running and do not install the unit: changing the option
   then needs an Agama restart, which resets the installer state (§2.6a). They keep the zypper
   estimate unless the system was booted with `inst.solver_testcase=1`.
-* In exact mode, if no new `solver.result` appears within 10 s after a software proposal finished
+- In exact mode, if no new `solver.result` appears within 10 s after a software proposal finished
   (for example because Agama failed to write it), compute a zypper estimate for that proposal and
   log a warning. Exact mode is tried again on the next proposal.
-* `status.json` reports the source in use, so the page can label the set (§8.5), together with
+- `status.json` reports the source in use, so the page can label the set (§8.5), together with
   `estimateId` and `estimateState` (`pending` while zypper runs, then the result, or `disabled`
   with `--no-estimate`). While zypper runs, a `ready` state becomes `estimating` and goes back to
   `ready` afterwards; other states (an error, waiting for repositories) are left alone.
-* **Triggers:** the end of every software proposal and every published reindex (§6.2). The job
+- **Triggers:** the end of every software proposal and every published reindex (§6.2). The job
   runs in the daemon process itself (it needs no index and little memory), in the serial queue
   after `reindex` and `product`, and only while Agama is idle. It is skipped while the daemon
   waits for repositories, because the published generation is stale then.
-* Old estimate files are deleted after each publish; the current one and the newest other one
+- Old estimate files are deleted after each publish; the current one and the newest other one
   are kept, so undoing a change re-publishes a kept file without running zypper again.
 
 #### 6.4.0 Exact mode (preferred): Agama's solver testcase
 
 1. After `ProposalChanged{software}` / `TaskFinished{software_config}`, and only once Agama is
    idle (§6.2), read `/run/agama/testcase/solver.result`. Agama writes the final file a few
-   milliseconds *before* those events (§2.13), so no stability wait is needed. The file belongs
+   milliseconds _before_ those events (§2.13), so no stability wait is needed. The file belongs
    to the current proposal if its mtime is at most 1 s older than the last
    `TaskStarted{software_config}`; an older file (or none) arms the 10 s zypper fallback of §6.4.
    During a proposal the directory is deleted and re-created (§2.8.5), so a missing file while
    Agama is busy is not an error. The id is a hash of the content, so an unchanged result is not
    published again.
 2. Parse each `install <name>-<edition>.<arch>@<alias>` line:
-   * the alias is after the last `@`;
-   * the arch is after the last `.` of what remains;
-   * the edition is the last two `-` separated fields (version and release, with an optional
+   - the alias is after the last `@`;
+   - the arch is after the last `.` of what remains;
+   - the edition is the last two `-` separated fields (version and release, with an optional
      `epoch:`);
-   * the name is the rest.
-   Names with a `pattern:` or `product:` prefix go to `patterns`/`products` instead of
-   `packages`. Other prefixes (for example `patch:`) are ignored.
-   * `problem <id> info <text>` lines (after a failed solve, §2.8.5) set `result: "conflict"`;
+   - the name is the rest.
+     Names with a `pattern:` or `product:` prefix go to `patterns`/`products` instead of
+     `packages`. Other prefixes (for example `patch:`) are ignored.
+   - `problem <id> info <text>` lines (after a failed solve, §2.8.5) set `result: "conflict"`;
      each `info` text becomes one entry in `problems`. `problem <id> solution …` lines are
      ignored (Agama does not offer solutions). The `install` lines are still published: they are
      the transaction without the conflicting requests, and the page labels them as such.
-   * Other line types (for example `erase`) are counted, logged at debug level and ignored.
+   - Other line types (for example `erase`) are counted, logged at debug level and ignored.
 3. The file carries no sizes. The page shows Agama's own `usedSpace` instead (§8.5).
 4. Publish with `source: "agama-testcase"`. The page shows the
    number of packages without "(estimate)".
@@ -1312,22 +1326,22 @@ uses the zypper result, which reports the same conflict.
 1. Read `GET /api/config` (`software.packages`, `software.onlyRequired`) and `GET /api/proposal`
    (the pattern states and `usedSpace`).
 2. Build the inputs, mirroring what Agama asks its solver for (`agama-software` `state.rs`):
-   * `product:<base_product>` (from the product file, §5.6);
-   * the product's mandatory and optional patterns, plus the patterns whose proposal state is
+   - `product:<base_product>` (from the product file, §5.6);
+   - the product's mandatory and optional patterns, plus the patterns whose proposal state is
      `user` or `auto`, passed as `pattern:<name>`;
-   * the product's mandatory and optional packages, the kernel (`software.kernel` of the product
+   - the product's mandatory and optional packages, the kernel (`software.kernel` of the product
      file, default `kernel-default`), and the names from `config.software.packages`;
-   * the **system supplements** (`inputs.systemSupplements`), unless `onlyRequired` is set
+   - the **system supplements** (`inputs.systemSupplements`), unless `onlyRequired` is set
      (libsolv then ignores supplements in Agama as well). They stand in for Agama's "install new
      recommends" solver mode, which `zypper install` cannot use (§2.13):
-     * run `zypper … -x inr --dry-run --no-recommends` once per generation and keep the result
+     - run `zypper … -x inr --dry-run --no-recommends` once per generation and keep the result
        in memory;
-     * of the listed packages, keep those with a `supplements` entry that starts with
+     - of the listed packages, keep those with a `supplements` entry that starts with
        `modalias(`, `filesystem(` or `locale(`, read from the generation's detail shards (§5.4).
        Their dependencies are left to the install run, which picks alternatives consistently
        with the rest of the selection;
-     * if inr fails, the estimate goes on without them and a warning is logged.
-   All lists are deduplicated and sorted.
+     - if inr fails, the estimate goes on without them and a warning is logged.
+       All lists are deduplicated and sorted.
 3. `id = sha256("zypper-dry-run" + generation + JSON of the inputs)`. If that is the current
    estimate, nothing happens; if a kept file has this id, it is re-published (only `status.json`
    changes) and zypper does not run.
@@ -1344,35 +1358,36 @@ uses the zypper result, which reports the same conflict.
    sets `result: "conflict"`, and the text of each `<description>` that starts with
    `Problem:` becomes one entry in `problems` (the "Solution n" lines are dropped). Other non-zero
    exits set `result: "failed"`, with zypper's error messages in `message`.
-   * **Unknown names:** exit code 104 with `No provider of 'x' found.` and an empty install list
+   - **Unknown names:** exit code 104 with `No provider of 'x' found.` and an empty install list
      (§2.13). zypper is run again without those names (at most 3 reruns), and they are listed in
      `inputs.skippedUnknown`; `inputs.packages` keeps everything that was requested.
-   * **Conflicting system supplements:** for Agama a supplement is only a weak dependency, so a
+   - **Conflicting system supplements:** for Agama a supplement is only a weak dependency, so a
      conflict that names one of them is not reported. zypper is run again without the named
      ones (within the same 3 reruns), and `inputs.systemSupplements` lists only what the final
      run got.
-   * The environment is `ZYPP_READONLY_HACK=1 ZYPP_LOGFILE=/dev/null LC_ALL=C.UTF-8`; a timeout
+   - The environment is `ZYPP_READONLY_HACK=1 ZYPP_LOGFILE=/dev/null LC_ALL=C.UTF-8`; a timeout
      kills zypper with SIGKILL, and an abort (Agama becomes busy) stops it as well.
+
 5. Write `estimate-<id>.json` atomically, update `status.json`, and delete old estimates (§6.4).
 6. **Known differences from Agama's real solution:** zypper sees only what the API exposes. The
    default Tumbleweed selection gives 836 packages against Agama's 877, all of them in the exact
    set (§2.13). Missing are:
-   * resolvables that Agama's storage, boot loader, security and other services add internally
+   - resolvables that Agama's storage, boot loader, security and other services add internally
      (`btrfsprogs`, `snapper`, `sdbootutil`, `systemd-boot`, `efibootmgr`, …);
-   * packages for the installation language: Agama requests the locale in memory
+   - packages for the installation language: Agama requests the locale in memory
      (`select_locale`), while zypper uses the target's requested locales;
-   * products of registration add-ons, the special handling of removed patterns, and the solver
+   - products of registration add-ons, the special handling of removed patterns, and the solver
      workaround for release packages.
-   The page labels the result *"(estimate)"* and explains the gap in a help popover (§8.5).
+     The page labels the result _"(estimate)"_ and explains the gap in a help popover (§8.5).
 
 ### 6.5 Robustness
 
-* Every job is wrapped. Errors set `status.state = "error"` with a message, and the daemon keeps
+- Every job is wrapped. Errors set `status.state = "error"` with a message, and the daemon keeps
   running and retries on the next change.
-* The daemon never writes anything under `/run/agama/zypp`. The zypper child of §6.4.1 may
+- The daemon never writes anything under `/run/agama/zypp`. The zypper child of §6.4.1 may
   rebuild the `@System` solv cache there, as Agama itself does (§2.8.3); this is one reason why
   it only runs while Agama is idle.
-* Logs go to stdout/stderr (the journal). There is a `--debug` flag.
+- Logs go to stdout/stderr (the journal). There is a `--debug` flag.
 
 ### 6.6 Patching Agama's `index.html` (UI extension loader)
 
@@ -1382,37 +1397,38 @@ stylesheet cannot add an interactive section. The daemon therefore adds a single
 **only modification of an Agama file**:
 
 ```html
-<!-- agama-package-selector --><script defer src="packages/ui-extension.js"></script>
+<!-- agama-package-selector -->
+<script defer src="packages/ui-extension.js"></script>
 ```
 
-* The tag is inserted right before `</head>`. `defer` lets it run after parsing, independently of
+- The tag is inserted right before `</head>`. `defer` lets it run after parsing, independently of
   Agama's `<script type="module" src="./index.js">`. The relative path works because
   `index.html` is served at `/`.
-* **When:** at the daemon's start, before it waits for Agama's API, so that the first page load
+- **When:** at the daemon's start, before it waits for Agama's API, so that the first page load
   after a boot already gets the extension. Only if `packages/ui-extension.js` is installed: without it
   the tag would only cause a 404 and a console error. A missing `index.html` or `</head>` is
   logged once and leaves the files alone.
-* **Idempotent:** the marker comment is checked first, and nothing is done if it is present.
-* **Precompressed copy:** `ServeDir` serves `index.html.gz` to every browser that accepts gzip
+- **Idempotent:** the marker comment is checked first, and nothing is done if it is present.
+- **Precompressed copy:** `ServeDir` serves `index.html.gz` to every browser that accepts gzip
   (checked: `content-encoding: gzip`). After patching `index.html`, the daemon regenerates
   `index.html.gz` (gzip level 9), and it also brings a `.gz` that lacks the tag up to date. A
   `.gz` is only written where Agama ships one. Both files are written to a temporary file in the
   same directory (keeping the file mode) and renamed.
-* **Self-healing:** a watch on the `web_ui` directory (the re-arming watcher of §6.2, debounced
+- **Self-healing:** a watch on the `web_ui` directory (the re-arming watcher of §6.2, debounced
   by 300 ms) plus the 60 s safety poll check the marker. If Agama's web UI package was replaced
   (live self-update, DUD with a newer `agama-web-ui`), the tag is added again within about 1 s
   (the integration test replaces `index.html` the way rpm does and expects it in < 2 s).
-* **Opt-out:** `--no-ui-extension` disables the patching. `--remove-ui-extension` restores the
+- **Opt-out:** `--no-ui-extension` disables the patching. `--remove-ui-extension` restores the
   files (the marker and the script tag after it removed, also with another script path; `.gz`
   regenerated) and exits without contacting Agama. The live system is ephemeral, so the
   daemon does not undo the change on a normal stop, nor when it releases its data at the start of
   the installation (§6.8): rewriting `index.html` would not free any RAM (§2.1), and the extension
   does nothing outside `configuring` (§8.9). Once the daemon has exited, the self-healing stops
   too; that is fine, because the web UI package is not replaced during the installation.
-* **Why not ship `index.html` in the RPM:** DUD would overwrite Agama's own file with a copy
+- **Why not ship `index.html` in the RPM:** DUD would overwrite Agama's own file with a copy
   from another build of the UI. Patching at runtime keeps whatever Agama version is installed.
-* Pages that are already open load the extension on their next reload (`Cache-Control: no-store`).
-* Implementation: `packages/indexer/src/ui-extension.ts`, called from `daemon.ts` and `main.ts`.
+- Pages that are already open load the extension on their next reload (`Cache-Control: no-store`).
+- Implementation: `packages/indexer/src/ui-extension.ts`, called from `daemon.ts` and `main.ts`.
 
 ### 6.7 Removing the bootstrap entry from the config (decision D6)
 
@@ -1421,15 +1437,15 @@ the Agama config, so that **exported profiles stay clean**. `bootstrap.sh` passe
 `--remove-bootstrap-entry=agama-package-selector` (the script name) to the daemon. DUD
 deployments add no entry and do not pass the flag.
 
-* **Not done by the script itself:** the pre-script runs inside the `pre_scripts` task of a
+- **Not done by the script itself:** the pre-script runs inside the `pre_scripts` task of a
   config apply. Changing the config from there would start a second apply while the first one is
   still running.
-* **When:** after startup, as soon as Agama is idle (no tasks or progresses in `GET /api/status`,
+- **When:** after startup, as soon as Agama is idle (no tasks or progresses in `GET /api/status`,
   polled every second; the bootstrap's own config apply has finished), and again after every
   `TaskFinished{pre_scripts}` event, in case a profile re-adds the entry: every config apply runs
   the `pre_scripts` task, while Agama sends no `ConfigChanged` event for files and scripts
   (§2.14).
-* **How:**
+- **How:**
   1. `GET /api/config`.
   2. If `scripts.pre` has no entry with that `name`, stop.
   3. Remove the entry. If other `pre` scripts remain:
@@ -1440,14 +1456,14 @@ deployments add no entry and do not pass the flag.
   4. Re-read the config to verify that the entry is gone. If something else added it again in
      the meantime, log a warning and retry from step 1, at most 3 attempts in all; then the
      entry stays and a warning is logged.
-* **Side effects:**
-  * Like any config change, this triggers one config apply (about 1.3 s).
-  * The removed script does not run again, because its `.stdout` marker stays in
+- **Side effects:**
+  - Like any config change, this triggers one config apply (about 1.3 s).
+  - The removed script does not run again, because its `.stdout` marker stays in
     `/run/agama/scripts/pre/`.
-  * The daemon keeps running.
-  * Scripts of the user (other names) are never touched.
-* The result is logged, and `status.json` gets `bootstrapEntryRemoved: true`.
-* Implemented in `packages/indexer/src/bootstrap-entry.ts`; measured in §2.14.
+  - The daemon keeps running.
+  - Scripts of the user (other names) are never touched.
+- The result is logged, and `status.json` gets `bootstrapEntryRemoved: true`.
+- Implemented in `packages/indexer/src/bootstrap-entry.ts`; measured in §2.14.
 
 ### 6.8 Releasing the data when the installation starts
 
@@ -1455,12 +1471,12 @@ The live system runs from RAM, and the installation needs that RAM more than the
 does. Once the installation starts, nothing can change the software selection anymore, so the
 daemon frees its data and its own memory.
 
-* **Trigger:** the stage is no longer `configuring`, as seen in a `StageChanged` event, in
+- **Trigger:** the stage is no longer `configuring`, as seen in a `StageChanged` event, in
   `GET /api/status` after a WebSocket (re)connect, or in the 60 s poll. In practice this is the
   change to `installing`. Agama's server never moves from `installing`, `finished` or `failed`
   back to `configuring` (the only such transitions in the sources are in `agama-cli` test mocks),
   so there is no state to resume and the daemon does not wait for one.
-* **Steps:**
+- **Steps:**
   1. Abort the running job (a zypper child process gets `SIGTERM`) and drop the queue. No config
      changes (§6.7) are made after this point.
   2. Delete every generation directory and estimate file under `--out`, then `status.json` and
@@ -1469,16 +1485,16 @@ daemon frees its data and its own memory.
   3. Close the WebSocket and exit with status 0. systemd then removes
      `/run/agama-package-selector` (§6.1), and the daemon's own memory is freed. Because the exit
      is clean, `Restart=on-failure` does not start it again.
-* **What stays:** the page files and `ui-extension.js` on the root, and the `index.html` patch
+- **What stays:** the page files and `ui-extension.js` on the root, and the `index.html` patch
   (§6.6). Deleting or rewriting files on the root frees no RAM (§2.1), so the daemon leaves them
   alone. The page and the extension check the stage and show nothing that needs the data (§8.8,
   §8.9). The `packages/data` symlink dangles, and requests for data files get 404.
-* **Expected savings:** the data (at most 60 MB by the §5 budget; about 24 MB for two Tumbleweed
+- **Expected savings:** the data (at most 60 MB by the §5 budget; about 24 MB for two Tumbleweed
   generations, §2.8.6) plus the daemon's own memory (≤ 40 MB anonymous when idle, §9). If a
   reindex was running, its child (up to about 210 MB) is stopped as well.
-* **Within 5 s** of the stage change, `/run/agama-package-selector` is gone and the unit is
+- **Within 5 s** of the stage change, `/run/agama-package-selector` is gone and the unit is
   inactive (§9).
-* **Startup outside `configuring`** (for example a manual `systemctl start` during installation)
+- **Startup outside `configuring`** (for example a manual `systemctl start` during installation)
   exits at once in the same way (§6.1).
 
 ---
@@ -1513,10 +1529,16 @@ The profile snippet. It can be merged into any profile, or PATCHed with
 `agama config edit/load`, or with `curl`:
 
 ```json
-{ "scripts": { "pre": [ {
-  "name": "agama-package-selector",
-  "url": "https://github.com/lslezak/agama-package-selector/releases/latest/download/bootstrap.sh"
-} ] } }
+{
+  "scripts": {
+    "pre": [
+      {
+        "name": "agama-package-selector",
+        "url": "https://github.com/lslezak/agama-package-selector/releases/latest/download/bootstrap.sh"
+      }
+    ]
+  }
+}
 ```
 
 `bootstrap.sh` (POSIX sh) is generated at build time. It embeds the tarball URL of the same
@@ -1532,7 +1554,7 @@ installs the matching tarball. It runs these steps:
    Verify the SHA-256; on a mismatch nothing is installed.
 3. Remove the old `/usr/share/agama/web_ui/packages/` and `/usr/lib/agama-package-selector/`,
    then extract the tarball to `/` (`tar --zstd -x --no-overwrite-dir --no-same-owner
-   --touch`): the page, including the `data` symlink to `/run/agama-package-selector/data`
+--touch`): the page, including the `data` symlink to `/run/agama-package-selector/data`
    (§4.1), and the daemon with a copy of the unit file in `/usr/lib/agama-package-selector/`.
    The unit file is not placed in `/usr/lib/systemd/system/`, because `systemd-run` cannot
    create a transient unit of the same name as a unit file. The tarball is extracted to the
@@ -1571,29 +1593,29 @@ script name `agama-package-selector` is fixed, because the daemon identifies the
 
 `agama-package-selector.rpm` (noarch) contains:
 
-* the page, in `/usr/share/agama/web_ui/packages/`, including `ui-extension.js` (§8.9) and the
+- the page, in `/usr/share/agama/web_ui/packages/`, including `ui-extension.js` (§8.9) and the
   symlink `packages/data` → `/run/agama-package-selector/data` (§4.1; `cp -a` keeps symlinks);
-* `/usr/lib/agama-package-selector/indexer.mjs`;
-* the static unit `/usr/lib/systemd/system/agama-package-selector.service`
+- `/usr/lib/agama-package-selector/indexer.mjs`;
+- the static unit `/usr/lib/systemd/system/agama-package-selector.service`
   (`After=agama-web-server.service`; the same properties as §6.1, including
   `RuntimeDirectory=agama-package-selector` and `RuntimeDirectoryPreserve=restart`);
-* the symlink `/usr/lib/systemd/system/multi-user.target.wants/agama-package-selector.service`;
-* the oneshot unit `/usr/lib/systemd/system/agama-package-selector-boot-options.service` with its
+- the symlink `/usr/lib/systemd/system/multi-user.target.wants/agama-package-selector.service`;
+- the oneshot unit `/usr/lib/systemd/system/agama-package-selector-boot-options.service` with its
   `multi-user.target.wants/` symlink and `/usr/lib/agama-package-selector/boot-options.sh`,
   which add `inst.solver_testcase=1` (§6.4, D11) and `inst.remote=0` (§10, D12) to Agama's boot
   options before Agama starts, unless the option was given at boot.
 
 How the DUD mechanism treats it (`live/live-root/usr/lib/dracut/modules.d/99agama-dud/agama-dud-apply.sh`):
 
-* The file is fetched with `agama download`, which uses curl with redirects enabled, so GitHub's
+- The file is fetched with `agama download`, which uses curl with redirects enabled, so GitHub's
   redirects to its asset CDN work.
-* `file` detects an RPM, and the payload is unpacked with `rpm2cpio | cpio`.
-* The files are copied into the root with `cp -a` before the switch to the real root.
+- `file` detects an RPM, and the payload is unpacked with `rpm2cpio | cpio`.
+- The files are copied into the root with `cp -a` before the switch to the real root.
   **Scriptlets do not run**, which is why the `.wants/` symlinks are shipped as files. systemd
   then starts the units at boot.
-* Remote DUD URLs turn on network setup in the initrd (`rd.neednet=1`, DHCP unless `ip=` is
+- Remote DUD URLs turn on network setup in the initrd (`rd.neednet=1`, DHCP unless `ip=` is
   given).
-* `inst.dud_insecure=1` disables certificate checks, for internal HTTPS servers with private
+- `inst.dud_insecure=1` disables certificate checks, for internal HTTPS servers with private
   certificates.
 
 The config is left untouched; nothing is added to the profile. The RPM declares
@@ -1620,14 +1642,14 @@ until a reboot (§2.1), so reboot the test VM before memory measurements.
 Every release has the same set of assets. The file names carry no version, so that the
 `releases/latest/download/<file>` URLs stay stable:
 
-| Asset | Content |
-|---|---|
-| `agama-package-selector.rpm` | DUD / installable RPM (§7.2) |
+| Asset                            | Content                                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `agama-package-selector.rpm`     | DUD / installable RPM (§7.2)                                                                  |
 | `agama-package-selector.tar.zst` | Page + `ui-extension.js` + `indexer.mjs` + unit file (for `bootstrap.sh` and manual installs) |
-| `bootstrap.sh` | Pre-script (§7.1) with the tarball URL and SHA-256 of this release embedded |
-| `profile-snippet.json` | The `scripts.pre` snippet pointing to this release's `bootstrap.sh` |
-| `profile-snippet-inline.json` | The same snippet with the script itself as `content` (air-gapped setups, §7.1) |
-| `SHA256SUMS` | Checksums of all the assets above |
+| `bootstrap.sh`                   | Pre-script (§7.1) with the tarball URL and SHA-256 of this release embedded                   |
+| `profile-snippet.json`           | The `scripts.pre` snippet pointing to this release's `bootstrap.sh`                           |
+| `profile-snippet-inline.json`    | The same snippet with the script itself as `content` (air-gapped setups, §7.1)                |
+| `SHA256SUMS`                     | Checksums of all the assets above                                                             |
 
 `npm run release -- [--base-url <url>] [--version <x.y.z>] [--no-rpm] [--skip-checks]`
 (`scripts/release.mjs`, after `npm ci`) builds them into `dist/release/`:
@@ -1662,34 +1684,35 @@ name the original project's addresses.
 
 **GitHub Actions** (`.github/workflows/`):
 
-* `ci.yml` (push to `main`, pull request): lint, unit and component tests, build, a reindex with
+- `ci.yml` (push to `main`, pull request): lint, unit and component tests, build, a reindex with
   `indexer --once` (`bench/reindex.mjs --fixture`) of the current Tumbleweed OSS metadata
   downloaded from `download.opensuse.org`, and a release build without the RPM. The `sources/repodata/`
   fixture is not in git; the tests that need it are skipped (§14).
-* `release.yml` (tag `v*`): runs `npm run release -- --version ${tag#v}` in a
+- `release.yml` (tag `v*`): runs `npm run release -- --version ${tag#v}` in a
   `opensuse/tumbleweed` container job (`rpm-build`, `nodejs-default`, `npm-default`, `gh` from the
   distribution), then creates the GitHub release with `gh release create` and uploads the assets.
   The tag version must match `package.json`, otherwise the job fails. A tag with a `-`
   (`v1.2.0-rc1`) is published as a prerelease.
-* **GitHub Pages** (`https://lslezak.github.io/agama-package-selector/`), for a URL that is short
+- **GitHub Pages** (`https://lslezak.github.io/agama-package-selector/`), for a URL that is short
   enough to type at the boot prompt: the release build also writes `dist/pages/` (only for GitHub
   release builds, without `--base-url`), and the `pages` job of `release.yml` deploys it with
   `actions/upload-pages-artifact` and `actions/deploy-pages` after the release was created. It
   holds the latest final release only (prereleases are skipped, like `releases/latest`):
 
-  | File | Content |
-  |---|---|
-  | `aps.rpm` | `agama-package-selector.rpm` |
+  | File           | Content                                                                      |
+  | -------------- | ---------------------------------------------------------------------------- |
+  | `aps.rpm`      | `agama-package-selector.rpm`                                                 |
   | `profile.json` | `profile-snippet.json` (it points to the release's versioned `bootstrap.sh`) |
-  | `index.html` | The boot option and the profile command (`deploy/pages-index.html.in`) |
+  | `index.html`   | The boot option and the profile command (`deploy/pages-index.html.in`)       |
 
   One-time repository settings: Pages source "GitHub Actions", and a `v*` tag rule for the
   `github-pages` environment, which by default only allows the default branch
   (`deploy/RELEASING.md`). GitHub Pages caches files for up to 10 minutes, so a new release can
   take that long to appear there.
-* The e2e tests against a real Agama VM (§14) are not run in CI. They are part of the manual
+
+- The e2e tests against a real Agama VM (§14) are not run in CI. They are part of the manual
   release checklist in `deploy/RELEASING.md`.
-* **`npm run new-release <x.y.z>`** (`scripts/new-release.mjs`) starts a release: it checks the
+- **`npm run new-release <x.y.z>`** (`scripts/new-release.mjs`) starts a release: it checks the
   version (newer than the current one, no such tag yet) and the repository (`main`, clean, not
   behind `origin`), runs lint and the tests, sets the version in all package files, commits, creates
   the signed tag and pushes the branch and the tag atomically. A failure before the push undoes
@@ -1715,11 +1738,11 @@ documented in `deploy/LOCAL-HOSTING.md`:
    URL.
 
 2. **Serve `dist/release/`** with any static HTTP(S) server reachable from the installer:
-   * ad hoc: `python3 -m http.server 8080 --directory dist/release` or
+   - ad hoc: `python3 -m http.server 8080 --directory dist/release` or
      `npx serve -l 8080 dist/release`. These run on the build machine; the live system needs no
      Python.
-   * permanent: copy the files into the docroot of an existing nginx or Apache server.
-   * an existing PXE/TFTP server: `agama download` supports `tftp://`.
+   - permanent: copy the files into the docroot of an existing nginx or Apache server.
+   - an existing PXE/TFTP server: `agama download` supports `tftp://`.
 
 3. **Boot** the installer with:
 
@@ -1744,19 +1767,19 @@ documented in `deploy/LOCAL-HOSTING.md`:
 
 ### 8.1 Stack
 
-* TypeScript 5 in strict mode, React 18.3, `@patternfly/react-core`, `react-table` and
+- TypeScript 5 in strict mode, React 18.3, `@patternfly/react-core`, `react-table` and
   `react-icons` 6.7.0.
-* Vite build with `base: "./"`, so the page works under `/packages/`. A post-build step writes
+- Vite build with `base: "./"`, so the page works under `/packages/`. A post-build step writes
   `.gz` siblings.
-* `@tanstack/react-query` for REST state; WebSocket events invalidate the queries, as in the
+- `@tanstack/react-query` for REST state; WebSocket events invalidate the queries, as in the
   Agama UI. `@tanstack/react-virtual` for row virtualization with PF composable `Table`
   components.
-* A Web Worker for search and filtering, written in plain TS.
-* No router library. The view state (query, filters, selected package) lives in `location.hash`.
-* Tooling: ESLint (typescript-eslint, react-hooks), Prettier (print width 120), Vitest with
+- A Web Worker for search and filtering, written in plain TS.
+- No router library. The view state (query, filters, selected package) lives in `location.hash`.
+- Tooling: ESLint (typescript-eslint, react-hooks), Prettier (print width 120), Vitest with
   jsdom and React Testing Library, and `puppeteer-core` driving the Firefox of the Agama live
   image for the browser checks (§14; Playwright cannot drive a stock Firefox, §2.10).
-* If a Web Worker cannot be created, the same search code runs in the page (`InlineWorker`,
+- If a Web Worker cannot be created, the same search code runs in the page (`InlineWorker`,
   same protocol); the component tests use it too.
 
 ### 8.2 Startup flow
@@ -1778,61 +1801,61 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 
 **Compatibility checks** at startup:
 
-* The Agama API must answer with `x-api-version: 2`. Otherwise the page shows "Unsupported Agama
+- The Agama API must answer with `x-api-version: 2`. Otherwise the page shows "Unsupported Agama
   version" and stops; the extension's summary (§8.9) stays hidden.
-* `status.json`, `manifest.json` and the data files must have a `formatVersion` the page
+- `status.json`, `manifest.json` and the data files must have a `formatVersion` the page
   supports. Otherwise a banner says "The package data service is newer/older than this page",
   with a reload button.
-* The page build embeds its version. If `status.daemonVersion` differs (for example after an
+- The page build embeds its version. If `status.daemonVersion` differs (for example after an
   update while a tab was open), the page shows a non-blocking "Reload to update" banner.
 
 ### 8.3 Row model
 
-* **One row per package name.** Variants (the same name in other repos, archs or editions) are
-  folded in. Each row shows the *best* variant: lowest repo priority number first, then the
+- **One row per package name.** Variants (the same name in other repos, archs or editions) are
+  folded in. Each row shows the _best_ variant: lowest repo priority number first, then the
   highest edition (compared with a TypeScript port of `rpmvercmp`), then the system arch over
   `noarch`.
-* The model is built once per generation in typed-array-friendly form: `rowFirstVariant:
-  Uint32Array`, `rowVariantCount: Uint16Array`, plus per-row strings kept in the index arrays.
+- The model is built once per generation in typed-array-friendly form: `rowFirstVariant:
+Uint32Array`, `rowVariantCount: Uint16Array`, plus per-row strings kept in the index arrays.
   About 53k rows.
-* Per-row state comes from small sets, kept apart from the large data so that a state change
+- Per-row state comes from small sets, kept apart from the large data so that a state change
   never rebuilds the model:
 
-  | State | Source |
-  |---|---|
-  | `selectedByUser` | `config.software.packages` |
-  | `pendingAdd` / `pendingRemove` | local draft (§8.6) |
-  | `productMandatory` / `productOptional` | product file (§5.6) |
-  | `inSelectedPattern` (requires/recommends) | patterns.json + `proposal.software.patterns` in `user`/`auto` state |
-  | `willInstall` | installation-set file (§5.7); its `source` decides the label (exact or estimated) |
-  | `unavailable` | in the config, but not in the index |
+  | State                                     | Source                                                                            |
+  | ----------------------------------------- | --------------------------------------------------------------------------------- |
+  | `selectedByUser`                          | `config.software.packages`                                                        |
+  | `pendingAdd` / `pendingRemove`            | local draft (§8.6)                                                                |
+  | `productMandatory` / `productOptional`    | product file (§5.6)                                                               |
+  | `inSelectedPattern` (requires/recommends) | patterns.json + `proposal.software.patterns` in `user`/`auto` state               |
+  | `willInstall`                             | installation-set file (§5.7); its `source` decides the label (exact or estimated) |
+  | `unavailable`                             | in the config, but not in the index                                               |
 
 ### 8.4 Search and filtering (Web Worker)
 
-* At load time the worker receives the name column, the summary column and the per-row flag and
+- At load time the worker receives the name column, the summary column and the per-row flag and
   repo arrays (structured clone, once per generation). It precomputes lowercase haystacks.
-* The query is split into whitespace-separated tokens, which are ANDed. Each token matches a
+- The query is split into whitespace-separated tokens, which are ANDed. Each token matches a
   substring of the name or the summary. Syntax: `name:foo` restricts a token to the name,
   `"exact"` asks for an exact name, and `*`/`?` are glob characters (name only).
-* **Ranking**: exact name, then name prefix, then name substring, then summary only. With several
+- **Ranking**: exact name, then name prefix, then name substring, then summary only. With several
   tokens, a row gets the best rank of any of its tokens (all of them must match). A glob match
   ranks as a name substring. Within a rank, rows are sorted by name, ignoring the case.
-* **Other sort orders**, in both directions: selection (by the user, automatic, none), name, install size and labels
+- **Other sort orders**, in both directions: selection (by the user, automatic, none), name, install size and labels
   (rows with the same labels together, in the order of the labels in the column). Equal rows are
   sorted by name. The selection and label orders ignore new pending changes until the query or
   the applied state changes, so that a package does not jump away when it is (de)selected.
-* The repository filter matches a row if **any** of its variants matches.
-* Filters, applied as bitmask and set checks in the same pass:
-  * Status: manually selected / automatically selected / pending changes / default package (of the
+- The repository filter matches a row if **any** of its variants matches.
+- Filters, applied as bitmask and set checks in the same pass:
+  - Status: manually selected / automatically selected / pending changes / default package (of the
     product), ORed.
-  * Repository (multi-select).
-  * Pattern: the package of pattern X and the packages it requires or recommends. Only visible patterns (§5.5) are offered.
-  * Label: the kind labels of §8.5 (product, pattern, application, …, multi-lib), ORed. "Default"
+  - Repository (multi-select).
+  - Pattern: the package of pattern X and the packages it requires or recommends. Only visible patterns (§5.5) are offered.
+  - Label: the kind labels of §8.5 (product, pattern, application, …, multi-lib), ORed. "Default"
     and the pending labels have their options in the status filter, "In pattern" has none. No package is
     hidden by default.
-* Protocol: `{seq, query, filters, sort}` → `{seq, rows: Uint32Array (transferred), total}`. Stale
+- Protocol: `{seq, query, filters, sort}` → `{seq, rows: Uint32Array (transferred), total}`. Stale
   `seq` responses are dropped, and the input is debounced by 80 ms.
-* **Budget: ≤ 50 ms p95 per query over 60k rows** on the VM's Firefox; the M2 benchmark gate
+- **Budget: ≤ 50 ms p95 per query over 60k rows** on the VM's Firefox; the M2 benchmark gate
   checks this. A worst-case summary search over 53k strings is expected to take a few
   milliseconds.
 
@@ -1855,29 +1878,29 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
 └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* A **notice** (a modal, `UnofficialNotice.tsx`) tells that this is an unofficial extension, lists
+- A **notice** (a modal, `UnofficialNotice.tsx`) tells that this is an unofficial extension, lists
   the limitations that matter to users (§11 items 1, 2, 3 and 8), tells about the remote access
   and its risks (§10) and links to the project page.
   It is shown once per browser session: closing it sets `aps-notice-seen` in `sessionStorage`, so
   a reload does not show it again, a new tab does. The address of the project is put in by the
   build (`scripts/lib/project-url.mjs`), so that forks link to themselves: the repository of the
   GitHub workflow (`GITHUB_REPOSITORY`), else the git remote `origin`, else the original project.
-* The header looks like Agama's: the product logo (`assets/logos/<icon>` of Agama, the `-dark`
+- The header looks like Agama's: the product logo (`assets/logos/<icon>` of Agama, the `-dark`
   variant on the dark theme when there is one), the product name and below it the breadcrumbs
   "Installation" (`/#/`) › "Software" (`/#/software`) › "Extension: Package selection" (the `h1`).
   Without a product only the last item is shown. Then follows a "Connection lost" label while the
   WebSocket is down. It is a plain bar; the PF `Masthead` layout
   overlapped the title and the label.
-* Repositories without a name of their own are shown by their shortened URL (§2.10).
-* The table keeps its columns in narrow windows and scrolls sideways (no stacked layout).
-* Rows have a fixed height (`isCompact`; 36 px) with an overscan of 10. `aria-rowcount` and
+- Repositories without a name of their own are shown by their shortened URL (§2.10).
+- The table keeps its columns in narrow windows and scrolls sideways (no stacked layout).
+- Rows have a fixed height (`isCompact`; 36 px) with an overscan of 10. `aria-rowcount` and
   `aria-rowindex` are set on the virtualized rows. Navigation works with the arrow keys, Space
   toggles a row, and Enter shows or hides the details.
-* Clicking a table header (selection, name, size or labels) sorts by it, a second click reverses
+- Clicking a table header (selection, name, size or labels) sorts by it, a second click reverses
   the order and a third one returns to the best match. The first click shows the selected, the
   largest or the labelled packages first. Without a query the best match is the name order, and
   the Name header is marked as sorted. The order is kept in the location hash (`sort=size-desc`).
-* A checkbox column toggles the selection of a row. The checkboxes are shown as package status icons
+- A checkbox column toggles the selection of a row. The checkboxes are shown as package status icons
   (`src/icons/`, `*-dark.svg` on the dark theme): not selected, selected by the user (the applied
   list with the draft on top; a solid green box), and installed automatically (a green check mark in
   a frame). The last one means the installation set (§5.7); without a set, the packages of the
@@ -1887,26 +1910,26 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   selection", "Undo the addition/removal") does the same. The details also say when a package is
   installed anyway because of the product or a selected pattern (§11.1), so deselecting it does not
   remove it.
-* The summary bar shows one text with two links: "N packages manually selected, X packages selected
+- The summary bar shows one text with two links: "N packages manually selected, X packages selected
   in total / Y GiB". The first link sets the Status filter to "Manually selected"; it is omitted
   when nothing is selected. The second one is the installation set with Agama's used space (below).
   Then follows "M pending changes". Agama's software issues are shown in an expandable warning above.
-* The **footer action bar** appears when the draft is not empty, while an apply runs, or after
+- The **footer action bar** appears when the draft is not empty, while an apply runs, or after
   an apply failed: "2 changes (+1 −1)" [Review] [Discard] [Apply]. While applying it shows a
   spinner with the current software progress step; a failure is shown there as an error alert
   with "Retry". A finished apply shows the toast "Selection applied" (or a warning when the
   proposal did not finish within the timeout).
-* The **Review** modal lists the pending additions and removals with their summaries and an
+- The **Review** modal lists the pending additions and removals with their summaries and an
   "Undo" per entry. Names that are not in the index are shown with a red "Not found" label.
-* A "Manually selected" quick view (opened by "Manage my selection" in the warning about unavailable
+- A "Manually selected" quick view (opened by "Manage my selection" in the warning about unavailable
   names) lists the whole `software.packages` list plus the pending additions, unknown names
   included, with "Remove"/"Undo" per entry and the pending labels.
-* The Status filter has the options "Manually selected", "Automatically selected" (both like the
+- The Status filter has the options "Manually selected", "Automatically selected" (both like the
   icons), "Pending changes" and "Default packages".
-* Labels: `Pending add`/`Pending remove` (orange, outlined), `Default` (grey, outlined, a package of
+- Labels: `Pending add`/`Pending remove` (orange, outlined), `Default` (grey, outlined, a package of
   the product), `In pattern: kde` (grey, outlined, a package of a selected pattern), `Not found`
   (red). There is no label for selected and automatically installed packages: the icon shows that.
-* Labels for the kind of a package (after the others, whatever is selected): `Product: openSUSE`,
+- Labels for the kind of a package (after the others, whatever is selected): `Product: openSUSE`,
   `Pattern: kde`, `Application` (a desktop application), `Hardware`, `Localization`, `Development`
   (`-devel`, also inside the name, like `glibc-devel-32bit`), `Debug` (`-debuginfo`,
   `-debugsource`), `Documentation` (`-doc`, `-docs`, `-doc-html`, `-doc-pdf`) and `Multi-lib`
@@ -1916,52 +1939,52 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
   with `Supplements: modalias(…)`: in Tumbleweed 115 packages do, 3 use `Enhances`, none `Provides`.
   Packages that provide `firmware(…)` count too, some of them have no `modalias(…)`
   (`wireless-regdb`).
-* A click on a pattern label (`In pattern: kde`, `Pattern: kde`), in the table or in the details,
+- A click on a pattern label (`In pattern: kde`, `Pattern: kde`), in the table or in the details,
   sets the Pattern filter to that pattern and clears the search and the other filters, so that the
   whole pattern is shown. The sort order and the details do not change.
-* For a package that is installed only as a dependency the details panel says "Will be installed as
+- For a package that is installed only as a dependency the details panel says "Will be installed as
   a dependency; it cannot be deselected here." (or "Estimated to be installed as a dependency; …").
-* **Installation set in the summary bar** (M4):
-  * Exact mode: "873 packages selected in total / 2.65 GiB". Estimate mode: "836 packages
+- **Installation set in the summary bar** (M4):
+  - Exact mode: "873 packages selected in total / 2.65 GiB". Estimate mode: "836 packages
     selected in total (estimate) / 2.65 GiB", plus a help button whose popover explains what the estimate includes (the
     hardware and file system packages) and what it misses (storage and boot loader packages,
     §6.4.1 item 6), and says "For the exact list, install the package selector with the
     inst.dud= boot option, or boot with inst.solver_testcase=1."
-  * The text is a link that sets the Status filter to "Manually selected" and
+  - The text is a link that sets the Status filter to "Manually selected" and
     "Automatically selected": together they are the installation set.
-  * **No size of its own:** the only total size on the page is Agama's `usedSpace`, with two
+  - **No size of its own:** the only total size on the page is Agama's `usedSpace`, with two
     decimals as on Agama's pages. Without a set (disabled, not computed yet, failed) it is shown
     alone: "Agama used space 2.65 GiB". A sum of the packages' installed sizes differs from it
     even for the same set, because libzypp uses the `diskusage` data of `susedata.xml` and adds
     2 KiB per file for partly used blocks. On the VM, 1,009 packages with 72,050 files sum up to
     6.06 GiB; `usedSpace` is 6.24 GiB, which this formula reproduces exactly.
-  * A spinner while the daemon computes a new set (the previous one stays visible), an orange
+  - A spinner while the daemon computes a new set (the previous one stays visible), an orange
     "Dependency conflicts" label with the problems in a popover (the set leaves out the
     conflicting requests), "No installation set" with zypper's message when it failed, and
     "without x, y" for names zypper did not find.
-* Patterns in the installation set count as selected for the `In pattern: …` labels, even when the
+- Patterns in the installation set count as selected for the `In pattern: …` labels, even when the
   proposal does not list them (patterns pulled in by other patterns). The Pattern filter
   describes such patterns as "… · will be installed".
-* **Theme follows Agama's own setting:** at startup (an inline script in `index.html`, before
+- **Theme follows Agama's own setting:** at startup (an inline script in `index.html`, before
   first paint) the page applies the same logic as Agama's `index.html`. It reads `localStorage`
   `agm-color-scheme` and `agm-contrast` (JSON strings: `"light"`/`"dark"`/`"system"`,
   `"high"`/`"system"`) and toggles `pf-v6-theme-dark` and `pf-v6-theme-high-contrast`, with
   `prefers-color-scheme` / `prefers-contrast` used for `"system"`. A `storage` event listener
   follows changes made in an open Agama tab.
-* **Agama's styles:** the page links Agama's own stylesheet (`../index.css`: its fonts, design
+- **Agama's styles:** the page links Agama's own stylesheet (`../index.css`: its fonts, design
   tokens and PatternFly overrides), then `brand.css` and the product stylesheet
   (`../assets/appearance/…`), so it looks like the installer. The build puts the page's own
   stylesheet before them, because both contain PatternFly and Agama's must win; rules in
   `app.css` that compete with Agama's need a higher specificity. The page keeps its own PatternFly,
   so it still works when a stylesheet is missing or Agama uses another PatternFly version.
-* The texts follow Agama's UI language, like the UI extension (§8.9). They come from gettext
+- The texts follow Agama's UI language, like the UI extension (§8.9). They come from gettext
   catalogs, with English as the fallback (§12a).
 
 ### 8.6 Selection model and applying changes
 
-* **Draft:** `{add: Set<string>, remove: Set<string>}` relative to the current
+- **Draft:** `{add: Set<string>, remove: Set<string>}` relative to the current
   `config.software.packages`. It is stored in `sessionStorage`, so a reload keeps it.
-* **Apply:**
+- **Apply:**
   1. Stage is `configuring` (otherwise the page shows the installation notice instead, §8.8).
   2. `GET /api/config` (fresh) → `base`.
   3. `next = base.software.packages` minus `remove`, plus the `add` entries that are missing
@@ -1972,62 +1995,62 @@ GET manifest.json ──► GET <generation>/index.json ──► build row mode
      or `TaskFinished{software_config}` arrives (timeout 60 s), then refetch issues, proposal and
      config, and clear the draft. The wait is armed before the PATCH is sent, so a fast proposal
      is not missed. When `next` equals `base` nothing is sent.
-* **Apply failures:**
-  * 400 (schema), 422/409 or 500 (for example the stage changed in the meantime): show an error
+- **Apply failures:**
+  - 400 (schema), 422/409 or 500 (for example the stage changed in the meantime): show an error
     alert with the server's `problem+json` `title`/`detail`, and keep the draft.
-  * Network error or timeout: keep the draft and offer "Retry".
-  * 401: back to the login page; the draft stays in `sessionStorage`.
-  * The apply button is disabled while an apply is in progress, so there are no concurrent
+  - Network error or timeout: keep the draft and offer "Retry".
+  - 401: back to the login page; the draft stays in `sessionStorage`.
+  - The apply button is disabled while an apply is in progress, so there are no concurrent
     PATCHes from one tab. Selection changes are disabled during the apply as well.
-* **Rebase:** when `ConfigChanged{software}` arrives from someone else (or a profile load), refetch
+- **Rebase:** when `ConfigChanged{software}` arrives from someone else (or a profile load), refetch
   the config. Draft entries that are already satisfied are dropped silently.
-* There is no auto-apply in v1, because each apply re-runs the whole Agama pipeline (§2.3).
-* Issues of class `selectResolvable` are matched to rows by checking which configured names are
+- There is no auto-apply in v1, because each apply re-runs the whole Agama pipeline (§2.3).
+- Issues of class `selectResolvable` are matched to rows by checking which configured names are
   missing from the index. The issue text itself is not parsed.
 
 ### 8.7 Data refresh
 
-* On the WebSocket events `SystemChanged{software}`, `ProposalChanged{software}` and
+- On the WebSocket events `SystemChanged{software}`, `ProposalChanged{software}` and
   `ProgressFinished{software}`, fetch `status.json`. While `state` is not `ready`, poll it every
   1 s, for at most 120 s. There is also a safety poll every 30 s.
-  * After each of these events the page also polls at 1 s for 30 s while the state is still
+  - After each of these events the page also polls at 1 s for 30 s while the state is still
     `ready`: the daemon notices a repository change only after Agama's quiet period, when Agama
     sends no further event, so without this the page found a new generation only with the
     safety poll, up to 30 s late (§2.11).
-* When the generation changes, load the new manifest and index in the background, swap the model
+- When the generation changes, load the new manifest and index in the background, swap the model
   atomically, and keep the search query, filters and scroll anchor (by package name). Show a
   toast: "Package list updated".
-  * The model, its rows and its row state on screen form one snapshot. The snapshot changes only
+  - The model, its rows and its row state on screen form one snapshot. The snapshot changes only
     when the worker has answered for the new generation, so the table never shows an empty list
     or labels of another generation in between. The details panel only uses the detail shards
     of the shown generation (variant indexes differ between generations).
-* When `estimateId` changes, fetch the estimate file and update the labels and the summary bar.
+- When `estimateId` changes, fetch the estimate file and update the labels and the summary bar.
   The previous set stays on screen until the new file is loaded.
-* For the first **5 s** after a software event, `status.json` is polled every **250 ms** (then
+- For the first **5 s** after a software event, `status.json` is polled every **250 ms** (then
   every 1 s up to 30 s, above): exact mode publishes the set a few milliseconds after
   `TaskFinished`, and the 1 s budget of M4 leaves no room for a 1 s poll (§2.13).
-* **`StageChanged` away from `configuring`:** stop all polling, terminate the search worker, drop
+- **`StageChanged` away from `configuring`:** stop all polling, terminate the search worker, drop
   the row model and the loaded details (so the browser frees them as well), and show the
   "Not available during installation" notice. The daemon deletes the data at the same moment
   (§6.8), so any data request still in flight may get a 404; it is ignored once the stage has
   changed. Unapplied draft changes are discarded with the rest; the notice says so if the draft
   was not empty.
-* **Optional (M6):** cache the index in IndexedDB keyed by generation, if measurements show that
+- **Optional (M6):** cache the index in IndexedDB keyed by generation, if measurements show that
   the index load takes more than 1.5 s. It is not needed on a LAN: about 1.5 MB to download plus
   roughly 150 ms to parse is expected.
 
 ### 8.8 Error and edge states
 
-| Situation | Behaviour |
-|---|---|
-| 401 at any time | Go to the login page, then return with the draft intact. |
-| WebSocket closed | Reconnect with backoff, show a "Connection lost" banner, and refetch everything on reconnect. |
+| Situation                                     | Behaviour                                                                                                                                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401 at any time                               | Go to the login page, then return with the draft intact.                                                                                                                              |
+| WebSocket closed                              | Reconnect with backoff, show a "Connection lost" banner, and refetch everything on reconnect.                                                                                         |
 | `stage` ≠ `configuring` (at startup or later) | Empty state "Package selection is not available during installation" with a "Back to installer" link. The package list is not shown, because the daemon has released its data (§6.8). |
-| Data file 404 while `stage` = `configuring` | Treated like a missing `status.json`: refetch `status.json` and show its state (the daemon may be restarting). |
-| No product selected / no repos | Empty state: "Select a product in the installer first" + link to `/`. |
-| `status.json` 404 | Empty state explaining how to deploy or start the daemon (§7). |
-| `status.state = error` | Warning banner with the daemon message; the last good data stays visible. |
-| Estimate `conflict` | The summary bar shows "Dependency conflicts (estimate)" with the problem list in a popover. |
+| Data file 404 while `stage` = `configuring`   | Treated like a missing `status.json`: refetch `status.json` and show its state (the daemon may be restarting).                                                                        |
+| No product selected / no repos                | Empty state: "Select a product in the installer first" + link to `/`.                                                                                                                 |
+| `status.json` 404                             | Empty state explaining how to deploy or start the daemon (§7).                                                                                                                        |
+| `status.state = error`                        | Warning banner with the daemon message; the last good data stays visible.                                                                                                             |
+| Estimate `conflict`                           | The summary bar shows "Dependency conflicts (estimate)" with the problem list in a popover.                                                                                           |
 
 ### 8.9 Agama UI integration: packages in the overview's Software card
 
@@ -2048,7 +2071,7 @@ The files were reverted afterwards.
 
 #### Technology
 
-* TypeScript compiled into **one self-contained classic script**, ≤ 80 KB gzipped (the build
+- TypeScript compiled into **one self-contained classic script**, ≤ 80 KB gzipped (the build
   fails above that). It is 65 KB, most of it React and the PatternFly React components. React
   is the extension's own copy, because Agama's is internal to its bundle; it renders the
   overview summary and the Software page section into nodes of their own (`render.ts`).
@@ -2056,7 +2079,7 @@ The files were reverted afterwards.
   loads. The script is wrapped in an IIFE and defines no globals. Its translations are separate
   small modules (§12a). Until M6 the limit was 10 KB (4.2–5.9 KB, without React); it was raised
   to build the section from PatternFly components instead of hand-written markup (D9).
-* Every entry point (the observer, timers, WebSocket handlers, promise chains) goes through one
+- Every entry point (the observer, timers, WebSocket handlers, promise chains) goes through one
   guard. On an unexpected error it logs one `console.warn`, disconnects the observer and the
   WebSocket and stays inactive. **It must never break the Agama UI.** Failed requests are not
   errors: the summary keeps what it showed (Agama may be restarting).
@@ -2067,11 +2090,11 @@ These are internal Agama class names, not an API. They are checked against the A
 `web/src/components/overview/InstallationSettings.tsx`, `SoftwareSummary.tsx` and
 `components/core/Summary.tsx`:
 
-| Anchor | Use |
-|---|---|
-| `div.installation-settings-summary` | The grid of summary cards. |
-| `.agm-summary` containing `h3 a[href="#/software"]`, a direct child of the grid | The Software card. |
-| `.agm-summary__body`, a direct child of the Software card | The card body. Its only React child is the flex column with Agama's value and description; the summary is appended after it. |
+| Anchor                                                                          | Use                                                                                                                          |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `div.installation-settings-summary`                                             | The grid of summary cards.                                                                                                   |
+| `.agm-summary` containing `h3 a[href="#/software"]`, a direct child of the grid | The Software card.                                                                                                           |
+| `.agm-summary__body`, a direct child of the Software card                       | The card body. Its only React child is the flex column with Agama's value and description; the summary is appended after it. |
 
 If any anchor is missing, the extension does nothing. The installer then simply looks as it does
 without the extension. `scripts/check-agama-anchors.mjs` checks the matching Agama sources in CI
@@ -2097,14 +2120,14 @@ without the extension. `scripts/check-agama-anchors.mjs` checks the matching Aga
    The block has no link and lists no names: the overview only summarizes, and the package
    selector is reached from the Software page section (item 10), like Agama's own patterns.
 
-   | State | Lines, in this order |
-   |---|---|
-   | Loading | – (the block is empty) |
-   | n selected, installation set available (stage `configuring`) | "Additional 3 packages selected, in total about 873 packages will be installed." The set comes from `status.json` + the installation-set file (§5.7); "about" only for the zypper estimate, not for Agama's exact result. While a new set is computed, the previous one stays. |
-   | Empty selection, installation set available | "In total about 873 packages will be installed." |
-   | n selected, no installation set (loading, daemon missing, outside `configuring`) | "Additional 3 packages selected"; nothing for an empty selection |
-   | Names Agama cannot find (`selectResolvable` issues of the software scope, §2.10) | + "n packages not found" (bold). Agama shows the warning icon and "Invalid software selection" in the same card itself. |
-   | Daemon not running (`status.json` 404), stage `configuring` | + "Package data service is not running" (instead of the installation set) |
+   | State                                                                            | Lines, in this order                                                                                                                                                                                                                                                           |
+   | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | Loading                                                                          | – (the block is empty)                                                                                                                                                                                                                                                         |
+   | n selected, installation set available (stage `configuring`)                     | "Additional 3 packages selected, in total about 873 packages will be installed." The set comes from `status.json` + the installation-set file (§5.7); "about" only for the zypper estimate, not for Agama's exact result. While a new set is computed, the previous one stays. |
+   | Empty selection, installation set available                                      | "In total about 873 packages will be installed."                                                                                                                                                                                                                               |
+   | n selected, no installation set (loading, daemon missing, outside `configuring`) | "Additional 3 packages selected"; nothing for an empty selection                                                                                                                                                                                                               |
+   | Names Agama cannot find (`selectResolvable` issues of the software scope, §2.10) | + "n packages not found" (bold). Agama shows the warning icon and "Invalid software selection" in the same card itself.                                                                                                                                                        |
+   | Daemon not running (`status.json` 404), stage `configuring`                      | + "Package data service is not running" (instead of the installation set)                                                                                                                                                                                                      |
 
    The sentence is built from two plural messages ("Additional %s package selected",
    "in total %s package will be installed.") joined by a translatable "%s, %s", because one
@@ -2148,7 +2171,7 @@ without the extension. `scripts/check-agama-anchors.mjs` checks the matching Aga
    summary has no link). The breadcrumbs of the package
    selector page link back to `/#/` and `/#/software` (§8.5).
 10. **Software page section** (M6): an "Additional packages" section on Agama's Software page,
-   after "Additional patterns". It is described below.
+    after "Additional patterns". It is described below.
 
 #### The Software page section
 
@@ -2169,16 +2192,16 @@ Every component with an OUIA id gets a fixed one (`aps-software-packages…`). G
 come from this React's own `useId` counter and could repeat Agama's
 (`OUIA-Generated-Title-:r2:`).
 
-| Anchor | Use |
-|---|---|
-| `location.hash` is exactly `#/software` (query ignored) | Only the Software page itself; its sub pages (`#/software/patterns/select`, …) get nothing. |
-| `main a[href="#/software/patterns/select"]` | The "Additional patterns" link, in its footer ("Change patterns") or in its empty state. |
+| Anchor                                                                | Use                                                                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `location.hash` is exactly `#/software` (query ignored)               | Only the Software page itself; its sub pages (`#/software/patterns/select`, …) get nothing.                         |
+| `main a[href="#/software/patterns/select"]`                           | The "Additional patterns" link, in its footer ("Change patterns") or in its empty state.                            |
 | its `.pf-v6-l-grid__item` ancestor, whose parent is a `.pf-v6-l-grid` | The grid item the section is inserted after (`id="aps-software-packages"`). If React moves it, the section follows. |
 
-| State | Header | Body | Footer |
-|---|---|---|---|
-| Nothing selected | "Additional packages" and the description "Individually selected packages, in addition to the patterns." | Agama's empty state: "None selected", a line of text and a primary "Select packages" button | none |
-| n selected | + "n selected" (like the patterns' "3 of 16 selected") | The first 10 names next to each other, wrapping (PatternFly's inline list), "…and n more", and "n packages not found" (bold, warning colour) | secondary "Change packages" button |
+| State            | Header                                                                                                   | Body                                                                                                                                         | Footer                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Nothing selected | "Additional packages" and the description "Individually selected packages, in addition to the patterns." | Agama's empty state: "None selected", a line of text and a primary "Select packages" button                                                  | none                               |
+| n selected       | + "n selected" (like the patterns' "3 of 16 selected")                                                   | The first 10 names next to each other, wrapping (PatternFly's inline list), "…and n more", and "n packages not found" (bold, warning colour) | secondary "Change packages" button |
 
 All links go to `/packages/`. Like the summary,
 the section is a foreign node in a React-managed container: it disappears when React replaces
@@ -2199,24 +2222,24 @@ card (about 70 lines) is reproduced in **Appendix A**.
 
 ## 9. Performance requirements
 
-| Metric | Target | Notes |
-|---|---|---|
-| Daemon reindex, Tumbleweed (OSS + non-oss + update, about 53k variants) | ≤ 5 s, ≤ 300 MB peak RSS of the reindex child | Measured on the VM (M1): 2.0–2.3 s, 205–209 MB (§2.9). Leap 16.1 OSS (40k variants after the arch filter): 168 MB locally |
-| Daemon unit in total during a reindex (cgroup `memory.peak`: daemon, child and the tmpfs data) | ≤ 300 MB | Measured on the VM (M1): 219 MB over 6 reindexes |
-| Daemon reindex, synthetic 150k+ variants (headroom) | ≤ 10 s, ≤ 512 MB peak RSS of the reindex child; never near `MemoryMax=1G` | Measured locally (M1): 158,166 variants (the fixture in 3 repos), 3.8 s, 390 MB; the VM is about 2 × slower. Memory grows with the variant count, about 1.8 MB per 1,000 variants |
-| Installation set shown on the page after `TaskFinished{software_config}` | ≤ 1 s exact, ≤ 3 s estimate | Measured (M4): 306–372 ms exact (the daemon publishes in 2 ms), 608–1371 ms with zypper (§2.13) |
-| Daemon estimate (zypper) | ≤ 2 s | Measured: 0.55–1.0 s for the default Tumbleweed set (836 packages), 0.62 s for a 2,714-package desktop selection (§2.8.3). The first estimate of a generation also runs `zypper inr` (0.6–1.4 s, §6.4.1) |
-| Index transfer size | ≤ 2 MB gz | |
-| Page: first paint | ≤ 1 s | App bundle ≤ 600 KB gz. Measured (M2): 87–191 ms; bundle 163 KB JS + 90 KB CSS gz (§2.10) |
-| Page: index loaded and table interactive | ≤ 2 s on LAN | Measured (M2, from localhost on the VM): 319–575 ms |
-| Search/filter latency | ≤ 50 ms p95 | 60k rows, worker. Measured (M2) in the VM's Firefox: p95 6–8 ms over 53k rows |
-| Scrolling | 60 fps | Virtualization, at most about 60 DOM rows. Measured (M2): about 30 DOM rows |
-| Page heap | ≤ 150 MB | |
-| `data/` on tmpfs (`/run`) | ≤ 60 MB (2 generations) | §5; checked by the daemon |
-| Root (copy-on-write) growth caused by the daemon | 0 bytes after deployment, except the one-time `index.html` patch | §2.1, §5 |
-| RAM released after the stage leaves `configuring` | data deleted and daemon exited within 5 s | §6.8 |
-| Daemon memory when idle | ≤ 40 MB anonymous (`RssAnon`), no growth across reindexes | Measured (M4, with estimates): 38–42 MB over 30 zypper rounds, 39 MB when idle (§2.13). Measured (M1): 28 MB anonymous, unchanged after 6 reindexes; VmRSS 92 MB, of which 64 MB are file-backed pages of the Node binary and its libraries, which are shared and already in RAM on the live image (a bare `node` shows 54 MB RSS there). The reindex runs in a child process (§6.1) |
-| Peak of repeated reindexes | each reindex within 5 % of the first one | Measured (M1): 205–209 MB over 6 reindexes; this is why reindexes run in a child process (§2.9) |
+| Metric                                                                                         | Target                                                                    | Notes                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Daemon reindex, Tumbleweed (OSS + non-oss + update, about 53k variants)                        | ≤ 5 s, ≤ 300 MB peak RSS of the reindex child                             | Measured on the VM (M1): 2.0–2.3 s, 205–209 MB (§2.9). Leap 16.1 OSS (40k variants after the arch filter): 168 MB locally                                                                                                                                                                                                                                                            |
+| Daemon unit in total during a reindex (cgroup `memory.peak`: daemon, child and the tmpfs data) | ≤ 300 MB                                                                  | Measured on the VM (M1): 219 MB over 6 reindexes                                                                                                                                                                                                                                                                                                                                     |
+| Daemon reindex, synthetic 150k+ variants (headroom)                                            | ≤ 10 s, ≤ 512 MB peak RSS of the reindex child; never near `MemoryMax=1G` | Measured locally (M1): 158,166 variants (the fixture in 3 repos), 3.8 s, 390 MB; the VM is about 2 × slower. Memory grows with the variant count, about 1.8 MB per 1,000 variants                                                                                                                                                                                                    |
+| Installation set shown on the page after `TaskFinished{software_config}`                       | ≤ 1 s exact, ≤ 3 s estimate                                               | Measured (M4): 306–372 ms exact (the daemon publishes in 2 ms), 608–1371 ms with zypper (§2.13)                                                                                                                                                                                                                                                                                      |
+| Daemon estimate (zypper)                                                                       | ≤ 2 s                                                                     | Measured: 0.55–1.0 s for the default Tumbleweed set (836 packages), 0.62 s for a 2,714-package desktop selection (§2.8.3). The first estimate of a generation also runs `zypper inr` (0.6–1.4 s, §6.4.1)                                                                                                                                                                             |
+| Index transfer size                                                                            | ≤ 2 MB gz                                                                 |                                                                                                                                                                                                                                                                                                                                                                                      |
+| Page: first paint                                                                              | ≤ 1 s                                                                     | App bundle ≤ 600 KB gz. Measured (M2): 87–191 ms; bundle 163 KB JS + 90 KB CSS gz (§2.10)                                                                                                                                                                                                                                                                                            |
+| Page: index loaded and table interactive                                                       | ≤ 2 s on LAN                                                              | Measured (M2, from localhost on the VM): 319–575 ms                                                                                                                                                                                                                                                                                                                                  |
+| Search/filter latency                                                                          | ≤ 50 ms p95                                                               | 60k rows, worker. Measured (M2) in the VM's Firefox: p95 6–8 ms over 53k rows                                                                                                                                                                                                                                                                                                        |
+| Scrolling                                                                                      | 60 fps                                                                    | Virtualization, at most about 60 DOM rows. Measured (M2): about 30 DOM rows                                                                                                                                                                                                                                                                                                          |
+| Page heap                                                                                      | ≤ 150 MB                                                                  |                                                                                                                                                                                                                                                                                                                                                                                      |
+| `data/` on tmpfs (`/run`)                                                                      | ≤ 60 MB (2 generations)                                                   | §5; checked by the daemon                                                                                                                                                                                                                                                                                                                                                            |
+| Root (copy-on-write) growth caused by the daemon                                               | 0 bytes after deployment, except the one-time `index.html` patch          | §2.1, §5                                                                                                                                                                                                                                                                                                                                                                             |
+| RAM released after the stage leaves `configuring`                                              | data deleted and daemon exited within 5 s                                 | §6.8                                                                                                                                                                                                                                                                                                                                                                                 |
+| Daemon memory when idle                                                                        | ≤ 40 MB anonymous (`RssAnon`), no growth across reindexes                 | Measured (M4, with estimates): 38–42 MB over 30 zypper rounds, 39 MB when idle (§2.13). Measured (M1): 28 MB anonymous, unchanged after 6 reindexes; VmRSS 92 MB, of which 64 MB are file-backed pages of the Node binary and its libraries, which are shared and already in RAM on the live image (a bare `node` shows 54 MB RSS there). The reindex runs in a child process (§6.1) |
+| Peak of repeated reindexes                                                                     | each reindex within 5 % of the first one                                  | Measured (M1): 205–209 MB over 6 reindexes; this is why reindexes run in a child process (§2.9)                                                                                                                                                                                                                                                                                      |
 
 Performance tests also run against a synthetic 150k-package index, generated by duplicating the
 fixture, to keep headroom. For the daemon, the synthetic root is the fixture linked as three
@@ -2232,48 +2255,48 @@ reboot (§7.3).
 
 ## 10. Security
 
-* **No remote access by default (D12):** the DUD RPM's oneshot unit (§7.2, `boot-options.sh`)
+- **No remote access by default (D12):** the DUD RPM's oneshot unit (§7.2, `boot-options.sh`)
   appends `inst.remote=0` to Agama's boot options, unless an `inst.remote` option was given at
   boot; `inst.remote=1` keeps the remote access. With `inst.remote=0`, `agama-web-server.service`
   listens only on `127.0.0.1` and `::1`, and `agama-issue-generator` shows no URL and no
   certificate fingerprint on the console. Both look for the text `inst.remote=0` anywhere in
   `agama.conf`, so it must not be added next to an `inst.remote=1`. The unit runs before all of
   them.
-  * It applies to the whole installer, not only to `/packages/`. SSH is not affected, so an SSH
+  - It applies to the whole installer, not only to `/packages/`. SSH is not affected, so an SSH
     tunnel still works.
-  * The bootstrap pre-script and the development deployment start when the web server is already
+  - The bootstrap pre-script and the development deployment start when the web server is already
     running. Restarting it would reset the installer (§2.6a), so they leave the access as it is.
-  * With `inst.remote=1`, the points below apply to everybody in the network: the data can be read
+  - With `inst.remote=1`, the points below apply to everybody in the network: the data can be read
     without a login, passwords can be tried on the login page, and the certificate is self-signed.
     `README.md` ("Remote access") and the notice of the page (§8.5) describe it.
-* **Unauthenticated static data:** everything in `web_ui` can be read by anyone who can reach
+- **Unauthenticated static data:** everything in `web_ui` can be read by anyone who can reach
   port 80/443 of the installer, without logging in. That includes the index, the estimate (which
   reveals the user's package choice) and the status file.
-  * Repository URLs are **sanitised**: userinfo, query string and fragment are removed. SCC or
+  - Repository URLs are **sanitised**: userinfo, query string and fragment are removed. SCC or
     RMT repository URLs contain access tokens in the query string, and those must never be
     published.
-  * Package metadata from openSUSE repositories is public. For SLE, the repository names and
+  - Package metadata from openSUSE repositories is public. For SLE, the repository names and
     add-on names become visible. This is documented, and it is acceptable for an installer that
     is already reachable on the network.
-  * Never symlink anything from `/run/agama/zypp` into `web_ui`, especially not
+  - Never symlink anything from `/run/agama/zypp` into `web_ui`, especially not
     `etc/zypp/credentials.d` or `root/.zypp`. The only symlink is `packages/data`, and it points
     to the daemon's own `/run/agama-package-selector/data`, which contains only the generated
     files of §5.
-* **The API token** (`/run/agama/token`) is only read by the daemon, never logged and never
+- **The API token** (`/run/agama/token`) is only read by the daemon, never logged and never
   written to `data/`.
-* **The daemon runs as root** (it needs the token and the zypp root). It is hardened with
+- **The daemon runs as root** (it needs the token and the zypp root). It is hardened with
   systemd properties (§6.1). It opens no listening socket and never writes under
   `/run/agama/zypp` itself (for the zypper child, see §6.5).
-* **The page** never stores tokens (the cookie is HttpOnly). All metadata is rendered as text
+- **The page** never stores tokens (the cookie is HttpOnly). All metadata is rendered as text
   (React escaping); links are shown only for `http(s)` URLs, with
   `rel="noopener noreferrer"`.
-* **The UI extension runs inside the Agama UI origin** and has the same rights as the Agama UI.
+- **The UI extension runs inside the Agama UI origin** and has the same rights as the Agama UI.
   It therefore follows the same rules: it renders text only (React escaping, never `innerHTML` with data), and it only reads: `/api/auth`, `/api/status`, `/api/config`, `/api/issues`, `/api/system`,
   `/api/ws`, and our own static files (the data and its translation catalogs).
-* **Translation catalogs** are compiled at build time. A catalog's `Plural-Forms` expression is
+- **Translation catalogs** are compiled at build time. A catalog's `Plural-Forms` expression is
   turned into code only if it consists of `n`, numbers and C operators (§12a); anything else fails
   the build. Translations are rendered as text, like all other strings.
-* **Bootstrap supply chain:** `bootstrap.sh` checks the tarball's SHA-256 before extracting it.
+- **Bootstrap supply chain:** `bootstrap.sh` checks the tarball's SHA-256 before extracting it.
   The script itself should come from HTTPS.
 
 ---
@@ -2284,10 +2307,10 @@ reboot (§7.3).
    by the product, or as dependencies cannot be deselected; the API has no taboo or remove
    setting for packages. The UI explains this in the details of such packages ("Installed because
    of pattern X / estimated dependency; cannot be deselected here").
-   * Checked on the VM: `{"packages":{"add":[…],"remove":[…]}}` is rejected with
+   - Checked on the VM: `{"packages":{"add":[…],"remove":[…]}}` is rejected with
      `400 … is not of type "array". /software/packages`. The `{add, remove}` form exists only for
      `software.patterns` (`PatternsConfig::PatternsMap`).
-   * The only indirect ways to drop auto-selected packages are `patterns.remove` and
+   - The only indirect ways to drop auto-selected packages are `patterns.remove` and
      `onlyRequired: true` (no recommended packages).
 2. **Selection by name only.** Agama picks the version, arch and repository. The variants table is
    informative only.
@@ -2314,47 +2337,47 @@ reboot (§7.3).
    stage leaves `configuring` (§6.8), so the page cannot be used to look at the package list
    during or after the installation. The selection itself stays visible in Agama's config.
 10. **The UI extension depends on internal Agama markup** (§8.9). An Agama UI change can make
-   the packages summary or the Software page section disappear silently, but it cannot break the installer. The CI job checks the anchors
-   against the latest Agama sources (§14).
+    the packages summary or the Software page section disappear silently, but it cannot break the installer. The CI job checks the anchors
+    against the latest Agama sources (§14).
 
 ---
 
 ## 12. Possible later extensions
 
-* **On-demand mode (B2, §3)** for "what-if" questions ("selecting X adds N packages", using a
+- **On-demand mode (B2, §3)** for "what-if" questions ("selecting X adds N packages", using a
   zypper dry-run of the current selection plus X, about 0.5 s) and for file search
   (`filelists-ext`). The daemon gets an optional `--serve :9443` mode that serves the page and
   its query endpoints, and reverse-proxies `/api/*` and the WebSocket to `http://localhost`.
   The static data files stay the primary data path.
-* **Storage and boot loader packages in the estimate:** derive them from the storage proposal
+- **Storage and boot loader packages in the estimate:** derive them from the storage proposal
   (Btrfs → `btrfsprogs`, `snapper`; the boot loader → `systemd-boot`/`grub2`, `sdbootutil`, …)
   to close the remaining gap of §6.4.1 item 6. This copies Agama internals and would need
   updates when Agama changes, so it is left out for now.
-* **What-if with the exact testcase:** load `/run/agama/testcase/testcase.t` into a solver with
+- **What-if with the exact testcase:** load `/run/agama/testcase/testcase.t` into a solver with
   one more `job install name X` and re-solve. This needs a libsolv `testsolv` binary, which is not
   in the image, so zypper dry-run is the practical path.
-* **Translated package summaries** from `susedata.<lang>.xml`, if the repositories ever cover
+- **Translated package summaries** from `susedata.<lang>.xml`, if the repositories ever cover
   enough packages (§2.16). The daemon would have to download them itself, because libzypp only
   fetches the ones for Agama's locale.
-* **IndexedDB cache of the index** (M6 option, not needed): the page loads the index in
+- **IndexedDB cache of the index** (M6 option, not needed): the page loads the index in
   319–575 ms, well under the 1.5 s that would justify it.
-* Support for non-rpm-md repositories through `zypper search` (§6.3).
-* **Upstream UI extension hook:** a small Agama change, for example `index.html` loading an
+- Support for non-rpm-md repositories through `zypper search` (§6.3).
+- **Upstream UI extension hook:** a small Agama change, for example `index.html` loading an
   optional `assets/extensions/*.js` the same way it loads `brand.css`, or a documented slot in the
   overview grid. That would remove the `index.html` patching (§6.6) and the dependency on internal
   markup (§8.9).
-* **Upstream: package removal.** This is a small change, because the software backend already
+- **Upstream: package removal.** This is a small change, because the software backend already
   supports it generically:
-  * `ResolvableSelection::Removed` (`agama-software/src/model/state.rs`) is not tied to a
+  - `ResolvableSelection::Removed` (`agama-software/src/model/state.rs`) is not tied to a
     resolvable type.
-  * `ZyppServer::write()` unselects "removed" resolvables of any type after the first solver run,
+  - `ZyppServer::write()` unselects "removed" resolvables of any type after the first solver run,
     then solves again (`unselect_resolvable(name, type)`).
-  * Only the config format is missing. A `PackagesConfig` enum mirroring `PatternsConfig` (list,
+  - Only the config format is missing. A `PackagesConfig` enum mirroring `PatternsConfig` (list,
     or `{add, remove}`), with `remove` mapped to `ResolvableSelection::Removed` in
     `SoftwareState` (the same code path as `PatternsMap.remove`), plus the generated JSON schema.
-  Once that exists, the page gets a "Do not install" toggle for auto-selected packages, and the
-  draft (§8.6) gains a `taboo` set.
-* **Upstream proposal** (long-term, to retire the daemon): `GET /api/software/packages?search=…`
+    Once that exists, the page gets a "Do not install" toggle for auto-selected packages, and the
+    draft (§8.6) gains a `taboo` set.
+- **Upstream proposal** (long-term, to retire the daemon): `GET /api/software/packages?search=…`
   with pagination, `GET /api/software/packages/{name}`, and per-package selection state in the
   proposal.
 
@@ -2366,18 +2389,18 @@ Added in M6 (2026-12-21); findings in §2.16. The package selector page, the ove
 Software page section follow **Agama's UI language**. They use gettext catalogs, with English as
 the source language and the fallback.
 
-* **Catalogs:** `po/agama-package-selector.pot` is the template and `po/<name>.po` are the
+- **Catalogs:** `po/agama-package-selector.pot` is the template and `po/<name>.po` are the
   translations. A catalog is named like a locale without the encoding: `de`, `pt_BR`, `zh_CN`.
   For the locale `de_AT.UTF-8`, `de_AT` is tried first, then `de`. Fuzzy, obsolete and
   untranslated messages are left out, so they are shown in English. No translations are
   committed yet; they come from translators (README).
-* **Marking strings:** `_("text")`, `n_("singular", "plural", n)` and `N_("text")` (marks a
+- **Marking strings:** `_("text")`, `n_("singular", "plural", n)` and `N_("text")` (marks a
   string for extraction that is translated later, for example a constant). Placeholders are
   printf-style, `%s`, `%d`, or positional `%1$s`, which let a translation reorder them. `format()`
   fills them in as they are: numbers are formatted by the caller with `number()`, which uses the
   UI language (`Intl.NumberFormat`). A comment starting with `TRANSLATORS:` right before the call
   goes into the template.
-* **Template:** `npm run i18n` (`scripts/i18n.mjs`) finds the calls with the TypeScript compiler
+- **Template:** `npm run i18n` (`scripts/i18n.mjs`) finds the calls with the TypeScript compiler
   in `packages/web/src/**/*.{ts,tsx}` and `packages/ui-extension/src/**/*.ts`, writes the template,
   and merges it into the `.po` files with `msgmerge` when it is installed. The references list
   only the file, without the line number, so the template only changes when the strings do. The
@@ -2385,25 +2408,25 @@ the source language and the fallback.
   a variable holding an `N_` string), the same text with and without a plural form, and calls at
   module level, which would run before a catalog is loaded. A unit test fails while the template
   is out of date.
-* **Shared runtime** (`packages/shared/src/i18n.ts`): `Translator` (`_`, `n_`, `format`, `number`),
+- **Shared runtime** (`packages/shared/src/i18n.ts`): `Translator` (`_`, `n_`, `format`, `number`),
   `pickCatalog` and `languageTag` (`zh_TW.UTF-8` → `zh-TW`). A catalog is
   `{ language, plural: (n) => index, messages: { msgid: [msgstr, …] } }`. The build compiles each
   `Plural-Forms` expression into the `plural` function. It accepts only `n`, numbers, parentheses
   and C operators, and checks that the expression gives a valid index for 0–999; anything else
   fails the build.
-* **The page:** a Vite plugin (`poCatalogPlugin`, `scripts/lib/i18n.mjs`) compiles each `.po` file
+- **The page:** a Vite plugin (`poCatalogPlugin`, `scripts/lib/i18n.mjs`) compiles each `.po` file
   into its own chunk (`import.meta.glob`, 0.7 KB gzipped for 31 messages), so only the catalog
   in use is downloaded. The language is `l10n.locale` of `GET /api/system`. That call needs a
   login, so the login form is English, as in Agama. `SystemChanged{scope: "l10n"}` invalidates the
   query. A new language re-mounts the page (`key`); the draft survives in `sessionStorage` and the
   view state in the location hash. `<html lang>` is set to the language with its region (`zh-TW`).
-* **The UI extension:** the build (`catalogs-plugin.mjs`) writes each catalog, limited to
+- **The UI extension:** the build (`catalogs-plugin.mjs`) writes each catalog, limited to
   the extension's own strings (16), to `dist/ui-extension/<name>-<hash>.js`, an ES module. The content
   hash keeps browsers from using an old catalog after an update. The deployments copy the
   directory to `web_ui/packages/ui-extension/`. The script itself only carries the
   name → file map and imports the catalog it needs (§8.9 item 7). Bundling all catalogs into the
   script would make every Agama page load download all of Agama's 14 languages (§2.16).
-* **Not translated:** package summaries and descriptions (§11 item 8), the names of
+- **Not translated:** package summaries and descriptions (§11 item 8), the names of
   repositories, patterns and products, and the messages from Agama and the daemon that the page
   shows as they are.
 
@@ -2475,14 +2498,14 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 ## 14. Testing
 
-* **Unit tests (Vitest):**
-  * primary scanner: entity decoding, chunk boundaries, src skipping, multi-repo input, and the
+- **Unit tests (Vitest):**
+  - primary scanner: entity decoding, chunk boundaries, src skipping, multi-repo input, and the
     full `sources/repodata/` fixture (count = 52,722);
-  * index writer and atomic publishing;
-  * repo INI parsing and URL sanitising;
-  * `rpmvercmp` (against the libsolv/rpm test vectors);
-  * draft rebase logic; search ranking and filters.
-* **Component tests (RTL, jsdom):** the whole page with a mocked API, WebSocket and data files:
+  - index writer and atomic publishing;
+  - repo INI parsing and URL sanitising;
+  - `rpmvercmp` (against the libsolv/rpm test vectors);
+  - draft rebase logic; search ranking and filters.
+- **Component tests (RTL, jsdom):** the whole page with a mocked API, WebSocket and data files:
   login, table virtualization (rendered row count, `aria-rowcount`), search and the hash state,
   the details panel, status labels and unknown selected names, the missing daemon, the daemon's
   progress, the installation notice (at startup and after `StageChanged`), an Agama without API
@@ -2491,64 +2514,64 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
   review modal with undo, removing an unknown name in the quick view, rebase on
   `ConfigChanged`, a rejected PATCH that keeps the draft and a retry, the draft over a reload,
   the "changes discarded" installation notice, and Agama's software issues.
-* **Unit tests of the selection (M3):** draft toggle/undo/rebase/merge and its storage, the apply
+- **Unit tests of the selection (M3):** draft toggle/undo/rebase/merge and its storage, the apply
   sequence (stage check, merge, wait armed before the PATCH, skipped PATCH, error kinds,
   timeout), and the proposal wait.
-* **Integration tests (daemon):** a fake zypp root built from the fixture plus a mock Agama
+- **Integration tests (daemon):** a fake zypp root built from the fixture plus a mock Agama
   HTTP/WS server; checks generation changes, debounce and quiet-period behaviour.
-  * Installation set (M4), with a fake `zypper` script (`APS_TEST_ZYPPER`) and a temporary
+  - Installation set (M4), with a fake `zypper` script (`APS_TEST_ZYPPER`) and a temporary
     testcase directory: the rerun without unknown names, a conflict and the reuse of a kept
     file, the wait while Agama is busy, no estimate while waiting for repositories, exact mode
     (published < 500 ms after `TaskFinished`), the fallback to zypper when no new
     `solver.result` appears, and the system supplements (only system-level `supplements` are
     passed, a conflicting one is left out, none with `onlyRequired`, `inr` once per generation).
-  * Parsers (unit tests): a real `solver.result` (877 packages, 7 patterns, 1 product), its
+  - Parsers (unit tests): a real `solver.result` (877 packages, 7 patterns, 1 product), its
     problem lines, zypper's XML output for success, a conflict and unknown names, the boot
     option parsing, and the zypper inputs and arguments.
-  * Change detection (§6.2), on a real filesystem (tmpfs in CI):
-    * a libzypp-style directory swap (`rename` of a sibling temp dir onto `raw/<alias>`) with the
+  - Change detection (§6.2), on a real filesystem (tmpfs in CI):
+    - a libzypp-style directory swap (`rename` of a sibling temp dir onto `raw/<alias>`) with the
       WebSocket disconnected is detected through layer 2 within about 1 s;
-    * deleting and re-creating the whole root (`rm -rf` + `mkdir -p` + new files) re-arms the
+    - deleting and re-creating the whole root (`rm -rf` + `mkdir -p` + new files) re-arms the
       watches and is detected;
-    * a burst of 100 events causes exactly one fingerprint check;
-    * with watches disabled, the 60 s poll still detects changes (with fake timers).
-* **Browser checks on the VM** (`npm run e2e -- --host <vm> [smoke] [select-apply]
-  [search-bench] [install-set] [ui-extension] [extra-repo] [screenshots]`; the default is the
+    - a burst of 100 events causes exactly one fingerprint check;
+    - with watches disabled, the 60 s poll still detects changes (with fake timers).
+- **Browser checks on the VM** (`npm run e2e -- --host <vm> [smoke] [select-apply]
+[search-bench] [install-set] [ui-extension] [extra-repo] [screenshots]`; the default is the
   first five): `e2e/*.ts` are bundled with `puppeteer-core`, copied over SSH and run on the
   VM against its own Firefox and `https://localhost` (`AGAMA_PASSWORD`, default `agama`).
-  * `smoke` (M2): login, data loading, virtualization, search ranking, the label filter, the
+  - `smoke` (M2): login, data loading, virtualization, search ranking, the label filter, the
     hash state and its restore after a reload, the details panel, keyboard navigation, scrolling
     to the end, and no console errors.
-  * `search-bench` (M2 gate): page load times and search latency p95 ≤ 50 ms.
-  * `select-apply` (M3 gate): starting from a config with one unknown name, select htop with its
+  - `search-bench` (M2 gate): page load times and search latency p95 ≤ 50 ms.
+  - `select-apply` (M3 gate): starting from a config with one unknown name, select htop with its
     checkbox and apply (`GET /api/config` contains it), deselect it and remove the unknown name in
     the quick view and apply (the list is empty and the warning is gone), rebase after an external
     `PATCH`, a draft that survives a reload, Discard, and no console errors. The original config
     is restored with `PUT /api/config`.
-  * `install-set` (M4 gate): cycles through a few `software.packages` selections, starting with
+  - `install-set` (M4 gate): cycles through a few `software.packages` selections, starting with
     one that differs from the current config, with `PATCH`
     and measures the time from `TaskFinished{software_config}` (its own WebSocket) to the new
     text of the summary bar's installation-set link. The budget follows the mode the VM runs in:
     1 s exact, 3 s estimate. It also checks the filters for the set and the label of
     `glibc`, and restores the config with `PUT`. `ROUNDS` sets the number of selections.
-  * `screenshots`: the main states for visual review, including the action bar and both modals
+  - `screenshots`: the main states for visual review, including the action bar and both modals
     (it selects packages temporarily and restores the original config).
-  * `install-release` (destructive, never in the default run): starts a real installation and
+  - `install-release` (destructive, never in the default run): starts a real installation and
     checks the release of §6.8 and the installation notice (see "Releasing the data" below).
     Agama must have no pending issues, so the VM needs a root password and a storage config.
-  * `extra-repo`: adds the devel:tools repository through `PATCH /api/config` (with
+  - `extra-repo`: adds the devel:tools repository through `PATCH /api/config` (with
     `gpgFingerprints`, so Agama asks no question), waits for the new generation, checks the
     "Package list updated" toast, the kept search, a name that only the new repository has, and
     the repository filter, then restores the config and waits for the generation without it.
-* **Bootstrap entry removal (§6.7):**
-  * Integration tests against the mock Agama server (which now accepts `PUT`/`PATCH` with
+- **Bootstrap entry removal (§6.7):**
+  - Integration tests against the mock Agama server (which now accepts `PUT`/`PATCH` with
     Agama's merge rules): the entry alone (PUT without `scripts`, only once Agama is idle), the
     entry next to the user's scripts (PATCH with the remaining ones, `post` kept), an entry
     re-added by a profile (`TaskFinished{pre_scripts}`), a lost race with retries and giving up
     after three attempts, and no writes without the flag.
-  * On the VM (manually, §2.14): after `agama config load …/profile-snippet.json`,
+  - On the VM (manually, §2.14): after `agama config load …/profile-snippet.json`,
     `agama config show` contains no `scripts` key.
-* **Packaging (`scripts/test/packaging.test.ts`):** the `systemd-run` command carries every
+- **Packaging (`scripts/test/packaging.test.ts`):** the `systemd-run` command carries every
   `[Service]` setting of the unit file; `boot-options.sh` against a temporary `agama.conf`
   appends `inst.solver_testcase=1` and `inst.remote=0` (also after a last line without a newline), keeps an option
   given at boot (`=0`, upper case, a bare key), adds it only once, creates no missing file and
@@ -2559,24 +2582,24 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
   with the removal flag; a wrong checksum or a failed download installs nothing and still exits
   with 0; a running daemon is left alone, and a DUD-installed unit is started; the profile
   snippets; and the third-party notices.
-* **Translations (§12a):**
-  * `scripts/test/i18n.test.ts`: the template is up to date; extraction (plurals, `N_`,
+- **Translations (§12a):**
+  - `scripts/test/i18n.test.ts`: the template is up to date; extraction (plurals, `N_`,
     `TRANSLATORS:` comments, file-only references, the argument checks, calls at module level);
     PO parsing with a German fixture (`scripts/test/fixtures/de.po`: multi-line strings,
     escapes, plurals, and skipped fuzzy, untranslated and obsolete entries); `Plural-Forms`
     (Russian's three forms; `alert(1)` and out-of-range indexes are rejected); the page's Vite
     modules; the extension's catalog modules with its own strings only, their hashed names, and the
     name → file map in the script.
-  * `packages/shared/test/i18n.test.ts`: locale → catalog and BCP 47 tag, plurals, numbers,
+  - `packages/shared/test/i18n.test.ts`: locale → catalog and BCP 47 tag, plurals, numbers,
     positional placeholders and `%%`.
-  * Page (`page.test.tsx`): German from `/api/system`, and English again after
+  - Page (`page.test.tsx`): German from `/api/system`, and English again after
     `SystemChanged{l10n}` with the draft kept; a language without a catalog stays English; an l10n
     event with the same locale does not re-mount the page.
-  * UI extension: the language at the start and after `SystemChanged{l10n}` (with `1.234` for German), no
+  - UI extension: the language at the start and after `SystemChanged{l10n}` (with `1.234` for German), no
     `/api/system` request on other events, a failed catalog import that keeps the current
     language, and the last of overlapping language changes winning.
-* **UI extension:**
-  * Unit tests (Vitest + jsdom) with the overview grid as Firefox rendered it on the VM
+- **UI extension:**
+  - Unit tests (Vitest + jsdom) with the overview grid as Firefox rendered it on the VM
     (`test/fixtures/overview.html`, §2.15): the summary is added once, at the end of the
     Software card's body after Agama's value and description, without a card of its own;
     re-inserted after the grid is re-created; moved back to the end when a node is appended
@@ -2584,25 +2607,25 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     lines (no link, no names): the number of selected packages and the installation set in one
     sentence, only the total for an empty selection, "about" only for the estimate, nothing while
     loading, the bold not-found line, updates in place. The texts and plurals.
-  * The Software page section, with the page as Firefox rendered it on the VM
+  - The Software page section, with the page as Firefox rendered it on the VM
     (`test/fixtures/software.html`): inserted once after "Additional patterns" with the grid
     item's layout classes, only on `#/software` itself, nothing without the anchors, moved
     after a moved patterns item, the empty state, ten names with "…and n more", unknown names,
     and names rendered as text. Controller: the section follows config changes, and comes back
     after the grid is re-created.
-  * Controller tests with a mocked Agama (`fetch`, a fake `WebSocket`, fake timers): nothing
+  - Controller tests with a mocked Agama (`fetch`, a fake `WebSocket`, fake timers): nothing
     before the overview is shown, no WebSocket without a login (and a start after it), the
     debounced refresh after software events and the fast `status.json` poll that picks up the
     new installation set, unknown names, a missing daemon, inert outside `configuring` (no data
     files, no WebSocket), the 5 s → 60 s reconnect backoff and the stop after a logout, the
     disconnect while the page is hidden, and the refresh when the overview is shown again.
-  * Patch tests for `index.html` (`packages/indexer/test/ui-extension.test.ts`): the tag before
+  - Patch tests for `index.html` (`packages/indexer/test/ui-extension.test.ts`): the tag before
     `</head>`, idempotency, marker detection with a stale or broken `.gz`, the file mode and no
     temporary files left, no `.gz` where Agama has none, nothing without the script, `</head>`
     or `index.html`, and removal (also of a tag with another script path). Daemon integration
     tests: the patch at startup and again within 2 s after `index.html` is replaced the way rpm
     does it, `--no-ui-extension`, and `--remove-ui-extension`.
-  * e2e on the VM (`ui-extension`, M5a gate, changed in M6): no summary on the login page; the
+  - e2e on the VM (`ui-extension`, M5a gate, changed in M6): no summary on the login page; the
     summary appears after the login and ends the Software card's body, with Agama's six cards
     and no card of its own, and without a link; a `PATCH` of the selection
     shows up, and so does the installation set that belongs to it (the line must match the set
@@ -2613,7 +2636,7 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     The Software page (M6): the section follows "Additional patterns" in the grid, lists the
     selection with the unknown name, shows the empty state with its link for an empty
     selection, and ten of twelve names with "…and 2 more" and the "Change packages" link.
-  * **Anchor check in CI:** the `agama-anchors` job of `ci.yml` checks out the latest
+  - **Anchor check in CI:** the `agama-anchors` job of `ci.yml` checks out the latest
     `agama-project/agama` (`web/src` only) and runs `scripts/check-agama-anchors.mjs`: the grid
     class and the Software card in `InstallationSettings.tsx`, `SOFTWARE.root` and its
     `"/software"` path, the hash router, `agm-summary`, `agm-summary__body` and the `h3` title in
@@ -2623,22 +2646,22 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
     in `SoftwarePage.tsx`. `ci.yml`
     also runs weekly, so upstream changes are noticed between pushes. The same check runs in the
     unit tests against `sources/agama/` when it is present.
-* **Releasing the data (§6.8):**
-  * Integration tests against the mock Agama server: a `StageChanged` to `installing` during a
+- **Releasing the data (§6.8):**
+  - Integration tests against the mock Agama server: a `StageChanged` to `installing` during a
     reindex aborts it, deletes all files under `--out` and exits with status 0; a daemon started
     while the stage is `installing` exits without writing anything; a lost WebSocket followed by
     a reconnect that reports `installing` triggers the release.
-  * e2e on the VM (`install-release`, destructive, run only on request): after starting the
+  - e2e on the VM (`install-release`, destructive, run only on request): after starting the
     installation, `/run/agama-package-selector` is gone and `systemctl is-active
-    agama-package-selector` reports `inactive` within 5 s; no process holds a deleted data file
+agama-package-selector` reports `inactive` within 5 s; no process holds a deleted data file
     open (the "shared" value of `free -m` is printed only, see §2.12);
     `GET /packages/data/status.json` returns 404; the page shows the installation notice, which
     mentions the discarded draft. Measured in §2.12.
-  * e2e on the VM: a reindex triggered by adding a repository leaves the root's copy-on-write
+  - e2e on the VM: a reindex triggered by adding a repository leaves the root's copy-on-write
     usage (`dmsetup status live-rw`) growing by less than 1 MB (other processes write there too).
-  * Crash test: `kill -9` of the daemon in `configuring` restarts it, and the data is still
+  - Crash test: `kill -9` of the daemon in `configuring` restarts it, and the data is still
     present (no reindex needed).
-* **Benchmarks:** search latency and page load with `search-bench` (above); daemon reindex time
+- **Benchmarks:** search latency and page load with `search-bench` (above); daemon reindex time
   and memory on the VM as defined in §9: peak RSS of the
   reindex child, `memory.peak` of the unit, and idle `RssAnon` of the daemon after at least 5
   reindexes. Also `bench/reindex.mjs` on the fixture and the synthetic 158k-variant root, and
@@ -2649,16 +2672,16 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 ## 15. Milestones
 
-| # | Content | Exit criteria |
-|---|---|---|
-| M0 ✓ | Spikes: does `ServeDir` serve `.gz` without the plain file; Node and zstd on Leap 16 / SLE 16 images; desktop-size estimate timing; SLE repo URL shapes; `solver.result` after a failed solve, and whether it lists `pattern:`/`product:` lines; size of one data generation for Tumbleweed (against the §5 budget) | **Done 2026-12-20**, findings in §2.8. Still to check on a registered SLE 16.1 system: the repository URLs (§2.8.4) |
-| M1 ✓ | Daemon: repo discovery, streaming scanner, index/details/patterns/product writer, status, polling + WS, `--once`, tmpfs output + symlink, release on stage change (§6.8) | **Done 2026-12-20**, findings in §2.9. 209 tests pass; VM reindex 2.0–2.3 s, 205–209 MB peak. Release on a real installation measured with M3 (§2.12): data gone after 110 ms |
-| M2 ✓ | Page: login, data loading, virtualized table, search worker, filters, details drawer | **Done 2026-12-20**, findings in §2.10. Search p95 6–8 ms in the VM's Firefox; 246 tests pass; `smoke` passes on the VM |
-| M3 ✓ | Selection draft, review, apply/rebase, issues, used space, installation notice | **Done 2026-12-20**, findings in §2.11. `select-apply` passes on the VM (apply 0.4–0.9 s); 267 tests pass. `install-release` on a real installation passes the release checks (§2.12) |
-| M4 ✓ | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels | **Done 2026-12-20**, findings in §2.13. `install-set` passes on the VM in both modes: 306–372 ms exact, 608–1371 ms estimate; the estimate finds 836 of 877 packages (−9 % vs Agama); 292 tests pass |
-| M5 ✓ | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet. **2026-12-21**, findings in §2.14: the profile snippet (URL and inline) works on the VM, the DUD payload applied with the DUD script's steps starts at boot as a `multi-user.target` dependency; 303 tests pass. A real boot with `inst.dud=` works, and the first run of the release workflow succeeded (GitHub release and GitHub Pages URLs) |
-| M5a ✓ | Agama UI integration: `ui-extension.js`, `index.html` patching in the daemon, anchor CI check | The card appears on a fresh VM, survives navigation and apply, and the extension produces no console errors. **2026-12-21**, findings in §2.15: the new daemon patched Agama's untouched `index.html` on the VM, and `ui-extension` passes there (selection after 1.05–1.19 s, a new installation set 218–259 ms after it is published, no console errors), as do the other default browser checks; 345 tests pass. A boot with `inst.dud=` from a build that contains the card passes `ui-extension` too |
-| M6 ✓ | Optional: IndexedDB cache, translations, non-rpm-md fallback, Software-page link (§8.9 item 10) | **2026-12-21**, findings in §2.16. Done: **translations** (§12a) and the **Software page section** (§8.9 item 10). On the VM, `ui-extension` passes with the section, and the card, the section and the page follow a switch to German and back; this was repeated with the PatternFly React section (D9) on a freshly booted VM, together with the other default browser checks. The separate "Packages" card was then replaced by a plain-text summary inside Agama's Software card (D10), with all default browser checks passing again. 374 tests pass. Not done: the IndexedDB cache (the index loads in 319–575 ms, under its 1.5 s criterion) and non-rpm-md repositories (not chosen for M6; still in §12) |
+| #     | Content                                                                                                                                                                                                                                                                                                             | Exit criteria                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| M0 ✓  | Spikes: does `ServeDir` serve `.gz` without the plain file; Node and zstd on Leap 16 / SLE 16 images; desktop-size estimate timing; SLE repo URL shapes; `solver.result` after a failed solve, and whether it lists `pattern:`/`product:` lines; size of one data generation for Tumbleweed (against the §5 budget) | **Done 2026-12-20**, findings in §2.8. Still to check on a registered SLE 16.1 system: the repository URLs (§2.8.4)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| M1 ✓  | Daemon: repo discovery, streaming scanner, index/details/patterns/product writer, status, polling + WS, `--once`, tmpfs output + symlink, release on stage change (§6.8)                                                                                                                                            | **Done 2026-12-20**, findings in §2.9. 209 tests pass; VM reindex 2.0–2.3 s, 205–209 MB peak. Release on a real installation measured with M3 (§2.12): data gone after 110 ms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| M2 ✓  | Page: login, data loading, virtualized table, search worker, filters, details drawer                                                                                                                                                                                                                                | **Done 2026-12-20**, findings in §2.10. Search p95 6–8 ms in the VM's Firefox; 246 tests pass; `smoke` passes on the VM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| M3 ✓  | Selection draft, review, apply/rebase, issues, used space, installation notice                                                                                                                                                                                                                                      | **Done 2026-12-20**, findings in §2.11. `select-apply` passes on the VM (apply 0.4–0.9 s); 267 tests pass. `install-release` on a real installation passes the release checks (§2.12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| M4 ✓  | Installation set: exact mode (`solver.result`) + zypper fallback; labels, summary, pattern/product labels                                                                                                                                                                                                           | **Done 2026-12-20**, findings in §2.13. `install-set` passes on the VM in both modes: 306–372 ms exact, 608–1371 ms estimate; the estimate finds 836 of 877 packages (−9 % vs Agama); 292 tests pass                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| M5 ✓  | Packaging: release build, GitHub Actions release workflow, DUD RPM, bootstrap pre-script + tarball, local-hosting docs                                                                                                                                                                                              | Fresh VM booted with `inst.dud=` pointing to (a) a GitHub release and (b) a LAN server gives a working page; the same for the profile snippet. **2026-12-21**, findings in §2.14: the profile snippet (URL and inline) works on the VM, the DUD payload applied with the DUD script's steps starts at boot as a `multi-user.target` dependency; 303 tests pass. A real boot with `inst.dud=` works, and the first run of the release workflow succeeded (GitHub release and GitHub Pages URLs)                                                                                                                                                                                                                     |
+| M5a ✓ | Agama UI integration: `ui-extension.js`, `index.html` patching in the daemon, anchor CI check                                                                                                                                                                                                                       | The card appears on a fresh VM, survives navigation and apply, and the extension produces no console errors. **2026-12-21**, findings in §2.15: the new daemon patched Agama's untouched `index.html` on the VM, and `ui-extension` passes there (selection after 1.05–1.19 s, a new installation set 218–259 ms after it is published, no console errors), as do the other default browser checks; 345 tests pass. A boot with `inst.dud=` from a build that contains the card passes `ui-extension` too                                                                                                                                                                                                          |
+| M6 ✓  | Optional: IndexedDB cache, translations, non-rpm-md fallback, Software-page link (§8.9 item 10)                                                                                                                                                                                                                     | **2026-12-21**, findings in §2.16. Done: **translations** (§12a) and the **Software page section** (§8.9 item 10). On the VM, `ui-extension` passes with the section, and the card, the section and the page follow a switch to German and back; this was repeated with the PatternFly React section (D9) on a freshly booted VM, together with the other default browser checks. The separate "Packages" card was then replaced by a plain-text summary inside Agama's Software card (D10), with all default browser checks passing again. 374 tests pass. Not done: the IndexedDB cache (the index loads in 319–575 ms, under its 1.5 s criterion) and non-rpm-md repositories (not chosen for M6; still in §12) |
 
 ---
 
@@ -2666,20 +2689,20 @@ Release artifacts and their build are described in §7.4. Local hosting is descr
 
 ### Decisions (2026-12-20)
 
-| # | Question | Decision |
-|---|---|---|
-| D1 | Hosting of release artifacts | **GitHub releases** of `lslezak/agama-package-selector`, with stable asset names (§7.4), plus the latest RPM and profile snippet on **GitHub Pages** under short URLs for the boot prompt (2026-12-21). Building and hosting in a local network is documented (§7.5). |
-| D2 | Source of the installation set | **`inst.solver_testcase=1` (exact) whenever it is present, otherwise the zypper dry-run fallback** (§6.4). The choice is automatic; no configuration is needed. Since D11 the DUD RPM turns the option on. |
-| D3 | Target products | **Tumbleweed** for now. **Leap 16.1 and newer / SLE 16.1 and newer** on a best-effort basis; Leap 16.0 / SLE 16.0 are not supported (§1, §2.8.2). |
-| D4 | `inst.cors` | Not needed: the page is served from Agama's own static directory, so it is same-origin. |
-| D5 | "(Re)start package data service" button in the page | **No.** The page only explains how to deploy or start the service when `status.json` is missing (§8.8). |
-| D6 | Bootstrap entry in the config | **Removed automatically by the daemon** once Agama is idle, to keep exported profiles clean (§6.7). |
-| D7 | Language in v1 | **English only**, for both the package selector page and the summary card. The strings go through `_()`/`n_()` helpers, so translations can be added later. **M6 (2026-12-21): translations added**; the page, the card and the section follow Agama's UI language (§12a). Package summaries stay English (§2.16). |
-| D8 | RAM used by the generated data | **Kept on tmpfs** (`/run/agama-package-selector/data`, symlinked from `web_ui/packages/data`), because deleting files on the live root frees no RAM. **Deleted when the installation starts**, and the daemon exits (§6.8). |
-| D9 | Markup of the Software page section (2026-12-21) | **PatternFly React components**, bundled with the extension's own React into `ui-extension.js`. The script's limit went from 10 KB to 80 KB gzipped (65 KB). The markup then matches Agama's sections without repeating PatternFly's structure by hand (§8.9, §2.16). |
-| D10 | Place of the package selection on the overview (2026-12-21) | **Inside Agama's Software card** instead of a "Packages" card of its own: plain-text lines with the number of selected packages, unknown names and the installation set (§8.9). No names and no link: the package selector is reached from the Software page section, so the overview stays a summary. It needs no copied card markup or icons. |
-| D11 | Agama's solver testcase (2026-12-21) | **Always on with the DUD RPM**: a oneshot unit adds `inst.solver_testcase=1` to Agama's boot options before Agama starts, unless the option was given at boot (`=0` turns it off). The installation set is then Agama's exact result, at about 2 s per software proposal and one testcase of about 10 MB on tmpfs (§2.6a). The zypper estimate stays as the fallback when no `solver.result` appears, and for the pre-script deployment, which starts too late (§6.4). |
-| D12 | Remote access to the installer (2026-12-23) | **Off by default with the DUD RPM**: the same oneshot unit adds `inst.remote=0`, unless an `inst.remote` option was given at boot. The extension is unofficial and its data can be read without a login, so exposing it to the network is the user's decision (`inst.remote=1`). The pre-script deployment starts too late to change it (§10). |
+| #   | Question                                                    | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Hosting of release artifacts                                | **GitHub releases** of `lslezak/agama-package-selector`, with stable asset names (§7.4), plus the latest RPM and profile snippet on **GitHub Pages** under short URLs for the boot prompt (2026-12-21). Building and hosting in a local network is documented (§7.5).                                                                                                                                                                                                  |
+| D2  | Source of the installation set                              | **`inst.solver_testcase=1` (exact) whenever it is present, otherwise the zypper dry-run fallback** (§6.4). The choice is automatic; no configuration is needed. Since D11 the DUD RPM turns the option on.                                                                                                                                                                                                                                                             |
+| D3  | Target products                                             | **Tumbleweed** for now. **Leap 16.1 and newer / SLE 16.1 and newer** on a best-effort basis; Leap 16.0 / SLE 16.0 are not supported (§1, §2.8.2).                                                                                                                                                                                                                                                                                                                      |
+| D4  | `inst.cors`                                                 | Not needed: the page is served from Agama's own static directory, so it is same-origin.                                                                                                                                                                                                                                                                                                                                                                                |
+| D5  | "(Re)start package data service" button in the page         | **No.** The page only explains how to deploy or start the service when `status.json` is missing (§8.8).                                                                                                                                                                                                                                                                                                                                                                |
+| D6  | Bootstrap entry in the config                               | **Removed automatically by the daemon** once Agama is idle, to keep exported profiles clean (§6.7).                                                                                                                                                                                                                                                                                                                                                                    |
+| D7  | Language in v1                                              | **English only**, for both the package selector page and the summary card. The strings go through `_()`/`n_()` helpers, so translations can be added later. **M6 (2026-12-21): translations added**; the page, the card and the section follow Agama's UI language (§12a). Package summaries stay English (§2.16).                                                                                                                                                     |
+| D8  | RAM used by the generated data                              | **Kept on tmpfs** (`/run/agama-package-selector/data`, symlinked from `web_ui/packages/data`), because deleting files on the live root frees no RAM. **Deleted when the installation starts**, and the daemon exits (§6.8).                                                                                                                                                                                                                                            |
+| D9  | Markup of the Software page section (2026-12-21)            | **PatternFly React components**, bundled with the extension's own React into `ui-extension.js`. The script's limit went from 10 KB to 80 KB gzipped (65 KB). The markup then matches Agama's sections without repeating PatternFly's structure by hand (§8.9, §2.16).                                                                                                                                                                                                  |
+| D10 | Place of the package selection on the overview (2026-12-21) | **Inside Agama's Software card** instead of a "Packages" card of its own: plain-text lines with the number of selected packages, unknown names and the installation set (§8.9). No names and no link: the package selector is reached from the Software page section, so the overview stays a summary. It needs no copied card markup or icons.                                                                                                                        |
+| D11 | Agama's solver testcase (2026-12-21)                        | **Always on with the DUD RPM**: a oneshot unit adds `inst.solver_testcase=1` to Agama's boot options before Agama starts, unless the option was given at boot (`=0` turns it off). The installation set is then Agama's exact result, at about 2 s per software proposal and one testcase of about 10 MB on tmpfs (§2.6a). The zypper estimate stays as the fallback when no `solver.result` appears, and for the pre-script deployment, which starts too late (§6.4). |
+| D12 | Remote access to the installer (2026-12-23)                 | **Off by default with the DUD RPM**: the same oneshot unit adds `inst.remote=0`, unless an `inst.remote` option was given at boot. The extension is unofficial and its data can be read without a login, so exposing it to the network is the user's decision (`inst.remote=1`). The pre-script deployment starts too late to change it (§10).                                                                                                                         |
 
 ### Open questions
 
@@ -2709,8 +2732,10 @@ by `gzip -9 -k -f index.html`. Everything was reverted after the test.
   function text() {
     if (selected === null) return ["Individual packages", "Loading…"];
     var n = selected.length;
-    return [n === 0 ? "No additional packages" : n + (n === 1 ? " package selected" : " packages selected"),
-            n === 0 ? "Select individual packages to install" : selected.slice(0, 5).join(", ") + (n > 5 ? ", …" : "")];
+    return [
+      n === 0 ? "No additional packages" : n + (n === 1 ? " package selected" : " packages selected"),
+      n === 0 ? "Select individual packages to install" : selected.slice(0, 5).join(", ") + (n > 5 ? ", …" : ""),
+    ];
   }
 
   function render(card) {
@@ -2725,37 +2750,52 @@ by `gzip -9 -k -f index.html`. Everything was reverted after the test.
       if (existing) return;
       var sw = softwareCard();
       if (!sw) return;
-      var card = sw.cloneNode(true);           // same markup and classes as the Software card
+      var card = sw.cloneNode(true); // same markup and classes as the Software card
       card.id = ID;
       var link = card.querySelector("h3 a");
       link.setAttribute("href", "/packages/");
       link.querySelector(".pf-v6-c-button__text").textContent = "Packages";
-      card.querySelectorAll("[data-ouia-component-id]").forEach(function (e) { e.removeAttribute("data-ouia-component-id"); });
+      card.querySelectorAll("[data-ouia-component-id]").forEach(function (e) {
+        e.removeAttribute("data-ouia-component-id");
+      });
       var body = card.querySelector(".agm-summary__body");
-      body.innerHTML = '<div class="pf-v6-l-flex pf-m-column pf-m-gap-sm">' +
+      body.innerHTML =
+        '<div class="pf-v6-l-flex pf-m-column pf-m-gap-sm">' +
         '<div class="pf-v6-c-content pf-m-editorial"><span class="aps-value"></span></div>' +
         '<small class="pf-v6-u-text-color-subtle text-balance aps-desc"></small></div>';
       render(card);
       sw.after(card);
       refresh();
-    } catch (e) { console.warn("agama-package-selector extension:", e); }
+    } catch (e) {
+      console.warn("agama-package-selector extension:", e);
+    }
   }
 
   function refresh() {
-    fetch("/api/config").then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
-      if (!c) return;
-      selected = (c.software && c.software.packages) || [];
-      var card = document.getElementById(ID);
-      if (card) render(card);
-    }).catch(function () {});
+    fetch("/api/config")
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (c) {
+        if (!c) return;
+        selected = (c.software && c.software.packages) || [];
+        var card = document.getElementById(ID);
+        if (card) render(card);
+      })
+      .catch(function () {});
   }
 
   function connect() {
     var ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/ws");
     ws.onmessage = function (m) {
-      try { var e = JSON.parse(m.data); if (e.scope === "software" && /ConfigChanged|ProposalChanged/.test(e.type)) refresh(); } catch (x) {}
+      try {
+        var e = JSON.parse(m.data);
+        if (e.scope === "software" && /ConfigChanged|ProposalChanged/.test(e.type)) refresh();
+      } catch (x) {}
     };
-    ws.onclose = function () { setTimeout(connect, 5000); };
+    ws.onclose = function () {
+      setTimeout(connect, 5000);
+    };
   }
 
   new MutationObserver(ensure).observe(document.documentElement, { childList: true, subtree: true });
