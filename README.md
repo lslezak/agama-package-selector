@@ -1,8 +1,13 @@
 # Agama package selector
 
+[![CI](https://github.com/lslezak/agama-package-selector/actions/workflows/ci.yml/badge.svg)](https://github.com/lslezak/agama-package-selector/actions/workflows/ci.yml)
+[![Release](https://github.com/lslezak/agama-package-selector/actions/workflows/release.yml/badge.svg)](https://github.com/lslezak/agama-package-selector/actions/workflows/release.yml)
+
 A page for the [Agama](https://github.com/agama-project/agama) installer that lists every package
 of the configured repositories, with search and filters, and adds the packages you choose to
 Agama's software selection. It also shows which packages the installation will contain.
+
+<img width="1280" height="800" alt="agama-package-selector" src="https://github.com/user-attachments/assets/43384521-62b7-401e-b68d-994c021b43fc" />
 
 It runs inside the installer: a small daemon indexes the repositories into static files in
 `/run`, and Agama's own web server serves the page at `https://<installer>/packages/`. The
@@ -11,6 +16,8 @@ an **Additional packages** section on its Software page lists them and links to 
 follow the installer's language. The package selection is stored in Agama's normal config
 (`software.packages`). Agama's programs are not modified: the daemon only adds one script tag to
 Agama's `index.html`, which loads these additions.
+
+<img width="1280" height="800" alt="agama-package-selector-details" src="https://github.com/user-attachments/assets/d26b0781-e70c-47b7-950f-57882cafc3eb" />
 
 Supported: openSUSE Tumbleweed; Leap 16.1 and SLE 16.1 or newer on a best-effort basis. The
 installer image must include Node.js 24 or newer (Tumbleweed and 16.1 images do).
