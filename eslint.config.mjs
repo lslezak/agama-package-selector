@@ -26,6 +26,7 @@ export default tseslint.config(
     files: [
       "**/*.mjs",
       "packages/indexer/**",
+      "packages/gateway/**",
       "packages/web/e2e/**",
       "packages/*/test/**",
       "scripts/**",

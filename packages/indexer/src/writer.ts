@@ -1,8 +1,8 @@
 // Writing the published data (SPECIFICATION.md §5): gzip-only JSON files, atomic generation
-// publishing, pruning, status.json, the web_ui symlink (§6.1) and the release cleanup (§6.8).
+// publishing, pruning, status.json and the release cleanup (§6.8).
 
 import { randomBytes } from "node:crypto";
-import { lstat, mkdir, readdir, readFile, readlink, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
@@ -199,39 +199,6 @@ export async function releaseData(out: string): Promise<void> {
     await rm(path.join(out, name), { recursive: true, force: true });
   }
   for (const name of last) await rm(path.join(out, name), { force: true });
-}
-
-/**
- * Makes `<webUi>/packages/data` a symlink to `out` (§6.1). Skipped when `out` is inside `webUi`.
- * Returns false if it was skipped or not possible.
- */
-export async function ensureDataSymlink(webUi: string, out: string): Promise<boolean> {
-  const absOut = path.resolve(out);
-  const absWebUi = path.resolve(webUi);
-  if (absOut === absWebUi || absOut.startsWith(absWebUi + path.sep)) return false;
-  const pkgDir = path.join(absWebUi, "packages");
-  if (!(await isDir(pkgDir))) {
-    log.warn(`${pkgDir} does not exist; the page is not deployed, the data symlink is not created`);
-    return false;
-  }
-  const link = path.join(pkgDir, "data");
-  let st;
-  try {
-    st = await lstat(link);
-  } catch {
-    st = undefined;
-  }
-  if (st?.isSymbolicLink()) {
-    if ((await readlink(link)) === absOut) return true;
-  } else if (st?.isDirectory()) {
-    log.warn(`replacing the directory ${link} with a symlink to ${absOut}`);
-    await rm(link, { recursive: true, force: true });
-  }
-  const tmp = tmpName(link);
-  await symlink(absOut, tmp);
-  await rename(tmp, link);
-  log.info(`${link} -> ${absOut}`);
-  return true;
 }
 
 async function isDir(p: string): Promise<boolean> {

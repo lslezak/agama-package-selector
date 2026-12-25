@@ -165,6 +165,10 @@ msgstr "Додаткові пакети"
 msgid "Agama used space %s"
 msgstr "Використане місце за даними Agama: %s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "Увесь обмін даними з інсталятором, зокрема паролі, проходить через це розширення."
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -718,8 +722,8 @@ msgid "The last package list is still shown."
 msgstr "Досі показано останній список пакетів."
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "Список усіх пакетів для встановлення точний, лише якщо засіб вибору пакетів встановлено за допомогою параметра завантаження inst.dud=, який також задає inst.solver_testcase=1, або якщо цей параметр задано безпосередньо. Інакше це оцінка."
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "Список усіх пакетів для встановлення точний лише з параметром inst.solver_testcase=1. Це розширення встановлює його, якщо параметр не було вказано під час завантаження. В іншому разі список є приблизним."
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -757,6 +761,10 @@ msgstr "Немає змін, що очікують."
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "Ще немає репозиторіїв із даними про пакети."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "Це розширення не збирає жодних даних і нічого не надсилає за межі Agama."
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -814,17 +822,9 @@ msgstr "Версії"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "Очікування, доки інсталятор завантажить репозиторії…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "Якщо це розширення встановлено за допомогою параметра завантаження inst.dud=, воно вимикає віддалений доступ до всього інсталятора (inst.remote=0). Щоб дозволити його, завантажтеся з параметром inst.remote=1."
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "Буде встановлено як залежність; скасувати вибір тут не можна."
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "За віддаленого доступу будь-хто в мережі може відкрити сторінку входу інсталятора та без входу побачити доступні пакети й пакети для встановлення. Дозволяйте його лише в довіреній мережі."
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

@@ -9,7 +9,7 @@ export interface PackagesState {
   notFound: number;
   /** Agama's stage; the data files are only read in `configuring` (§6.8). */
   stage?: string;
-  /** `status.json` was found ("running") or returned 404 ("missing"). */
+  /** `status.json` was found ("running") or could not be loaded ("missing"). */
   daemon?: "running" | "missing";
   /** Size of the current installation set (§5.7). */
   install?: { count: number; exact: boolean };

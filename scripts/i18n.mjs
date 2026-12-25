@@ -53,9 +53,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const pos = readdirSync(PO_DIR).filter((f) => f.endsWith(".po"));
   if (pos.length && spawnSync("sh", ["-c", "command -v msgmerge"]).status === 0) {
     for (const f of pos) {
-      const r = spawnSync("msgmerge", ["--quiet", "--update", "--backup=none", path.join(PO_DIR, f), POT_FILE], {
-        stdio: "inherit",
-      });
+      const r = spawnSync(
+        "msgmerge",
+        ["--quiet", "--update", "--backup=none", "--width=10000", path.join(PO_DIR, f), POT_FILE],
+        {
+          stdio: "inherit",
+        },
+      );
       if (r.status !== 0) process.exit(1);
     }
     console.log(`updated ${pos.join(", ")}`);

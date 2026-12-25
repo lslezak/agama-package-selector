@@ -141,6 +141,10 @@ msgstr "額外套件"
 msgid "Agama used space %s"
 msgstr "Agama 計算的已用空間：%s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "與安裝程式的所有通訊（包括密碼）都會經過此延伸功能。"
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -688,8 +692,8 @@ msgid "The last package list is still shown."
 msgstr "仍顯示上一份套件清單。"
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "僅當使用開機選項 inst.dud= 安裝套件選取器（同時會設定 inst.solver_testcase=1）或直接設定該選項時，要安裝的所有套件的清單才是準確的。否則為預估值。"
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "只有使用 inst.solver_testcase=1 時，所有要安裝的套件的清單才是準確的。如果開機時未指定該選項，此延伸功能會設定它。否則該清單是估計值。"
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -727,6 +731,10 @@ msgstr "沒有待套用的變更。"
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "尚無包含套件資料的儲存庫。"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "此延伸功能不會收集任何資料，也不會將任何內容傳送到 Agama 之外。"
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -784,17 +792,9 @@ msgstr "版本"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "正在等待安裝程式載入儲存庫…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "使用開機選項 inst.dud= 安裝時，此延伸功能會停用對整個安裝程式的遠端存取 (inst.remote=0)。若要允許遠端存取，請使用 inst.remote=1 開機。"
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "將作為相依項目安裝；無法在此取消選取。"
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "啟用遠端存取後，網路中的任何人都可以開啟安裝程式的登入頁面，並且無需登入即可查看可用的套件和要安裝的套件。請僅在受信任的網路中允許遠端存取。"
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

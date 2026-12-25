@@ -2,9 +2,7 @@
 // Network errors and unexpected answers resolve to undefined: Agama may be restarting, and the
 // extension then keeps what it showed before.
 
-import { estimateFileName, type DaemonStatus, type InstallEstimate } from "@aps/shared";
-
-export const DATA_URL = "/packages/data/";
+import { DATA_URL, estimateFileName, type DaemonStatus, type InstallEstimate } from "@aps/shared";
 
 interface Issue {
   scope?: string;
@@ -61,10 +59,10 @@ export async function notFoundCount(): Promise<number | undefined> {
   return r.body.filter((i) => i.scope === "software" && i.class === "selectResolvable").length;
 }
 
-/** The daemon's status.json (§5.1); "missing" on 404. */
+/** The daemon's status.json (§5.1); "missing" when the daemon is not running (503) or has no data (404). */
 export async function daemonStatus(): Promise<DaemonStatus | "missing" | undefined> {
   const r = await getJson<DaemonStatus>(`${DATA_URL}status.json`);
-  if (r?.status === 404) return "missing";
+  if (r?.status === 404 || r?.status === 503) return "missing";
   return r?.body && typeof r.body === "object" ? r.body : undefined;
 }
 

@@ -60,7 +60,7 @@ function ownStylesFirst(): Plugin {
 
 export default defineConfig(({ command }) => ({
   // Relative in the build, so the page works under /packages/ (and anywhere else); the dev
-  // server serves it at /packages/ like Agama does, so that data/ resolves the same way.
+  // server serves it at /packages/ like Agama does.
   base: command === "build" ? "./" : "/packages/",
   plugins: [poCatalogPlugin() as Plugin, react(), ownStylesFirst(), gzipAssets()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __PROJECT_URL__: JSON.stringify(projectUrl()) },
@@ -76,7 +76,6 @@ export default defineConfig(({ command }) => ({
         // Agama's WebSocket rejects foreign origins (§2.6b).
         configure: (proxy) => proxy.on("proxyReqWs", (req) => req.setHeader("origin", agama)),
       },
-      "/packages/data": { target: agama, secure: false, changeOrigin: true },
       "/assets/appearance": { target: agama, secure: false, changeOrigin: true },
       "/index.css": { target: agama, secure: false, changeOrigin: true },
       "/fonts": { target: agama, secure: false, changeOrigin: true },

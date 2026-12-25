@@ -1,17 +1,16 @@
 #!/bin/sh
-# Agama package selector: change Agama's boot options (SPECIFICATION.md §6.4, §10).
+# Agama package selector: change Agama's boot options (SPECIFICATION.md §6.4).
 #
-# Run by agama-package-selector-boot-options.service before Agama starts, because Agama reads its
-# boot options only once, at its start. It appends to the boot options as Agama sees them:
+# Agama reads its boot options only once, at its start, so this runs before it: from
+# agama-package-selector-boot-options.service at boot, or before Agama's web server is restarted
+# (bootstrap.sh, npm run deploy). It appends to the boot options as Agama sees them:
 #
 #   inst.solver_testcase=1  the installation set is Agama's exact solver result instead of the
 #                           zypper estimate
-#   inst.remote=0           Agama's web server listens only on the loopback interface, so that the
-#                           installer and the package data cannot be reached from the network
 #
-# An option given at boot is kept as it is: inst.remote=1 keeps the remote access.
+# An option given at boot is kept as it is.
 #
-# It always exits with 0: Agama starts the same way without the options.
+# It always exits with 0: Agama starts the same way without the option.
 
 CONF=${1:-/run/agama/cmdline.d/agama.conf}
 
@@ -39,5 +38,4 @@ add_option() {
 }
 
 add_option inst.solver_testcase 1
-add_option inst.remote 0
 exit 0

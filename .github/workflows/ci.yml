@@ -1,5 +1,5 @@
 # Lint, tests, build and a reindex of the current Tumbleweed metadata (SPECIFICATION.md §7.4, §14),
-# and the check that Agama's web UI still has the parts the Packages card relies on (§8.9). The
+# and the check that Agama still has the parts the Packages card and the gateway rely on (§8.9, §6a). The
 # weekly run catches upstream changes in Agama and Tumbleweed between pushes.
 # The browser checks against a real Agama VM are not run here (deploy/RELEASING.md).
 name: CI
@@ -49,12 +49,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check out the latest Agama web UI
+      - name: Check out the latest Agama web UI and web server
         uses: actions/checkout@v7
         with:
           repository: agama-project/agama
           path: agama
-          sparse-checkout: web/src
+          sparse-checkout: |
+            web/src
+            rust/share
+            rust/agama-server/src
 
       - uses: actions/setup-node@v4
         with:

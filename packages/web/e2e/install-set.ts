@@ -4,7 +4,7 @@
 // through the API, then measures from TaskFinished{software_config} to the new summary on the page.
 
 import { readFileSync } from "node:fs";
-import type { DaemonStatus } from "@aps/shared";
+import { DATA_URL, type DaemonStatus } from "@aps/shared";
 import { check, launch, login, logout, openPage, rowNames, search } from "./browser.ts";
 
 const ROUNDS = Number(process.env["ROUNDS"] ?? 4);
@@ -50,8 +50,9 @@ const original = (await api("config")).body;
 try {
   await logout(page);
   await login(page);
-  const status = (await page.evaluate(() =>
-    fetch("data/status.json", { cache: "no-store" }).then((r) => r.json()),
+  const status = (await page.evaluate(
+    (url) => fetch(url, { cache: "no-store" }).then((r) => r.json()),
+    `${DATA_URL}status.json`,
   )) as DaemonStatus;
   const exact = status.estimateSource === "agama-testcase";
   const budget = exact ? 1000 : 3000;

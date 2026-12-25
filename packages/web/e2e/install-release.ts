@@ -8,6 +8,7 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readlinkSync } from "node:fs";
+import { DATA_URL } from "@aps/shared";
 import { launch, login, openPage, search } from "./browser.ts";
 
 const DATA = "/run/agama-package-selector";
@@ -118,8 +119,8 @@ try {
   );
   softCheck((await page.$$("tr.aps-row")).length === 0, "the table is gone");
 
-  const status = await page.evaluate(() => fetch("/packages/data/status.json").then((r) => r.status));
-  softCheck(status === 404, `GET /packages/data/status.json → ${status}`);
+  const status = await page.evaluate((url) => fetch(url).then((r) => r.status), `${DATA_URL}status.json`);
+  softCheck(status === 503, `GET ${DATA_URL}status.json → ${status}`);
 
   // Freed memory: tmpfs pages are freed once the files are deleted and no process holds them
   // open. "shared" and the /run usage are printed for information only: the installer writes to

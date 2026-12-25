@@ -141,6 +141,10 @@ msgstr "Paket tambahan"
 msgid "Agama used space %s"
 msgstr "Ruang yang digunakan menurut Agama: %s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "Semua komunikasi dengan penginstal, termasuk kata sandi, melewati ekstensi ini."
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -688,8 +692,8 @@ msgid "The last package list is still shown."
 msgstr "Daftar paket terakhir masih ditampilkan."
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "Daftar semua paket yang akan diinstal hanya tepat jika pemilih paket diinstal dengan opsi boot inst.dud=, yang juga menetapkan inst.solver_testcase=1, atau jika opsi tersebut ditetapkan secara langsung. Jika tidak, daftar itu merupakan perkiraan."
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "Daftar semua paket yang akan diinstal hanya akurat dengan inst.solver_testcase=1. Ekstensi ini mengaturnya kecuali jika opsi tersebut diberikan saat boot. Jika tidak, daftar tersebut adalah perkiraan."
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -727,6 +731,10 @@ msgstr "Tidak ada perubahan tertunda."
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "Belum ada repositori dengan data paket."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "Ekstensi ini tidak mengumpulkan data apa pun dan tidak mengirim apa pun ke luar Agama."
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -784,17 +792,9 @@ msgstr "Versi"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "Menunggu penginstal memuat repositori…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "Jika diinstal dengan opsi boot inst.dud=, ekstensi ini menonaktifkan akses jarak jauh ke seluruh penginstal (inst.remote=0). Untuk mengizinkannya, boot dengan inst.remote=1."
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "Akan diinstal sebagai dependensi; pilihannya tidak dapat dibatalkan di sini."
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "Dengan akses jarak jauh, siapa pun di jaringan dapat membuka halaman masuk penginstal serta melihat paket yang tersedia dan paket yang akan diinstal tanpa masuk. Izinkan hanya di jaringan tepercaya."
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

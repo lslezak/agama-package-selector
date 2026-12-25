@@ -1,0 +1,13 @@
+{
+  "name": "@aps/gateway",
+  "version": "0.12.0",
+  "private": true,
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@aps/shared": "*"
+  }
+}

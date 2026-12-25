@@ -1,8 +1,8 @@
-// Loads the daemon's static data files (SPECIFICATION.md §5, §8.2). The files are stored only
-// gzipped; Agama's ServeDir serves the .gz with Content-Encoding: gzip, so they are fetched by
-// their plain names.
+// Loads the daemon's data files from its REST API (SPECIFICATION.md §4.2, §5, §8.2). Agama's login
+// cookie authenticates the requests.
 
 import {
+  DATA_URL,
   DETAIL_SHARD_COUNT,
   estimateFileName,
   FORMAT_VERSION,
@@ -17,8 +17,9 @@ import {
   type PatternMap,
   type ProductInfo,
 } from "@aps/shared";
+import { UnauthorizedError } from "../api/agama.ts";
 
-/** A data file is missing (404): the daemon is not running, or it is replacing the data. */
+/** No data: the daemon is not running (503), or it is replacing the file (404). */
 export class DataNotFoundError extends Error {}
 
 /** The data was written by a daemon with another format version (§8.2). */
@@ -31,20 +32,10 @@ export class FormatVersionError extends Error {
   }
 }
 
-let base = "data/";
-
-/** For tests and the dev server: where the data directory is, relative to the page. */
-export function setDataBase(url: string): void {
-  base = url.endsWith("/") ? url : `${url}/`;
-}
-
-export function dataUrl(path: string): string {
-  return new URL(base + path, document.baseURI).toString();
-}
-
-async function fetchJson<T>(path: string, fresh: boolean): Promise<T> {
-  const res = await fetch(dataUrl(path), { cache: fresh ? "no-store" : "default", credentials: "same-origin" });
-  if (res.status === 404) throw new DataNotFoundError(`${path} not found`);
+async function fetchJson<T>(path: string): Promise<T> {
+  const res = await fetch(DATA_URL + path, { cache: "no-store", credentials: "same-origin" });
+  if (res.status === 401) throw new UnauthorizedError("Unauthorized", 401);
+  if (res.status === 404 || res.status === 503) throw new DataNotFoundError(`${path} not found`);
   if (!res.ok) throw new Error(`${path}: ${res.status} ${res.statusText}`);
   return (await res.json()) as T;
 }
@@ -54,8 +45,8 @@ function checkFormat<T extends { formatVersion?: unknown }>(data: T): T {
   return data;
 }
 
-export const fetchDaemonStatus = async () => checkFormat(await fetchJson<DaemonStatus>("status.json", true));
-export const fetchManifest = async () => checkFormat(await fetchJson<Manifest>("manifest.json", true));
+export const fetchDaemonStatus = async () => checkFormat(await fetchJson<DaemonStatus>("status.json"));
+export const fetchManifest = async () => checkFormat(await fetchJson<Manifest>("manifest.json"));
 
 export interface GenerationData {
   manifest: Manifest;
@@ -66,19 +57,18 @@ export interface GenerationData {
 /** Loads the index and patterns of one generation (files under a generation never change). */
 export async function fetchGeneration(manifest: Manifest): Promise<GenerationData> {
   const [index, patterns] = await Promise.all([
-    fetchJson<PackageIndex>(manifest.files.index, false).then(checkFormat),
-    manifest.files.patterns ? fetchJson<PatternMap>(manifest.files.patterns, false) : Promise.resolve({}),
+    fetchJson<PackageIndex>(manifest.files.index).then(checkFormat),
+    manifest.files.patterns ? fetchJson<PatternMap>(manifest.files.patterns) : Promise.resolve({}),
   ]);
   if (index.generation !== manifest.generation) throw new Error("The index does not match the manifest");
   return { manifest, index, patterns };
 }
 
 /** The installation set (§5.7); files are immutable per id. */
-export const fetchEstimate = async (id: string) =>
-  checkFormat(await fetchJson<InstallEstimate>(estimateFileName(id), false));
+export const fetchEstimate = async (id: string) => checkFormat(await fetchJson<InstallEstimate>(estimateFileName(id)));
 
 /** The product file (§5.6); it can change without the generation changing. */
-export const fetchProduct = (file: string) => fetchJson<ProductInfo>(file, false);
+export const fetchProduct = (file: string) => fetchJson<ProductInfo>(file);
 
 /** Lazily loaded detail shards (§5.4), an LRU of 32 shards per generation. */
 export class DetailCache {
@@ -103,7 +93,7 @@ export class DetailCache {
       return p;
     }
     const { pathTemplate } = this.manifest.files.detailShards;
-    p = fetchJson<DetailShard>(pathTemplate.replace("{shard}", shardName(i)), false);
+    p = fetchJson<DetailShard>(pathTemplate.replace("{shard}", shardName(i)));
     p.catch(() => this.shards.delete(i));
     this.shards.set(i, p);
     while (this.shards.size > DetailCache.SIZE) this.shards.delete(this.shards.keys().next().value!);

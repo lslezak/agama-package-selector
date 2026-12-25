@@ -1,23 +1,22 @@
-# Adds inst.solver_testcase=1 (the exact installation set) and inst.remote=0 (no access to the
-# installer from the network) to Agama's boot options, unless they were given at boot
-# (SPECIFICATION.md §6.4, §7.2, §10). Only the DUD RPM installs it, with the
-# multi-user.target.wants/ symlink: it must run before Agama starts, which the bootstrap
-# pre-script and the development deployment are too late for.
+# Prepares the start of Agama (SPECIFICATION.md §6.4, §6a.2, §7.2): it adds inst.solver_testcase=1 (the exact
+# installation set) to Agama's boot options unless it was given at boot, and puts the REST API gateway in
+# front of Agama's web server. Only the DUD RPM installs it, with the multi-user.target.wants/ symlink:
+# it must run before Agama starts, which the bootstrap pre-script and the development deployment are too
+# late for.
 
 [Unit]
-Description=Agama package selector: set Agama's boot options
+Description=Agama package selector: prepare the start of Agama
 # The release build fills in the address of the repository (scripts/release.mjs).
 Documentation=@REPO_URL@
-# Agama reads /run/agama/cmdline.d/agama.conf once, when it starts. The issue services show the
-# installer's addresses on the console, but not with inst.remote=0.
+# Agama reads /run/agama/cmdline.d/agama.conf once, when it starts.
 Before=agama.service agama-web-server.service
-Before=agama-url-issue.service agama-avahi-issue.service agama-certificate-issue.service
-ConditionPathExists=/run/agama/cmdline.d/agama.conf
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/bin/sh /usr/lib/agama-package-selector/boot-options.sh
+# If the gateway cannot be used, Agama starts without it.
+ExecStart=-/bin/sh /usr/lib/agama-package-selector/gateway-setup.sh --boot
 
 [Install]
 WantedBy=multi-user.target

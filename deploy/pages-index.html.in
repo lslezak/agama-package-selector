@@ -30,14 +30,18 @@
     <pre>inst.dud=@PAGES_URL@aps.rpm</pre>
     <p>Then open the Software page of the installer and click <em>Change packages</em> or <em>Select packages</em>.</p>
     <p>
-      This turns off the remote access to the installer. To use it from another computer remotely see the
-      <a href="@REPO_URL@#remote-access">documentation</a>.
+      The remote access to the installer is not changed; see the
+      <a href="@REPO_URL@#remote-access">documentation</a> about its risks and how to turn it off.
     </p>
     <h2>Profile</h2>
     <pre>agama config load @PAGES_URL@profile.json</pre>
     <p>
       This dynamically loads the Agama extension after boot. This can be useful if you cannot set the boot parameters.
-      But it has security implications, see the <a href="@REPO_URL@#remote-access">documentation</a>.
+    </p>
+    <p>
+      <strong>It restarts Agama's web server:</strong> the configuration made so far is lost, you have to log in again,
+      and if the command fails, run it a second time. See the
+      <a href="@REPO_URL@#with-a-profile-no-boot-options">documentation</a>.
     </p>
     <p>
       It replaces the <code>scripts.pre</code> list of the config; merge the entry into your own profile instead if it

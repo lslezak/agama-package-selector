@@ -58,7 +58,7 @@ export function UnofficialNotice() {
           </ListItem>
           <ListItem>
             {_(
-              "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate.",
+              "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate.",
             )}
           </ListItem>
           <ListItem>{_("Package summaries and descriptions are available only in English.")}</ListItem>
@@ -68,15 +68,9 @@ export function UnofficialNotice() {
         </Content>
         <List>
           <ListItem>
-            {_(
-              "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1.",
-            )}
+            {_("All communication with the installer, including passwords, passes through this extension.")}
           </ListItem>
-          <ListItem>
-            {_(
-              "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network.",
-            )}
-          </ListItem>
+          <ListItem>{_("This extension does not collect any data and does not send anything outside Agama.")}</ListItem>
         </List>
         <Content component="p" className="pf-v6-u-mt-md">
           {_("For more details or to report a problem see the project page:")}{" "}

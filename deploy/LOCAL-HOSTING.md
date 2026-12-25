@@ -42,8 +42,7 @@ Any static HTTP or HTTPS server that the installer can reach works:
 inst.dud=http://<lan-host>:8080/agama-package-selector.rpm
 ```
 
-This turns off the remote access to the installer. Add `inst.remote=1` to use it from another
-computer; see [Remote access](../README.md#remote-access) for what that means.
+See [Remote access](../README.md#remote-access) for using it from another computer.
 
 Add `inst.dud_insecure=1` for an HTTPS server whose certificate the installation medium does
 not trust.
@@ -55,7 +54,9 @@ agama config load http://<lan-host>:8080/profile-snippet.json
 ```
 
 or merge the snippet into your profile. `agama config load` replaces the whole `scripts.pre`
-list, so merge the entry by hand if your profile has pre-scripts of its own.
+list, so merge the entry by hand if your profile has pre-scripts of its own. The script restarts Agama's
+web server: the configuration is lost, and if the command fails, run it a second time (see the
+[README](../README.md#with-a-profile-no-boot-options)).
 
 ## 4. Fully offline
 
@@ -71,9 +72,9 @@ of its URL, and the script fetches the tarball with `agama download`.
 ## 5. Check
 
 Look for the **Additional packages** section on the installer's Software page, open
-`https://<installer>/packages/` (only with remote access) and log in with the installer's root
+`https://<installer>/packages/` and log in with the installer's root
 password, or run
-`systemctl status agama-package-selector` on the installer. The bootstrap script's output is in
+`systemctl status agama-package-selector agama-package-selector-gateway` on the installer. The bootstrap script's output is in
 `/run/agama/scripts/pre/agama-package-selector.stdout`.
 
 Agama runs a pre-script only once: loading the profile again after a failed run does nothing.

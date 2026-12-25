@@ -3,12 +3,13 @@
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import http from "node:http";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DaemonStatus, InstallEstimate, Manifest } from "@aps/shared";
-import { gunzipSync, gzipSync } from "node:zlib";
-import { AGAMA_INDEX_HTML, FakeRoot, pkgs, readGz, sleep, tempDir, waitFor } from "./helpers.ts";
+import { gunzipSync } from "node:zlib";
+import { FakeRoot, pkgs, readGz, sleep, tempDir, waitFor } from "./helpers.ts";
 import { MockAgama } from "./mock-agama.ts";
 
 const BUNDLE = path.resolve(import.meta.dirname, "../dist/indexer.mjs");
@@ -71,8 +72,7 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
   const dir = await tempDir();
   const root = await FakeRoot.create(dir);
   const out = path.join(dir, "run/data");
-  const webUi = path.join(dir, "web_ui");
-  await mkdir(path.join(webUi, "packages"), { recursive: true });
+  const socket = path.join(dir, "run/api.sock");
   const products = path.join(dir, "products.d");
   await mkdir(products);
   await writeFile(
@@ -106,8 +106,8 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
         root.root,
         "--out",
         out,
-        "--web-ui",
-        webUi,
+        "--socket",
+        socket,
         "--agama-url",
         agama.url,
         "--token-file",
@@ -163,6 +163,21 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
     const s = await status();
     return s.estimateId ? readGz<InstallEstimate>(path.join(out, `estimate-${s.estimateId}.json.gz`)) : undefined;
   };
+  /** The status and the JSON body of a request to the REST API (§6.9). */
+  const api = (url: string) =>
+    new Promise<{ status: number; body: unknown }>((resolve, reject) => {
+      http
+        .get({ socketPath: socket, path: url, agent: false }, (res) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (c: Buffer) => chunks.push(c));
+          res.on("end", () => {
+            const raw = Buffer.concat(chunks);
+            const text = res.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw;
+            resolve({ status: res.statusCode!, body: JSON.parse(text.toString()) });
+          });
+        })
+        .on("error", reject);
+    });
   const zypperRuns = async () =>
     existsSync(zypperLog)
       ? (await readFile(zypperLog, "utf8"))
@@ -174,7 +189,8 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
     dir,
     root,
     out,
-    webUi,
+    socket,
+    api,
     agama,
     start,
     manifest,
@@ -188,7 +204,7 @@ async function setup(options: { stage?: string; env?: Record<string, string>; ar
 }
 
 describe("daemon", () => {
-  it("publishes the data, links it into web_ui and follows repository changes", async () => {
+  it("publishes the data, serves it and follows repository changes", async () => {
     const t = await setup();
     await t.root.addRepo("oss", pkgs("a", 10));
     const d = t.start();
@@ -199,7 +215,8 @@ describe("daemon", () => {
     );
     expect(m1.packageCount).toBe(10);
     expect(m1.files.product).toBeTruthy();
-    expect(existsSync(path.join(t.webUi, "packages/data/manifest.json.gz"))).toBe(true);
+    expect(await t.api("/data/manifest.json")).toEqual({ status: 200, body: m1 });
+    expect(await t.api(`/data/${m1.files.index}`)).toMatchObject({ body: { generation: m1.generation } });
     await waitFor(() => t.agama.connections > 0, 5000, "WebSocket");
 
     // A new repository, announced the way Agama does it.
@@ -307,6 +324,9 @@ describe("daemon", () => {
     const t = await setup();
     const d = t.start();
     await waitFor(async () => (await t.status()).state === "waiting-for-repos", 8000, "waiting-for-repos");
+    // The REST API is there before any data.
+    expect(await t.api("/data/status.json")).toMatchObject({ status: 200, body: { state: "waiting-for-repos" } });
+    expect((await t.api("/data/manifest.json")).status).toBe(404);
     await t.root.addRepo("oss", pkgs("a", 2));
     await waitFor(async () => (await t.status()).state === "ready", 8000, "ready");
     await logged(d, "published generation");
@@ -325,6 +345,7 @@ describe("daemon", () => {
     expect(await d.exited).toBe(0);
     expect(Date.now() - t0).toBeLessThan(5000);
     expect(await readdir(t.out)).toEqual([]);
+    expect(existsSync(t.socket)).toBe(false);
   });
 
   it("aborts a running reindex when the installation starts", async () => {
@@ -687,58 +708,5 @@ describe("bootstrap entry removal (§6.7)", () => {
     t.start();
     await waitFor(() => t.estimate(), 10_000, "estimate");
     expect(t.agama.writes).toEqual([]);
-  });
-});
-
-describe("UI extension (§6.6)", () => {
-  const TAG = '<!-- agama-package-selector --><script defer src="packages/ui-extension.js"></script></head>';
-
-  async function withWebUi(options: Parameters<typeof setup>[0] = {}) {
-    const t = await setup(options);
-    await writeFile(path.join(t.webUi, "index.html"), AGAMA_INDEX_HTML);
-    await writeFile(path.join(t.webUi, "index.html.gz"), gzipSync(AGAMA_INDEX_HTML));
-    await writeFile(path.join(t.webUi, "packages/ui-extension.js"), "/* card */");
-    const html = () => readFile(path.join(t.webUi, "index.html"), "utf8");
-    const gz = async () => gunzipSync(await readFile(path.join(t.webUi, "index.html.gz"))).toString("utf8");
-    return { ...t, html, gz };
-  }
-
-  it("patches index.html at startup and again after the web UI is replaced", async () => {
-    const t = await withWebUi();
-    await t.root.addRepo("oss", pkgs("a", 3));
-    const d = t.start();
-    // index.html.gz is written after index.html.
-    await waitFor(async () => (await t.html()).includes(TAG) && (await t.gz()).includes(TAG), 5000, "patched files");
-    expect(await t.gz()).toBe(await t.html());
-    await waitFor(async () => (await t.status()).state === "ready", 10_000, "ready");
-
-    // A newer agama-web-ui package: rpm writes a temporary file and renames it.
-    const t0 = Date.now();
-    await writeFile(path.join(t.webUi, "index.html.rpmtmp"), AGAMA_INDEX_HTML);
-    await rename(path.join(t.webUi, "index.html.rpmtmp"), path.join(t.webUi, "index.html"));
-    await writeFile(path.join(t.webUi, "index.html.gz"), gzipSync(AGAMA_INDEX_HTML));
-    await waitFor(async () => (await t.html()).includes(TAG) && (await t.gz()).includes(TAG), 3000, "patched again");
-    expect(Date.now() - t0).toBeLessThan(2000);
-    expect((await t.html()).split("agama-package-selector")).toHaveLength(2);
-    await logged(d, "added the UI extension", 2);
-    expect(d.output.filter((l) => l.includes("added the UI extension"))).toHaveLength(2);
-  });
-
-  it("leaves index.html alone with --no-ui-extension", async () => {
-    const t = await withWebUi({ args: ["--no-ui-extension"] });
-    await t.root.addRepo("oss", pkgs("a", 3));
-    t.start();
-    await waitFor(async () => (await t.status()).state === "ready", 10_000, "ready");
-    expect(await t.html()).toBe(AGAMA_INDEX_HTML);
-  });
-
-  it("--remove-ui-extension restores index.html and exits", async () => {
-    const t = await withWebUi();
-    await writeFile(path.join(t.webUi, "index.html"), AGAMA_INDEX_HTML.replace("</head>", TAG));
-    const r = spawn(process.execPath, [BUNDLE, "--remove-ui-extension", "--web-ui", t.webUi], { stdio: "ignore" });
-    expect(await new Promise((resolve) => r.on("exit", resolve))).toBe(0);
-    expect(await t.html()).toBe(AGAMA_INDEX_HTML);
-    expect(await t.gz()).toBe(AGAMA_INDEX_HTML);
-    expect(t.agama.connections).toBe(0);
   });
 });

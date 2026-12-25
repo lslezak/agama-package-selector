@@ -153,6 +153,10 @@ msgstr "Ytterligare paket"
 msgid "Agama used space %s"
 msgstr "Använt utrymme enligt Agama: %s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "All kommunikation med installationsprogrammet, även lösenord, går genom det här tillägget."
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -703,8 +707,8 @@ msgid "The last package list is still shown."
 msgstr "Den senaste paketlistan visas fortfarande."
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "Listan över alla paket som ska installeras är exakt endast när paketväljaren installeras med startalternativet inst.dud=, som även ställer in inst.solver_testcase=1, eller när det alternativet ställs in direkt. Annars är den en uppskattning."
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "Listan över alla paket som ska installeras är exakt bara med inst.solver_testcase=1. Tillägget ställer in det om alternativet inte angavs vid starten. Annars är listan en uppskattning."
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -742,6 +746,10 @@ msgstr "Det finns inga väntande ändringar."
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "Det finns ännu inga förråd med paketdata."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "Tillägget samlar inte in några data och skickar ingenting utanför Agama."
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -799,17 +807,9 @@ msgstr "Versioner"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "Väntar på att installationsprogrammet ska ladda förråden…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "När det installeras med startalternativet inst.dud= inaktiverar tillägget fjärråtkomst till hela installationsprogrammet (inst.remote=0). Starta med inst.remote=1 för att tillåta den."
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "Kommer att installeras som ett beroende; det kan inte avmarkeras här."
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "Med fjärråtkomst kan alla i nätverket öppna installationsprogrammets inloggningssida och utan att logga in se vilka paket som är tillgängliga och vilka som ska installeras. Tillåt den endast i ett betrott nätverk."
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

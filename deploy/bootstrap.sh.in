@@ -2,15 +2,19 @@
 # Agama package selector @VERSION@: bootstrap pre-script (SPECIFICATION.md §7.1).
 #
 # Agama runs it as the pre-script "agama-package-selector" of a config apply. It downloads the
-# release tarball, checks its SHA-256, installs the page and the daemon, and starts the daemon,
-# which then removes this entry from the config again (§6.7).
+# release tarball, checks its SHA-256, installs the page, the daemon and the gateway, and starts the
+# daemon, which then removes this entry from the config again (§6.7).
+#
+# At the end it RESTARTS AGAMA'S WEB SERVER, so that the gateway can take over its ports (§6a). The
+# configuration is lost: with inst.auto Agama loads the profile again by itself, otherwise it has to be
+# loaded a second time. Everybody has to log in again.
 #
 # It always exits with 0: a failing pre-script would stop the installer with a question. The
 # output is in /run/agama/scripts/pre/agama-package-selector.{stdout,stderr}.
 
 NAME=agama-package-selector
 VERSION='@VERSION@'
-# Only for the tests (scripts/test/bootstrap.test.ts): install below this directory.
+# Only for the tests (scripts/test/packaging.test.ts): install below this directory.
 ROOT=${APS_BOOTSTRAP_ROOT:-}
 URL='@TARBALL_URL@'
 SHA256='@TARBALL_SHA256@'
@@ -46,7 +50,7 @@ install_and_start() {
     rm -rf "$tmp"
     return 1
   fi
-  # The page (with the data symlink to /run, §4.1) and the daemon; old files go first.
+  # The page, the daemon and the gateway; old files go first.
   rm -rf "$ROOT/usr/share/agama/web_ui/packages" "$ROOT/usr/lib/agama-package-selector"
   tar --zstd -xf "$tmp/aps.tar.zst" -C "$ROOT/" --no-overwrite-dir --no-same-owner --touch
   status=$?
@@ -55,11 +59,25 @@ install_and_start() {
 
   systemctl reset-failed "$NAME" 2>/dev/null
   @SYSTEMD_RUN@ || return 1
-  host=$(hostname -I 2>/dev/null | cut -d' ' -f1)
-  echo "$NAME $VERSION started: https://${host:-<this machine>}/packages/"
+  started=1
 }
 
-if ! install_and_start; then
+# Puts the gateway in front of Agama's web server and restarts that (§6a.2).
+restart_agama() {
+  sh "$ROOT/usr/lib/agama-package-selector/boot-options.sh" "$ROOT/run/agama/cmdline.d/agama.conf"
+  sh "$ROOT/usr/lib/agama-package-selector/gateway-setup.sh" --restart || return
+  host=$(hostname -I 2>/dev/null | cut -d' ' -f1)
+  echo "$NAME $VERSION is available at https://${host:-<this machine>}/packages/ after the restart."
+  echo "If your configuration is gone then, load the profile again."
+  # The restart ends this script. It must not end earlier: Agama would go on with the installation.
+  sleep "${APS_BOOTSTRAP_WAIT:-60}"
+  echo "Agama's web server was not restarted; see journalctl -u agama-package-selector-switch"
+}
+
+started=
+if install_and_start; then
+  [ -z "$started" ] || restart_agama
+else
   echo "$NAME $VERSION: the installation failed (see above); the installer is not affected"
   # Agama skips a pre-script whose .stdout file exists (agama-files/src/runner.rs).
   echo "Agama runs a pre-script only once: to retry, run"

@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  DATA_URL,
   fnv1a32,
   shardName,
   type DaemonStatus,
@@ -89,7 +90,7 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
   );
   const path = url.pathname;
   server.requests.push(`${init?.method ?? "GET"} ${path}`);
-  if (path.startsWith("/api/")) {
+  if (path.startsWith("/api/") && !path.startsWith(DATA_URL)) {
     const v = server.apiVersion;
     const what = path.slice(5);
     if (what === "auth" && init?.method === "POST") {
@@ -141,9 +142,11 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
     }
     return json({ title: "Not found" }, 404, v);
   }
-  const data = path.replace(/^\/data\//, "");
-  if (data === "status.json") return server.daemon ? json(server.daemon) : new Response("", { status: 404 });
-  if (!server.daemon) return new Response("", { status: 404 });
+  const data = path.slice(DATA_URL.length);
+  // Like the gateway: the login first, then 503 when the daemon is not running.
+  if (!server.authenticated) return json({ title: "Unauthorized" }, 401);
+  if (!server.daemon) return json({ title: "Service Unavailable" }, 503);
+  if (data === "status.json") return json(server.daemon);
   if (data === "manifest.json") return json(manifest);
   if (data === manifest.files.index) return json(index);
   if (data === manifest.files.patterns) return json(patterns);
@@ -254,12 +257,21 @@ describe("package page", () => {
     await waitForTable();
   });
 
+  it("goes back to the login form when a data request says that the login is gone", async () => {
+    renderApp();
+    await waitForTable();
+    server.authenticated = false;
+    // Opening the details loads a data file and nothing from Agama.
+    fireEvent.click(dataRows()[0]!);
+    await screen.findByLabelText("Password");
+  });
+
   it("shows the notice about the unofficial extension once per session", async () => {
     sessionStorage.removeItem(NOTICE_KEY);
     renderApp();
     const dialog = await screen.findByRole("dialog", { name: /Unofficial Agama extension/ });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(6);
-    expect(dialog.textContent).toContain("inst.remote=1");
+    expect(dialog.textContent).toContain("does not collect any data");
     const link = within(dialog).getByRole("link");
     expect([link.textContent, link.getAttribute("href")]).toEqual(Array(2).fill("https://github.com/me/fork"));
     // Not closed yet: a reload shows it again.

@@ -5,6 +5,15 @@
 import { readFileSync } from "node:fs";
 
 export const UNIT_NAME = "agama-package-selector";
+export const GATEWAY_UNIT = `${UNIT_NAME}-gateway.service`;
+
+/** What is installed in /usr/lib/agama-package-selector/ besides the unit files. */
+export const PROGRAMS = [
+  "packages/indexer/dist/indexer.mjs",
+  "packages/gateway/dist/gateway.mjs",
+  "deploy/boot-options.sh",
+  "deploy/gateway-setup.sh",
+];
 export const UNIT_FILE = new URL("../../deploy/agama-package-selector.service", import.meta.url);
 
 /** The [Service] section as [key, value] pairs, in file order. */

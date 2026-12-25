@@ -4,7 +4,7 @@
 // is restored at the end (and the repository disappears again).
 
 import type { Page } from "puppeteer-core";
-import type { Manifest, PackageIndex } from "@aps/shared";
+import { DATA_URL, type Manifest, type PackageIndex } from "@aps/shared";
 import { BASE, check, countText, launch, login, logout, openPage, rowNames, search } from "./browser.ts";
 
 const URL = "https://download.opensuse.org/repositories/devel:/tools/openSUSE_Tumbleweed/";
@@ -28,7 +28,10 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
   );
 
 const manifest = (page: Page) =>
-  page.evaluate(() => fetch("data/manifest.json", { cache: "no-store" }).then((r) => r.json() as Promise<Manifest>));
+  page.evaluate(
+    (url) => fetch(url, { cache: "no-store" }).then((r) => r.json() as Promise<Manifest>),
+    `${DATA_URL}manifest.json`,
+  );
 
 const toasts = (page: Page) =>
   page
@@ -91,8 +94,8 @@ try {
 
   // A name that only the new repository provides.
   const index = await page.evaluate(
-    (file) => fetch(`data/${file}`).then((r) => r.json() as Promise<PackageIndex>),
-    added.files.index,
+    (url) => fetch(url).then((r) => r.json() as Promise<PackageIndex>),
+    DATA_URL + added.files.index,
   );
   const other = new Set<string>();
   const only = new Set<string>();

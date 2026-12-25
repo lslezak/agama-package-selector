@@ -141,6 +141,10 @@ msgstr "额外软件包"
 msgid "Agama used space %s"
 msgstr "Agama 计算的占用空间：%s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "与安装程序的所有通信（包括密码）都会经过此扩展。"
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -688,8 +692,8 @@ msgid "The last package list is still shown."
 msgstr "仍显示上一个软件包列表。"
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "仅当使用引导选项 inst.dud= 安装软件包选择器（同时会设置 inst.solver_testcase=1）或直接设置该选项时，要安装的全部软件包的列表才是准确的。否则为估计值。"
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "只有使用 inst.solver_testcase=1 时，所有要安装的软件包的列表才是准确的。如果引导时未指定该选项，此扩展会设置它。否则该列表是估计值。"
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -727,6 +731,10 @@ msgstr "没有待应用的更改。"
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "尚无包含软件包数据的储存库。"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "此扩展不会收集任何数据，也不会向 Agama 之外发送任何内容。"
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -784,17 +792,9 @@ msgstr "版本"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "正在等待安装程序加载储存库…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "使用引导选项 inst.dud= 安装时，此扩展会禁用对整个安装程序的远程访问 (inst.remote=0)。要允许远程访问，请使用 inst.remote=1 引导。"
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "将作为依赖项安装；无法在此处取消选择。"
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "启用远程访问后，网络中的任何人都可以打开安装程序的登录页面，并且无需登录即可查看可用的软件包和要安装的软件包。请仅在可信网络中允许远程访问。"
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

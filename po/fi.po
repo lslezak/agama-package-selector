@@ -153,6 +153,10 @@ msgstr "Lisäpaketit"
 msgid "Agama used space %s"
 msgstr "Käytetty tila Agaman mukaan: %s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "Kaikki viestintä asennusohjelman kanssa, myös salasanat, kulkee tämän laajennuksen kautta."
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -703,8 +707,8 @@ msgid "The last package list is still shown."
 msgstr "Viimeisin pakettiluettelo on edelleen näkyvissä."
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "Kaikkien asennettavien pakettien luettelo on tarkka vain, kun pakettivalitsin asennetaan käynnistysvalinnalla inst.dud=, joka asettaa myös valinnan inst.solver_testcase=1, tai kun kyseinen valinta asetetaan suoraan. Muuten se on arvio."
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "Kaikkien asennettavien pakettien luettelo on tarkka vain valinnalla inst.solver_testcase=1. Tämä laajennus asettaa sen, ellei valintaa ole annettu käynnistettäessä. Muuten luettelo on arvio."
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -742,6 +746,10 @@ msgstr "Odottavia muutoksia ei ole."
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "Pakettitietoja sisältäviä asennuslähteitä ei vielä ole."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "Tämä laajennus ei kerää mitään tietoja eikä lähetä mitään Agaman ulkopuolelle."
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -799,17 +807,9 @@ msgstr "Versiot"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "Odotetaan, että asennusohjelma lataa asennuslähteet…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "Kun tämä laajennus asennetaan käynnistysvalinnalla inst.dud=, se estää koko asennusohjelman etäkäytön (inst.remote=0). Voit sallia etäkäytön käynnistämällä valinnalla inst.remote=1."
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "Asennetaan riippuvuutena; valintaa ei voi poistaa tässä."
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "Kun etäkäyttö on sallittu, kuka tahansa verkossa voi avata asennusohjelman kirjautumissivun ja nähdä kirjautumatta saatavilla olevat ja asennettavat paketit. Salli se vain luotetussa verkossa."
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

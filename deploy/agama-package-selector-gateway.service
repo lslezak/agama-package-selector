@@ -1,0 +1,31 @@
+# The REST API gateway of the Agama package selector (SPECIFICATION.md §6a): a reverse proxy in front of
+# Agama's web server. It has no [Install] section on purpose: only gateway-setup.sh starts it, together
+# with its socket unit and the change of Agama's port.
+
+[Unit]
+Description=Agama package selector: REST API gateway in front of Agama's web server
+# The release build fills in the address of the repository (scripts/release.mjs).
+Documentation=@REPO_URL@
+# Agama has created its certificate then. Earlier connections wait in the socket.
+After=agama-web-server.service
+Requires=agama-package-selector-gateway.socket
+# Never give up: a start limit would close the sockets, and the installer could not be reached.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/node --max-semi-space-size=4 --max-old-space-size=64 /usr/lib/agama-package-selector/gateway.mjs
+Restart=always
+# Constant: with RestartSteps= the delay grows with every restart, also when they are hours apart.
+RestartSec=300ms
+# The installer depends on it.
+OOMScoreAdjust=-500
+# It runs as root only because Agama's private key is readable for nobody else. systemd opens the ports.
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Agama's API token.
+InaccessiblePaths=-/run/agama
+Environment=MALLOC_ARENA_MAX=2

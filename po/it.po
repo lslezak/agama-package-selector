@@ -153,6 +153,10 @@ msgstr "Pacchetti aggiuntivi"
 msgid "Agama used space %s"
 msgstr "Spazio utilizzato secondo Agama: %s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "Tutte le comunicazioni con il programma di installazione, comprese le password, passano attraverso questa estensione."
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -703,8 +707,8 @@ msgid "The last package list is still shown."
 msgstr "Viene ancora mostrato l'ultimo elenco dei pacchetti."
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "L'elenco di tutti i pacchetti da installare è esatto solo se il selettore di pacchetti viene installato con l'opzione di avvio inst.dud=, che imposta anche inst.solver_testcase=1, o se tale opzione viene impostata direttamente. Altrimenti è una stima."
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "L'elenco di tutti i pacchetti da installare è esatto solo con inst.solver_testcase=1. Questa estensione imposta l'opzione se non è stata indicata all'avvio. Altrimenti l'elenco è una stima."
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -742,6 +746,10 @@ msgstr "Non ci sono modifiche in sospeso."
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "Non ci sono ancora repository con dati dei pacchetti."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "Questa estensione non raccoglie alcun dato e non invia nulla al di fuori di Agama."
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -799,17 +807,9 @@ msgstr "Versioni"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "In attesa che il programma di installazione carichi i repository…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "Se installata con l'opzione di avvio inst.dud=, questa estensione disabilita l'accesso remoto all'intero programma di installazione (inst.remote=0). Per consentirlo, avviare con inst.remote=1."
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "Verrà installato come dipendenza; non può essere deselezionato qui."
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "Con l'accesso remoto, chiunque nella rete può aprire la pagina di accesso del programma di installazione e vedere, senza effettuare l'accesso, i pacchetti disponibili e quelli da installare. Consentirlo solo in una rete attendibile."
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

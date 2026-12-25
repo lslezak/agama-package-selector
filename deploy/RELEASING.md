@@ -43,13 +43,16 @@ addresses of the original project: replace `lslezak.github.io/agama-package-sele
      inst.dud=http://<this-machine>:8080/agama-package-selector.rpm
      ```
 
-   - `https://<vm>/` cannot be opened from another machine, and the console shows no address of the
-     installer (the RPM sets `inst.remote=0`). After a boot with `inst.remote=1` added, both work.
+   - The console shows the addresses of the installer, and `https://<vm>/` can be opened from another
+     machine, over IPv4 and IPv6. After a boot with `inst.remote=0` added, it cannot.
+   - `npm run e2e -- --host <vm> gateway-failure`: the installer survives a failing gateway.
    - Reboot the VM without boot options and run
-     `agama config load http://<this-machine>:8080/profile-snippet.json` on it. The page works,
+     `agama config load http://<this-machine>:8080/profile-snippet.json` on it, a second time if it
+     fails (it restarts Agama's web server). The page works, the browser of the VM is logged in again,
      and `agama config show` no longer contains a `scripts` entry for
      `agama-package-selector`.
-   - Optionally, `npm run e2e -- --host <vm> install-release` (it starts a real installation).
+   - `npm run e2e -- --host <vm> install-release` (it starts a real installation). **It must finish**, because
+     all requests of the installer pass through the gateway.
 
 3. **Release**: only the new version is needed. The working tree must be clean, on `main`:
 

@@ -15,17 +15,7 @@
 // with the RPM and the profile snippet under short names (§7.4).
 
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  chmodSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   makeTarball,
@@ -38,7 +28,7 @@ import {
 } from "./lib/assets.mjs";
 import { noticesText } from "./lib/notices.mjs";
 import { pagesUrl, projectUrl } from "./lib/project-url.mjs";
-import { UNIT_NAME } from "./lib/unit.mjs";
+import { GATEWAY_UNIT, PROGRAMS, UNIT_NAME } from "./lib/unit.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
@@ -56,7 +46,7 @@ const readJson = (file) => JSON.parse(readFileSync(path.join(root, file), "utf8"
 const version = readJson("package.json").version;
 if (opt("--version") && opt("--version") !== version)
   fail(`--version ${opt("--version")} does not match package.json (${version})`);
-for (const ws of ["shared", "indexer", "web", "ui-extension"]) {
+for (const ws of ["shared", "indexer", "gateway", "web", "ui-extension"]) {
   const v = readJson(`packages/${ws}/package.json`).version;
   if (v !== version) fail(`packages/${ws}/package.json has version ${v}, package.json has ${version}`);
 }
@@ -87,23 +77,21 @@ mkdirSync(out, { recursive: true });
 const page = path.join(staging, "usr/share/agama/web_ui/packages");
 const lib = path.join(staging, "usr/lib/agama-package-selector");
 cpSync(path.join(root, "packages/web/dist"), page, { recursive: true });
-// The summary-page card (§8.9), loaded by the tag the daemon adds to Agama's index.html (§6.6).
+// The summary-page card (§8.9), loaded by the tag the gateway adds to Agama's page (§6.6).
 cpSync(path.join(root, "packages/ui-extension/dist/ui-extension.js"), path.join(page, "ui-extension.js"));
 // Its translations (§12a), imported on demand from /packages/ui-extension/.
 cpSync(path.join(root, "packages/ui-extension/dist/ui-extension"), path.join(page, "ui-extension"), {
   recursive: true,
 });
-rmSync(path.join(page, "data"), { recursive: true, force: true });
-symlinkSync("/run/agama-package-selector/data", path.join(page, "data"));
 mkdirSync(lib, { recursive: true });
-cpSync(path.join(root, "packages/indexer/dist/indexer.mjs"), path.join(lib, "indexer.mjs"));
-chmodSync(path.join(lib, "indexer.mjs"), 0o755);
-// The second one is the DUD RPM's unit that sets Agama's boot options before Agama starts (§6.4,
-// §7.2, §10).
-for (const unit of [`${UNIT_NAME}.service`, `${UNIT_NAME}-boot-options.service`])
+for (const program of PROGRAMS) {
+  const file = path.join(lib, path.basename(program));
+  cpSync(path.join(root, program), file);
+  chmodSync(file, 0o755);
+}
+// The last one is the DUD RPM's unit that prepares the start of Agama (§6.4, §7.2).
+for (const unit of [`${UNIT_NAME}.service`, GATEWAY_UNIT, `${UNIT_NAME}-boot-options.service`])
   writeFileSync(path.join(lib, unit), renderUnit(unit, repoUrl));
-cpSync(path.join(root, "deploy/boot-options.sh"), path.join(lib, "boot-options.sh"));
-chmodSync(path.join(lib, "boot-options.sh"), 0o755);
 cpSync(path.join(root, "LICENSE"), path.join(lib, "LICENSE"));
 writeFileSync(
   path.join(lib, "THIRD-PARTY-NOTICES.txt"),

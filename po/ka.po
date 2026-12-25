@@ -153,6 +153,10 @@ msgstr "დამატებითი პაკეტები"
 msgid "Agama used space %s"
 msgstr "გამოყენებული ადგილი Agama-ს მიხედვით: %s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "დაყენების პროგრამასთან მთელი კომუნიკაცია, პაროლების ჩათვლით, ამ გაფართოების გავლით ხდება."
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -703,8 +707,8 @@ msgid "The last package list is still shown."
 msgstr "ჯერ კიდევ ნაჩვენებია პაკეტების ბოლო სია."
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "ყველა დასაყენებელი პაკეტის სია ზუსტია მხოლოდ მაშინ, როცა პაკეტების ამრჩევი დაყენებულია ჩატვირთვის პარამეტრით inst.dud=, რომელიც ასევე აყენებს პარამეტრს inst.solver_testcase=1, ან როცა ეს პარამეტრი პირდაპირაა დაყენებული. სხვა შემთხვევაში ეს შეფასებაა."
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "ყველა დასაყენებელი პაკეტის სია ზუსტია მხოლოდ პარამეტრით inst.solver_testcase=1. ეს გაფართოება აყენებს მას, თუ პარამეტრი ჩატვირთვისას მითითებული არ იყო. სხვა შემთხვევაში სია მიახლოებითია."
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -742,6 +746,10 @@ msgstr "მომლოდინე ცვლილებები არაა.
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "პაკეტების მონაცემების მქონე რეპოზიტორიები ჯერ არაა."
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "ეს გაფართოება არანაირ მონაცემებს არ აგროვებს და Agama-ს გარეთ არაფერს აგზავნის."
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -799,17 +807,9 @@ msgstr "ვერსიები"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "ლოდინი, სანამ დაყენების პროგრამა რეპოზიტორიებს ჩატვირთავს…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "ჩატვირთვის პარამეტრით inst.dud= დაყენებისას ეს გაფართოება თიშავს დაშორებულ წვდომას მთელ დაყენების პროგრამაზე (inst.remote=0). მის დასაშვებად ჩატვირთეთ პარამეტრით inst.remote=1."
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "დაყენდება, როგორც დამოკიდებულება. აქ მისი არჩევის გაუქმება შეუძლებელია."
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "დაშორებული წვდომისას ქსელში ნებისმიერს შეუძლია, გახსნას დაყენების პროგრამის შესვლის გვერდი და შესვლის გარეშე ნახოს ხელმისაწვდომი და დასაყენებელი პაკეტები. დაუშვით ის მხოლოდ სანდო ქსელში."
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

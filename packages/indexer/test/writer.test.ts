@@ -1,10 +1,10 @@
-import { lstat, mkdir, readdir, readlink, symlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { DaemonStatus, Manifest, PackageIndex, ProductInfo } from "@aps/shared";
 import { generationId, publishProduct, reindex } from "../src/indexer.ts";
 import { discoverRepos } from "../src/repos.ts";
-import { ensureDataSymlink, releaseData, StatusWriter, writeGeneration } from "../src/writer.ts";
+import { releaseData, StatusWriter, writeGeneration } from "../src/writer.ts";
 import { FakeRoot, pkgs, readGz, tempDir } from "./helpers.ts";
 
 const PRODUCT: ProductInfo = {
@@ -169,28 +169,5 @@ describe("releaseData", () => {
     await writeFile(path.join(out, "estimate-abc.json.gz"), "");
     await releaseData(out);
     expect(await readdir(out)).toEqual([]);
-  });
-});
-
-describe("ensureDataSymlink", () => {
-  it("creates, keeps and replaces the symlink", async () => {
-    const dir = await tempDir();
-    const webUi = path.join(dir, "web_ui");
-    const out = path.join(dir, "run/data");
-    expect(await ensureDataSymlink(webUi, out)).toBe(false); // page not deployed
-    await mkdir(path.join(webUi, "packages/data"), { recursive: true });
-    await writeFile(path.join(webUi, "packages/data/old.json"), "{}");
-    expect(await ensureDataSymlink(webUi, out)).toBe(true);
-    const link = path.join(webUi, "packages/data");
-    expect((await lstat(link)).isSymbolicLink()).toBe(true);
-    expect(await readlink(link)).toBe(out);
-    expect(await ensureDataSymlink(webUi, out)).toBe(true);
-    // A link to somewhere else is replaced.
-    await symlink("/elsewhere", path.join(webUi, "packages/x"));
-    const other = path.join(dir, "other");
-    expect(await ensureDataSymlink(webUi, other)).toBe(true);
-    expect(await readlink(link)).toBe(other);
-    // Output inside web_ui: nothing to do.
-    expect(await ensureDataSymlink(webUi, path.join(webUi, "packages/data2"))).toBe(false);
   });
 });

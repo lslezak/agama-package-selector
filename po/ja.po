@@ -141,6 +141,10 @@ msgstr "追加パッケージ"
 msgid "Agama used space %s"
 msgstr "Agama による使用容量: %s"
 
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "All communication with the installer, including passwords, passes through this extension."
+msgstr "パスワードを含むインストーラとのすべての通信は、この拡張機能を経由します。"
+
 #: packages/web/src/components/SelectionAction.tsx
 #, c-format
 msgid "Also installed because of %s: removing it from your selection does not remove it."
@@ -688,8 +692,8 @@ msgid "The last package list is still shown."
 msgstr "直前のパッケージ一覧を引き続き表示しています。"
 
 #: packages/web/src/components/UnofficialNotice.tsx
-msgid "The list of all packages to install is exact only when the package selector is installed with the inst.dud= boot option, which also sets inst.solver_testcase=1, or when that option is set directly. Otherwise it is an estimate."
-msgstr "インストールする全パッケージの一覧が正確になるのは、起動オプション inst.dud= を使用してパッケージセレクタをインストールした場合 (このとき inst.solver_testcase=1 も設定されます) か、そのオプションを直接指定した場合のみです。それ以外の場合は推定になります。"
+msgid "The list of all packages to install is exact only with inst.solver_testcase=1. This extension sets it unless the option was given at boot. Otherwise the list is an estimate."
+msgstr "インストールするすべてのパッケージの一覧は、inst.solver_testcase=1 の場合にのみ正確です。この拡張機能は、起動時にこのオプションが指定されていなければ設定します。それ以外の場合、一覧は推定です。"
 
 #: packages/web/src/components/StateViews.tsx
 msgid "The package data service is not running"
@@ -727,6 +731,10 @@ msgstr "保留中の変更はありません。"
 #: packages/web/src/components/StateViews.tsx
 msgid "There are no repositories with package data yet."
 msgstr "パッケージデータのあるリポジトリがまだありません。"
+
+#: packages/web/src/components/UnofficialNotice.tsx
+msgid "This extension does not collect any data and does not send anything outside Agama."
+msgstr "この拡張機能はデータを一切収集せず、 Agama の外部には何も送信しません。"
 
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "This package is not available in the configured repositories."
@@ -784,17 +792,9 @@ msgstr "バージョン"
 msgid "Waiting for the installer to load the repositories…"
 msgstr "インストーラがリポジトリを読み込むのを待っています…"
 
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "When installed with the inst.dud= boot option, this extension disables remote access to the whole installer (inst.remote=0). To allow it, boot with inst.remote=1."
-msgstr "起動オプション inst.dud= を使用してインストールすると、この拡張機能はインストーラ全体へのリモートアクセスを無効にします (inst.remote=0) 。許可するには inst.remote=1 を指定して起動してください。"
-
 #: packages/web/src/components/SelectionAction.tsx
 msgid "Will be installed as a dependency; it cannot be deselected here."
 msgstr "依存関係としてインストールされます。ここでは選択を解除できません。"
-
-#: packages/web/src/components/UnofficialNotice.tsx
-msgid "With remote access, anyone in the network can open the login page of the installer and can see the available packages and the packages to install without logging in. Allow it only in a trusted network."
-msgstr "リモートアクセスを許可すると、ネットワーク上の誰もがインストーラのログインページを開くことができ、利用可能なパッケージとインストールするパッケージをログインせずに見ることができます。信頼できるネットワークでのみ許可してください。"
 
 #: packages/web/src/components/SelectionModals.tsx
 msgid "You have not selected any packages."

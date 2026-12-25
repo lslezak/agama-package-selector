@@ -3,7 +3,7 @@
 // Agama (§8.9 "Behaviour" 3–7, §14).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DaemonStatus, InstallEstimate } from "@aps/shared";
+import { DATA_URL, type DaemonStatus, type InstallEstimate } from "@aps/shared";
 import { SUMMARY_ID } from "../src/summary.tsx";
 import { Controller, POLL_FAST_MS, REFRESH_DEBOUNCE_MS, type Guard } from "../src/controller.ts";
 import { setCatalogs, setLocale } from "../src/i18n.ts";
@@ -63,8 +63,8 @@ class Server {
     if (url === "/api/system") return json({ l10n: { locale: this.locale }, software: {} });
     if (url === "/api/config") return json({ software: { packages: this.packages } });
     if (url === "/api/issues") return json(this.issues);
-    if (url === "/packages/data/status.json") return this.status ? json(this.status) : json({}, 404);
-    const m = /^\/packages\/data\/estimate-(.+)\.json$/.exec(url);
+    if (url === `${DATA_URL}status.json`) return this.status ? json(this.status) : json({}, 503);
+    const m = /^\/api\/extensions\/package-selector\/api\/data\/estimate-(.+)\.json$/.exec(url);
     const e = m && this.estimates.get(m[1]!);
     return e ? json(e) : json({}, 404);
   };
@@ -187,7 +187,7 @@ describe("Controller", () => {
     server.estimates.set("e2", { source: "zypper-dry-run", result: "ok", packages: new Array(801).fill({}) });
     await settle(POLL_FAST_MS);
     expect(texts()).toEqual(["Additional 1 package selected, in total about 801 packages will be installed."]);
-    expect(server.count("/packages/data/estimate-e1.json")).toBe(1);
+    expect(server.count(`${DATA_URL}estimate-e1.json`)).toBe(1);
   });
 
   it("shows names Agama cannot find, in bold", async () => {

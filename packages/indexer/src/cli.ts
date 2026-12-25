@@ -7,7 +7,8 @@ export interface Options {
   root: string;
   arch: string;
   out: string;
-  webUi: string;
+  /** The unix socket of the REST API (§6.9). */
+  socket: string;
   agamaUrl: string;
   tokenFile: string;
   testcaseDir: string;
@@ -16,8 +17,6 @@ export interface Options {
   /** Safety poll interval in milliseconds (§6.2, layer 3). */
   pollInterval: number;
   noEstimate: boolean;
-  noUiExtension: boolean;
-  removeUiExtension: boolean;
   removeBootstrapEntry?: string;
   once: boolean;
   debug: boolean;
@@ -29,7 +28,7 @@ export const DEFAULTS: Options = {
   root: "/run/agama/zypp",
   arch: rpmArch(),
   out: "/run/agama-package-selector/data",
-  webUi: "/usr/share/agama/web_ui",
+  socket: "/run/agama-package-selector/api.sock",
   agamaUrl: "http://localhost",
   tokenFile: "/run/agama/token",
   testcaseDir: "/run/agama/testcase",
@@ -37,8 +36,6 @@ export const DEFAULTS: Options = {
   productsDir: DEFAULT_PRODUCTS_DIR,
   pollInterval: 60_000,
   noEstimate: false,
-  noUiExtension: false,
-  removeUiExtension: false,
   once: false,
   debug: false,
   version: false,
@@ -49,7 +46,7 @@ const VALUE_FLAGS: Record<string, keyof Options> = {
   "--root": "root",
   "--arch": "arch",
   "--out": "out",
-  "--web-ui": "webUi",
+  "--socket": "socket",
   "--agama-url": "agamaUrl",
   "--token-file": "tokenFile",
   "--testcase-dir": "testcaseDir",
@@ -61,8 +58,6 @@ const VALUE_FLAGS: Record<string, keyof Options> = {
 
 const BOOLEAN_FLAGS: Record<string, keyof Options> = {
   "--no-estimate": "noEstimate",
-  "--no-ui-extension": "noUiExtension",
-  "--remove-ui-extension": "removeUiExtension",
   "--once": "once",
   "--debug": "debug",
   "--version": "version",
@@ -109,7 +104,7 @@ Publishes the package data for the Agama package selector (see SPECIFICATION.md 
   --root <dir>            libzypp root to read (${DEFAULTS.root})
   --arch <arch>           system architecture for the arch filter (${DEFAULTS.arch})
   --out <dir>             output directory (${DEFAULTS.out})
-  --web-ui <dir>          Agama's static directory (${DEFAULTS.webUi})
+  --socket <file>         unix socket of the REST API (${DEFAULTS.socket})
   --agama-url <url>       Agama API base URL (${DEFAULTS.agamaUrl})
   --token-file <file>     API token (${DEFAULTS.tokenFile})
   --products-dir <dir>    Agama product definitions (${DEFAULTS.productsDir})
@@ -117,8 +112,6 @@ Publishes the package data for the Agama package selector (see SPECIFICATION.md 
   --cmdline-file <file>   boot options as Agama sees them (${DEFAULTS.cmdlineFile})
   --poll-interval <s>     safety poll interval in seconds (60)
   --no-estimate           do not publish an installation set
-  --no-ui-extension       do not patch index.html
-  --remove-ui-extension   restore index.html, then exit
   --remove-bootstrap-entry=<name>
                           remove that pre-script from the Agama config
   --once                  index once and exit; no Agama connection

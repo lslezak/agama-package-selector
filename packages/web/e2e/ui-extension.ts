@@ -5,6 +5,7 @@
 // section on the Software page (§8.9 item 10). The original config is restored at the end.
 
 import type { Page } from "puppeteer-core";
+import { DATA_URL } from "@aps/shared";
 import { BASE, check, launch, logout, openPage, PASSWORD } from "./browser.ts";
 
 const SUMMARY = "#aps-packages-summary";
@@ -108,21 +109,25 @@ const installLine = (texts: string[]) => {
 async function publishedSet(page: Page, name: string): Promise<{ line: string }> {
   const t0 = Date.now();
   while (Date.now() - t0 < 30_000) {
-    const line = await page.evaluate(async (name) => {
-      const status = (await (await fetch("/packages/data/status.json", { cache: "no-store" })).json()) as {
-        estimateId?: string;
-      };
-      if (!status.estimateId) return null;
-      const set = (await (await fetch(`/packages/data/estimate-${status.estimateId}.json`)).json()) as {
-        source: string;
-        packages: { name: string }[];
-      };
-      if (!set.packages.some((p) => p.name === name)) return null;
-      const n = set.packages.length.toLocaleString("en");
-      return set.source === "agama-testcase"
-        ? `in total ${n} packages will be installed.`
-        : `in total about ${n} packages will be installed.`;
-    }, name);
+    const line = await page.evaluate(
+      async (name, data) => {
+        const status = (await (await fetch(`${data}status.json`, { cache: "no-store" })).json()) as {
+          estimateId?: string;
+        };
+        if (!status.estimateId) return null;
+        const set = (await (await fetch(`${data}estimate-${status.estimateId}.json`)).json()) as {
+          source: string;
+          packages: { name: string }[];
+        };
+        if (!set.packages.some((p) => p.name === name)) return null;
+        const n = set.packages.length.toLocaleString("en");
+        return set.source === "agama-testcase"
+          ? `in total ${n} packages will be installed.`
+          : `in total about ${n} packages will be installed.`;
+      },
+      name,
+      DATA_URL,
+    );
     if (line) return { line };
     await new Promise((r) => setTimeout(r, 100));
   }
