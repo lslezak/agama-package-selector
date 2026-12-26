@@ -265,6 +265,8 @@ body,
 }
 
 .aps-overlay-message {
+  /* The installer's steps can be long; keep a gap to the edges of the table. */
+  margin-inline: var(--pf-t--global--spacer--lg);
   display: flex;
   align-items: center;
   gap: var(--pf-t--global--spacer--md);

@@ -25,6 +25,7 @@ import { useViewState } from "../hooks/useViewState.ts";
 import { _, format, n_ } from "../i18n.ts";
 import { changeCount, isEmpty } from "../model/draft.ts";
 import { buildRowState, RowState, type RowModel } from "../model/rows.ts";
+import { softwareJob } from "../model/software-job.ts";
 import { serializeViewState } from "../model/view-state.ts";
 import type { SortOrder } from "../search/engine.ts";
 import { DetailsPanel } from "./DetailsPanel.tsx";
@@ -74,8 +75,17 @@ function SoftwareIssues({ agama, hideResolvable }: { agama: AgamaState; hideReso
   );
 }
 
-/** "+5 −1 changes" [Review] [Discard] [Apply], the apply progress and its errors (§8.5, §8.6). */
-function ActionBar({ selection, onReview }: { selection: Selection; onReview: () => void }) {
+/** What the installer is doing with the software, with Agama's (translated) step when known. */
+const proposalText = (step: string | undefined) =>
+  step
+    ? format(_("The installer is updating the software proposal: %s"), step)
+    : _("The installer is updating the software proposal…");
+
+/**
+ * "+5 −1 changes" [Review] [Discard] [Apply], the apply progress and its errors (§8.5, §8.6).
+ * `locked`: an apply or another software job of the installer is running.
+ */
+function ActionBar({ selection, locked, onReview }: { selection: Selection; locked: boolean; onReview: () => void }) {
   const { draft, apply } = selection;
   const busy = apply.phase !== "idle";
   if (isEmpty(draft) && !busy && !apply.error) return null;
@@ -95,7 +105,9 @@ function ActionBar({ selection, onReview }: { selection: Selection; onReview: ()
           actionClose={<AlertActionCloseButton onClose={selection.dismiss} />}
           actionLinks={
             apply.error.kind !== "stage" && (
-              <AlertActionLink onClick={() => void selection.run()}>{_("Retry")}</AlertActionLink>
+              <AlertActionLink onClick={() => void selection.run()} isDisabled={locked}>
+                {_("Retry")}
+              </AlertActionLink>
             )
           }
         >
@@ -107,9 +119,7 @@ function ActionBar({ selection, onReview }: { selection: Selection; onReview: ()
           {busy
             ? apply.phase === "saving"
               ? _("Sending the selection to the installer…")
-              : apply.step
-                ? format(_("The installer is updating the software proposal: %s"), apply.step)
-                : _("The installer is updating the software proposal…")
+              : proposalText(apply.step)
             : format(
                 n_("%d change (+%d −%d)", "%d changes (+%d −%d)", changeCount(draft)),
                 changeCount(draft),
@@ -117,13 +127,13 @@ function ActionBar({ selection, onReview }: { selection: Selection; onReview: ()
                 draft.remove.length,
               )}
         </span>
-        <Button variant="secondary" onClick={onReview} isDisabled={busy || isEmpty(draft)}>
+        <Button variant="secondary" onClick={onReview} isDisabled={locked || isEmpty(draft)}>
           {_("Review")}
         </Button>
-        <Button variant="link" onClick={selection.discard} isDisabled={busy || isEmpty(draft)}>
+        <Button variant="link" onClick={selection.discard} isDisabled={locked || isEmpty(draft)}>
           {_("Discard")}
         </Button>
-        <Button variant="primary" onClick={() => void selection.run()} isDisabled={busy || isEmpty(draft)}>
+        <Button variant="primary" onClick={() => void selection.run()} isDisabled={locked || isEmpty(draft)}>
           {_("Apply")}
         </Button>
       </div>
@@ -209,8 +219,11 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
     setToasts((t) => [...t, { key: Date.now(), title, variant: result.timedOut ? "warning" : "success" }]);
   }, [apply.result]);
 
-  // Stable callbacks for the memoized rows; no changes while an apply runs (§8.6).
-  const busy = apply.phase !== "idle";
+  // Stable callbacks for the memoized rows; no changes while an apply or another software job of
+  // the installer runs (§8.5, §8.6).
+  const applying = apply.phase !== "idle";
+  const job = softwareJob(agama.status.data);
+  const busy = applying || !!job;
   const busyRef = useRef(busy);
   busyRef.current = busy;
   const toggleName = selection.toggleName;
@@ -375,7 +388,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
                 <div className="aps-overlay" role="status">
                   <div className="aps-overlay-message">
                     <Spinner size="lg" aria-hidden />
-                    {_("Applying the changes…")}
+                    {applying ? _("Applying the changes…") : proposalText(job?.step)}
                   </div>
                 </div>
               )}
@@ -383,7 +396,7 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
           </DrawerContent>
         </Drawer>
       </div>
-      <ActionBar selection={selection} onReview={() => setModal("review")} />
+      <ActionBar selection={selection} locked={busy} onReview={() => setModal("review")} />
       {modal === "review" && (
         <ReviewModal
           model={model}

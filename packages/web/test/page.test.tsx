@@ -12,6 +12,7 @@ import {
   type PackageDetail,
   type PatternMap,
 } from "@aps/shared";
+import type { AgamaStatus } from "../src/api/agama.ts";
 import { App, createQueryClient } from "../src/App.tsx";
 import { NOTICE_KEY } from "../src/components/UnofficialNotice.tsx";
 import packageAvailableDark from "../src/icons/package-available-dark.svg";
@@ -42,6 +43,8 @@ interface Server {
   authenticated: boolean;
   apiVersion: string | null;
   stage: string;
+  tasks: AgamaStatus["tasks"];
+  progresses: AgamaStatus["progresses"];
   packages: string[];
   daemon: DaemonStatus | null;
   requests: string[];
@@ -103,7 +106,7 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
       case "auth":
         return json(null, 200, v);
       case "status":
-        return json({ stage: server.stage, tasks: [], progresses: [] }, 200, v);
+        return json({ stage: server.stage, tasks: server.tasks, progresses: server.progresses }, 200, v);
       case "config":
         if (init?.method === "PATCH") {
           const body = JSON.parse(String(init.body)) as { update: { software: { packages: string[] } } };
@@ -119,7 +122,12 @@ async function handle(input: string | URL | Request, init?: RequestInit): Promis
             const ws = FakeWebSocket.instances.at(-1)!;
             ws.emit({ type: "ConfigChanged", scope: "software" });
             ws.emit({ type: "ProgressChanged", progress: { scope: "software", step: "Solving", index: 1 } });
-            ws.emit({ type: "TaskFinished", task: { id: 1, name: "software_config" }, remaining: 0 });
+            ws.emit({ type: "ProgressFinished", scope: "software" });
+            ws.emit({
+              type: "TaskFinished",
+              task: { id: 1, name: "software_config", scope: "software" },
+              remaining: 0,
+            });
             ws.emit({ type: "ProposalChanged", scope: "software" });
           }, 20);
           return json(null, 200, v);
@@ -180,6 +188,8 @@ beforeEach(() => {
     authenticated: true,
     apiVersion: "2",
     stage: "configuring",
+    tasks: [],
+    progresses: [],
     packages: ["vim", "not-there"],
     daemon: {
       formatVersion: 1,
@@ -581,6 +591,49 @@ describe("selection (§8.6)", () => {
     expect(within(dataRows()[0] as HTMLElement).getByTitle("Manually selected")).toBeTruthy();
     expect(within(dataRows()[0] as HTMLElement).queryByText("Pending add")).toBeNull();
     expect(sessionStorage.getItem("aps-draft")).toBeNull();
+  });
+
+  it("locks the list while the installer runs another software job", async () => {
+    const task = { id: 7, name: "software_config", description: "", scope: "software" };
+    const progress = { scope: "software", size: 3, steps: [], step: "Refreshing metadata", index: 2 };
+    const emit = (e: unknown) => act(() => FakeWebSocket.instances.at(-1)!.emit(e));
+    const job = () => document.querySelector(".aps-overlay")?.textContent;
+    const button = (name: string) => within(bar()!).getByRole<HTMLButtonElement>("button", { name });
+    renderApp();
+    await waitForTable();
+    await searchFor("htop", ["htop"]);
+    fireEvent.click(screen.getByLabelText("Select htop"));
+    expect(button("Apply").disabled).toBe(false);
+
+    emit({ type: "ProgressChanged", progress: { ...progress, scope: "storage" } });
+    expect(job()).toBeUndefined();
+    // Queued already counts; then the steps are shown.
+    server.tasks = [task];
+    emit({ type: "TaskAdded", task });
+    await waitFor(() => expect(job()).toBe("The installer is updating the software proposal…"));
+    server.progresses = [progress];
+    emit({ type: "ProgressChanged", progress });
+    await waitFor(() => expect(job()).toBe("The installer is updating the software proposal: Refreshing metadata"));
+    fireEvent.click(screen.getByLabelText("Select htop"));
+    expect(within(bar()!).getByText("1 change (+1 −0)")).toBeTruthy();
+    for (const name of ["Review", "Discard", "Apply"]) expect(button(name).disabled).toBe(true);
+
+    server.progresses = [];
+    emit({ type: "ProgressFinished", scope: "software" });
+    await waitFor(() => expect(job()).toBe("The installer is updating the software proposal…"));
+    server.tasks = [];
+    emit({ type: "TaskFinished", task, remaining: 0 });
+    await waitFor(() => expect(job()).toBeUndefined());
+    expect(button("Apply").disabled).toBe(false);
+  });
+
+  it("shows a job that was running before the page was opened, and its end without an event", async () => {
+    server.tasks = [{ id: 7, name: "software_config", scope: "software" }];
+    renderApp();
+    await waitForTable();
+    expect(document.querySelector(".aps-overlay")).not.toBeNull();
+    server.tasks = [];
+    await waitFor(() => expect(document.querySelector(".aps-overlay")).toBeNull(), { timeout: 4000 });
   });
 
   it("toggles the focused row with Space and opens the details with Enter", async () => {

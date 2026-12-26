@@ -2,8 +2,13 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import { getConfig, getIssues, getProposal, getStatus, getSystem } from "../api/agama.ts";
+import { getConfig, getIssues, getProposal, getStatus, getSystem, type AgamaStatus } from "../api/agama.ts";
 import { EventSocket, eventScope, type AgamaEvent, type ConnectionState } from "../api/ws.ts";
+import { softwareJob, statusAfterEvent } from "../model/software-job.ts";
+
+const STATUS_POLL_MS = 30_000;
+/** While a software job runs: a missed event must not keep the page locked for long. */
+const STATUS_POLL_BUSY_MS = 2000;
 
 export const agamaKeys = {
   status: ["agama", "status"] as const,
@@ -34,7 +39,9 @@ export function keysForEvent(e: AgamaEvent): (readonly string[])[] {
       if (scope === "l10n") return [agamaKeys.system];
       return scope === "software" || scope === "product" ? [agamaKeys.system, daemonStatusKey] : [];
     case "ProgressFinished":
-      return scope === "software" ? [daemonStatusKey] : [];
+      return scope === "software" ? [agamaKeys.status, daemonStatusKey] : [];
+    case "TaskFinished":
+      return scope === "software" ? [agamaKeys.status] : [];
     case "IssuesChanged":
       return [agamaKeys.issues];
     default:
@@ -49,12 +56,9 @@ export function useAgama() {
 
   useEffect(() => {
     const offEvent = socket.onEvent((e) => {
-      if (e.type === "StageChanged" && typeof e.stage === "string") {
-        // Apply at once: leaving "configuring" must stop everything immediately (§8.7).
-        client.setQueryData(agamaKeys.status, (old: { stage: string } | undefined) =>
-          old ? { ...old, stage: e.stage } : old,
-        );
-      }
+      // Apply at once: leaving "configuring" must stop everything immediately (§8.7), and a
+      // software job locks the list (§8.5).
+      client.setQueryData(agamaKeys.status, (old: AgamaStatus | undefined) => old && statusAfterEvent(old, e));
       for (const key of keysForEvent(e)) {
         void client.invalidateQueries({ queryKey: key });
         if (key === daemonStatusKey) client.setQueryData(softwareEventKey, Date.now());
@@ -73,7 +77,12 @@ export function useAgama() {
     };
   }, [client, socket]);
 
-  const status = useQuery({ queryKey: agamaKeys.status, queryFn: getStatus, refetchInterval: 30_000 });
+  const status = useQuery({
+    queryKey: agamaKeys.status,
+    queryFn: getStatus,
+    refetchInterval: ({ state: { data } }) =>
+      data?.stage === "configuring" && softwareJob(data) ? STATUS_POLL_BUSY_MS : STATUS_POLL_MS,
+  });
   const config = useQuery({ queryKey: agamaKeys.config, queryFn: getConfig });
   const proposal = useQuery({ queryKey: agamaKeys.proposal, queryFn: getProposal });
   const system = useQuery({ queryKey: agamaKeys.system, queryFn: getSystem });

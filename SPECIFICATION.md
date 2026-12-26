@@ -2270,6 +2270,15 @@ Uint32Array`, `rowVariantCount: Uint16Array`, plus per-row strings kept in the i
 - While an apply runs, a half-transparent **overlay** with a spinner and "Applying the changes…" covers the
   package table: the selection cannot be changed then (§8.6). The filters, the details and the footer stay
   visible.
+- The same overlay is shown while **any other software job** of the installer runs, for example after a change
+  of the product, the patterns or the repositories in Agama's own UI. Its text is "The installer is updating
+  the software proposal: <step>". Selecting, "Review", "Discard" and "Apply" are disabled then; an apply would
+  otherwise take the end of that job for its own.
+  - A job runs when `GET /api/status` lists a progress or a task (also a queued one) of the `software` scope,
+    the same rule as Agama's own `is_software_available`. Every config change queues such a task, so the
+    overlay also appears for other changes, for example of the storage.
+  - The cached status follows the `Progress*` and `Task*` events. It is fetched again when a software progress
+    or task finishes, and every 2 s while a job runs, so a missed event cannot leave the list locked.
 - The **Review** modal lists the pending additions and removals with their summaries and an
   "Undo" per entry. Names that are not in the index are shown with a red "Not found" label.
 - A "Manually selected" quick view (opened by "Manage my selection" in the warning about unavailable
