@@ -73,28 +73,6 @@ consequences:
 Do not use the package selector for unattended installations: it has no use there, and the installation would
 depend on the gateway.
 
-### Remote access
-
-The package selector does not change the remote access. By default Agama's web server accepts connections
-from the network, so you can open `https://<installer>/packages/` on another computer and log in with the
-installer's root password.
-
-Everybody who can reach the installer over the network
-
-- can open its login page and try passwords. Whoever knows the root password of the
-  installer controls the whole installation, including the disks. Use a strong one, not a
-  well-known `live.password=`.
-- could pretend to be the installer, because its certificate is self-signed. Compare the
-  certificate's fingerprint in the browser with the one on the installer's console before you
-  enter the password.
-
-The package data (the repositories, the selected product and the packages that will be installed) can be read
-only after logging in.
-
-To turn the remote access off, add `inst.remote=0` to the boot options. The installer can then still be used
-through an SSH tunnel: `ssh -L 8443:localhost:443 root@<installer>`, then open
-`https://localhost:8443/packages/`.
-
 ### Without internet access
 
 Build the release files, or download them from a release, and serve them in the local network:

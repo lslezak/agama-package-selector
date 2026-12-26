@@ -81,6 +81,19 @@ body,
   max-width: 32rem;
 }
 
+/* The applied filters: "Clear all filters" follows the last one on the same line if it fits (PatternFly
+   always puts it below them). The variables keep PatternFly's rules for hiding the row and the filters. */
+.aps-toolbar > .pf-v6-c-toolbar__content:last-child {
+  --pf-v6-hidden-visible--visible--Display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--md);
+}
+
+.aps-toolbar > .pf-v6-c-toolbar__content:last-child > .pf-v6-c-toolbar__group:first-child {
+  --pf-v6-hidden-visible--visible--Display: contents;
+}
+
 .aps-count {
   white-space: nowrap;
 }
@@ -238,6 +251,29 @@ body,
   width: 100%;
   text-align: center;
   color: var(--pf-t--global--text--color--subtle);
+}
+
+/* Covers the table and its sticky header while the changes are applied (§8.5). */
+.aps-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--pf-t--global--z-index--sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--pf-t--global--background--color--primary--default) 70%, transparent);
+}
+
+.aps-overlay-message {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--md);
+  padding: var(--pf-t--global--spacer--md) var(--pf-t--global--spacer--lg);
+  font-size: var(--pf-t--global--font--size--body--lg);
+  background: var(--pf-t--global--background--color--floating--default);
+  border: var(--pf-t--global--border--width--regular) solid var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--medium);
+  box-shadow: var(--pf-t--global--box-shadow--md);
 }
 
 .aps-description p + p {

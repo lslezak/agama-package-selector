@@ -170,6 +170,10 @@ msgstr "აპლიკაცია"
 msgid "Apply"
 msgstr "გადატარება"
 
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Applying the changes…"
+msgstr "ცვლილებების გადატარება…"
+
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "Arch"
 msgstr "არქ."

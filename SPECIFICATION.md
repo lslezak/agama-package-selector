@@ -2263,10 +2263,13 @@ Uint32Array`, `rowVariantCount: Uint16Array`, plus per-row strings kept in the i
   when nothing is selected. The second one is the installation set with Agama's used space (below).
   Then follows "M pending changes". Agama's software issues are shown in an expandable warning above.
 - The **footer action bar** appears when the draft is not empty, while an apply runs, or after
-  an apply failed: "2 changes (+1 −1)" [Review] [Discard] [Apply]. While applying it shows a
-  spinner with the current software progress step; a failure is shown there as an error alert
+  an apply failed: "2 changes (+1 −1)" [Review] [Discard] [Apply]. While applying it shows
+  the current software progress step; a failure is shown there as an error alert
   with "Retry". A finished apply shows the toast "Selection applied" (or a warning when the
   proposal did not finish within the timeout).
+- While an apply runs, a half-transparent **overlay** with a spinner and "Applying the changes…" covers the
+  package table: the selection cannot be changed then (§8.6). The filters, the details and the footer stay
+  visible.
 - The **Review** modal lists the pending additions and removals with their summaries and an
   "Undo" per entry. Names that are not in the index are shown with a red "Not found" label.
 - A "Manually selected" quick view (opened by "Manage my selection" in the warning about unavailable

@@ -166,6 +166,10 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Applying the changes…"
+msgstr ""
+
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "Arch"
 msgstr ""

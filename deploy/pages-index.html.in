@@ -29,10 +29,6 @@
     <h2>Boot option</h2>
     <pre>inst.dud=@PAGES_URL@aps.rpm</pre>
     <p>Then open the Software page of the installer and click <em>Change packages</em> or <em>Select packages</em>.</p>
-    <p>
-      The remote access to the installer is not changed; see the
-      <a href="@REPO_URL@#remote-access">documentation</a> about its risks and how to turn it off.
-    </p>
     <h2>Profile</h2>
     <pre>agama config load @PAGES_URL@profile.json</pre>
     <p>

@@ -546,6 +546,7 @@ describe("package page", () => {
 });
 
 const bar = () => screen.queryByRole("region", { name: "Pending changes" });
+const overlay = () => screen.queryByText("Applying the changes…");
 const searchFor = async (text: string, names: string[]) => {
   fireEvent.change(screen.getByLabelText("Search packages"), { target: { value: text } });
   await waitFor(() => expect(rowNames()).toEqual(names));
@@ -564,8 +565,16 @@ describe("selection (§8.6)", () => {
     expect(screen.getByText("1 pending change")).toBeTruthy();
     expect(JSON.parse(sessionStorage.getItem("aps-draft")!)).toEqual({ add: ["htop"], remove: [] });
 
+    expect(overlay()).toBeNull();
     fireEvent.click(within(bar()!).getByRole("button", { name: "Apply" }));
+    // Over the list, not in its scroll area: it must not scroll away.
+    expect(overlay()!.closest(".aps-drawer-body")).toBeTruthy();
+    expect(overlay()!.closest(".aps-table-scroll")).toBeNull();
+    // The bar only has the progress message; the spinner is in the overlay.
+    expect(within(bar()!).getByText("Sending the selection to the installer…")).toBeTruthy();
+    expect(bar()!.querySelector(".pf-v6-c-spinner")).toBeNull();
     await screen.findByText("Selection applied");
+    expect(overlay()).toBeNull();
     expect(packagesSent()).toEqual([["vim", "not-there", "htop"]]);
     await waitFor(() => expect(bar()).toBeNull());
     await screen.findByText("3 packages manually selected");
@@ -646,6 +655,7 @@ describe("selection (§8.6)", () => {
     fireEvent.click(within(bar()!).getByRole("button", { name: "Apply" }));
     await screen.findByText("The installer rejected the changes: Invalid config");
     expect(screen.getByText("the stage changed")).toBeTruthy();
+    expect(overlay()).toBeNull();
     expect(within(bar()!).getByText("1 change (+1 −0)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await screen.findByText("Selection applied");

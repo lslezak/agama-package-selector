@@ -158,6 +158,10 @@ msgstr "Aplikasi"
 msgid "Apply"
 msgstr "Terapkan"
 
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Applying the changes…"
+msgstr "Menerapkan perubahan…"
+
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "Arch"
 msgstr "Ars."

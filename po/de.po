@@ -170,6 +170,10 @@ msgstr "Anwendung"
 msgid "Apply"
 msgstr "Anwenden"
 
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Applying the changes…"
+msgstr "Änderungen werden angewendet …"
+
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "Arch"
 msgstr "Arch."

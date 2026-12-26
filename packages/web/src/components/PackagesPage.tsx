@@ -104,23 +104,18 @@ function ActionBar({ selection, onReview }: { selection: Selection; onReview: ()
       )}
       <div className="aps-actionbar-row">
         <span className="aps-actionbar-text">
-          {busy ? (
-            <>
-              <Spinner size="md" aria-hidden />{" "}
-              {apply.phase === "saving"
-                ? _("Sending the selection to the installer…")
-                : apply.step
-                  ? format(_("The installer is updating the software proposal: %s"), apply.step)
-                  : _("The installer is updating the software proposal…")}
-            </>
-          ) : (
-            format(
-              n_("%d change (+%d −%d)", "%d changes (+%d −%d)", changeCount(draft)),
-              changeCount(draft),
-              draft.add.length,
-              draft.remove.length,
-            )
-          )}
+          {busy
+            ? apply.phase === "saving"
+              ? _("Sending the selection to the installer…")
+              : apply.step
+                ? format(_("The installer is updating the software proposal: %s"), apply.step)
+                : _("The installer is updating the software proposal…")
+            : format(
+                n_("%d change (+%d −%d)", "%d changes (+%d −%d)", changeCount(draft)),
+                changeCount(draft),
+                draft.add.length,
+                draft.remove.length,
+              )}
         </span>
         <Button variant="secondary" onClick={onReview} isDisabled={busy || isEmpty(draft)}>
           {_("Review")}
@@ -128,12 +123,7 @@ function ActionBar({ selection, onReview }: { selection: Selection; onReview: ()
         <Button variant="link" onClick={selection.discard} isDisabled={busy || isEmpty(draft)}>
           {_("Discard")}
         </Button>
-        <Button
-          variant="primary"
-          onClick={() => void selection.run()}
-          isDisabled={busy || isEmpty(draft)}
-          isLoading={busy}
-        >
+        <Button variant="primary" onClick={() => void selection.run()} isDisabled={busy || isEmpty(draft)}>
           {_("Apply")}
         </Button>
       </div>
@@ -380,6 +370,14 @@ export function PackagesPage({ agama }: { agama: AgamaState }) {
               />
               {!search.busy && shown?.total === 0 && (
                 <p className="aps-empty">{_("No packages match the search and filters.")}</p>
+              )}
+              {busy && (
+                <div className="aps-overlay" role="status">
+                  <div className="aps-overlay-message">
+                    <Spinner size="lg" aria-hidden />
+                    {_("Applying the changes…")}
+                  </div>
+                </div>
               )}
             </DrawerContentBody>
           </DrawerContent>

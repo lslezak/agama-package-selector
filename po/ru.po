@@ -182,6 +182,10 @@ msgstr "Приложение"
 msgid "Apply"
 msgstr "Применить"
 
+#: packages/web/src/components/PackagesPage.tsx
+msgid "Applying the changes…"
+msgstr "Применение изменений…"
+
 #: packages/web/src/components/DetailsPanel.tsx
 msgid "Arch"
 msgstr "Арх."
